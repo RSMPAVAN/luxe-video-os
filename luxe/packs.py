@@ -30,6 +30,11 @@ def rewriting(f: dict) -> list:
     return [s for s in _engine(f).WRITING if s[0] != "research"]
 
 
+def fact_check(f: dict) -> list:
+    """The steps that check an edited script. Empty for a test show, which has no real facts."""
+    return getattr(_engine(f), "FACT_CHECK", [])
+
+
 def production(f: dict, rework: bool = False) -> list:
     return _engine(f).PRODUCTION
 

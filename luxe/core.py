@@ -152,6 +152,33 @@ def decide(db: DB, film_id: int, version_id: int, decision: str, comments: list[
         raise Refused(str(e).capitalize() + ".") from e
 
 
+def edit_lines(db: DB, film_id: int, version_id: int, edits: list[dict]) -> int:
+    """The owner changed words by hand. It becomes a new script version, which still needs his approval."""
+    with db.tx() as c:
+        f, v = film(c, film_id), latest(c, film_id, "script")
+        if f["status"] != "script_wait" or not v or v["id"] != version_id:
+            raise Refused("This script is not waiting for you any more, or there is a newer version.")
+        script, by_id, changed = json.loads((DATA / v["path"]).read_text()), {e.get("id"): e for e in edits}, []
+        for x in script["lines"]:
+            e = by_id.get(x["id"]) or {}
+            new = {k: str(e[k]).strip() for k in ("te", "te_script", "en") if str(e.get(k) or "").strip() and str(e[k]).strip() != x[k]}
+            if new:
+                x.update(new, edited=True)
+                changed.append(x["id"])
+        if not changed:
+            raise Refused("Nothing was changed.")
+        # an edited factual line must be compared with its source again: the pack does that when it has a fact check
+        from luxe import packs
+        plan = packs.fact_check(f)
+        note = f"You changed line {', '.join(map(str, changed))}."
+        if not plan:
+            return script_ready(c, film_id, script, note)
+        p = folder(film_id) / "edited.json"
+        p.write_text(json.dumps({"script": script, "changed": changed, "note": note}, ensure_ascii=False))
+        start_round(c, film_id, "writing", plan)
+        return 0
+
+
 def _english(c: sqlite3.Connection, f: dict) -> None:
     """Telugu is approved: its English version starts, from the same approved script."""
     row = c.execute("SELECT languages FROM calendar_rows WHERE id=?", (f["row_id"],)).fetchone() if f["row_id"] else None
