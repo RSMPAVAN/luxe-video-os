@@ -125,11 +125,14 @@ class Life:
             U, L, B = (self.pts[i][np.argsort(self.pts[i][:, 0])] for i in (up, low, brow))
             x0, x1 = int(U[0, 0]), int(U[-1, 0]) + 1; xs = np.arange(x0, x1 + 1)
             u, l, b = (np.interp(xs, q[:, 0], q[:, 1]) for q in (U, L, B))
-            b = np.minimum(b + .35 * (u - b), u - 3)      # start below the eyebrow, so the brow does not move
-            y0, y1 = int(b.min()) - 1, int(l.max()) + 4
+            b = np.minimum(b + .35 * (u - b), u - 6)      # start below the eyebrow, so the brow does not move
+            y0, y1 = int(b.min()) - 1, int(l.max()) + 6
             Y = np.arange(y0, y1)[:, None].astype(np.float32)
-            lid = u + k * .94 * (l - u)
-            src = np.where((Y > b) & (Y < lid), b + (Y - b) * (u + 1 - b) / np.maximum(lid - b, 1), Y)
+            edge = np.clip(np.minimum(xs - x0, x1 - xs) / 5, 0, 1)
+            lid = u + k * (l + 2.5 * edge - u)            # past the lower lid, so no white of the eye is left
+            lash = u - .18 * (l - u).max()                # the lashes slide down as they are; only the skin above stretches
+            top = lid - (u - lash)
+            src = np.where(Y <= b, Y, np.where(Y < top, b + (Y - b) * (lash - b) / np.maximum(top - b, 1), np.where(Y < lid, Y - lid + u, Y)))
             part = cv2.remap(frame, np.broadcast_to(xs.astype(np.float32), src.shape).copy(), src.astype(np.float32), cv2.INTER_CUBIC)
             frame[y0:y1, x0:x1 + 1] = part
         return frame
@@ -145,7 +148,7 @@ class Life:
 
 def label(frame):
     import cv2
-    x, y, w, h = 48, 44, 218, 54
+    x, y, w, h = 48, 44, 184, 54
     frame[y:y + h, x:x + w] = (frame[y:y + h, x:x + w] * .18 + 12).astype(frame.dtype)
     cv2.rectangle(frame, (x, y), (x + 6, y + h - 1), (170, 180, 55), -1)
     cv2.putText(frame, "AI anchor", (x + 24, y + 37), cv2.FONT_HERSHEY_DUPLEX, 1.0, (255, 255, 255), 1, cv2.LINE_AA)

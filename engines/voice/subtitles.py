@@ -56,7 +56,7 @@ def draw(g: list[dict], on: int | None):
         raise RuntimeError("Telugu script needs FriBidi: run engines/voice/build_tools.sh")
     room, size = SAFE[2] - SAFE[0] - 40, 84
     while True:
-        f = _font(size); space = f.getlength(" ")
+        f = _font(size); space = f.getlength(" ") + size * .12
         rows = [list(range(len(g)))]
         wide = lambda r: sum(f.getlength(g[i]["show"]) for i in r) + space * (len(r) - 1)
         if wide(rows[0]) > room and len(g) > 1:

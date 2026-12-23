@@ -18,21 +18,27 @@ te_story_original:
 te_news_tiny:
   {lang: te, engine: tiny, model: tiny-te, voice: female, size: 1.0, pace: 1.0, role: news anchor,
    licence: "CC-BY-4.0, commercial use allowed with credit; vocoder MIT", credit: "Indic Tiny TTS Telugu (Sulabh Katiyar), Rasa dataset (AI4Bharat)"}
-te_news_piper:
-  {lang: te, engine: piper, model: piper/te/te_IN/padmavathi/medium/te_IN-padmavathi-medium.onnx, size: 1.0, pace: 1.0, role: news anchor,
+te_nithya_b:
+  {lang: te, engine: piper, model: piper/te/te_IN/padmavathi/medium/te_IN-padmavathi-medium.onnx, size: 0.98, pace: 1.12, role: news anchor,
    licence: "Voices repository MIT, training data CC-BY-4.0, commercial use allowed with credit", credit: "Piper padmavathi (PravalX), IndicVoices-R (AI4Bharat)"}
 te_news_spanda:
   {lang: te, engine: spanda, model: spanda-te, size: 1.0, pace: 1.0, role: news anchor,
    licence: "CC-BY-4.0, commercial use allowed with credit; the voice was designed from a description and belongs to no real person", credit: "Vachik Spanda Telugu 5M, Indic Parler-TTS and IndicF5 (AI4Bharat), SYSPIN (IISc)"}
-te_news_original:
-  {lang: te, engine: bhava, model: bhava, voice: te_ccF, blend: {syspin_te_f: 0.6, hi_alpha_f: 0.4}, size: 0.98, pace: 1.0, role: news anchor,
+# Nithya, the anchor: designed voices with a similar pitch (about 205 Hz), pace and brightness to the owner's 2.3 second
+# style recording. That recording was only measured. It was not given to any model and nothing was cloned.
+te_nithya_a:
+  {lang: te, engine: bhava, model: bhava, voice: te_ccF, blend: {syspin_te_f: 0.5, hi_alpha_f: 0.5}, size: 1.01, pitch: 1.06, pace: 1.05, lively: 1.2, role: news anchor,
    licence: "CC-BY-SA-4.0, commercial use allowed with credit; changed copies of the model must keep this licence", credit: "Vachik Bhava Indic 82M, SYSPIN (IISc), Kokoro (hexgrad)"}
+# POTTA MAN, Chill Bro: an adult, lazy, warm, sure of himself
 te_potta_a:
-  {lang: te, engine: bhava, model: bhava, voice: syspin_te_m, blend: {syspin_te_m: 0.5, syspin_kn_m: 0.5}, size: 0.95, pitch: 0.87, pace: 1.06, lively: 1.45, role: POTTA MAN,
+  {lang: te, engine: bhava, model: bhava, voice: syspin_te_m, blend: {syspin_te_m: 0.5, syspin_kn_m: 0.5}, size: 0.93, pitch: 0.88, pace: 0.9, lively: 1.25, role: POTTA MAN,
    licence: "CC-BY-SA-4.0, commercial use allowed with credit; changed copies of the model must keep this licence", credit: "Vachik Bhava Indic 82M, SYSPIN (IISc), Kokoro (hexgrad)"}
 te_potta_b:
-  {lang: te, engine: tiny, model: tiny-te, voice: male, size: 0.88, pace: 1.1, role: POTTA MAN,
+  {lang: te, engine: tiny, model: tiny-te, voice: male, size: 0.88, pace: 0.92, role: POTTA MAN,
    licence: "CC-BY-4.0, commercial use allowed with credit; vocoder MIT", credit: "Indic Tiny TTS Telugu (Sulabh Katiyar), Rasa dataset (AI4Bharat)"}
+te_potta_c:
+  {lang: te, engine: bhava, model: bhava, voice: syspin_te_m, blend: {syspin_te_m: 0.7, syspin_kn_m: 0.3}, size: 0.98, pitch: 0.95, pace: 0.92, lively: 1.4, role: POTTA MAN,
+   licence: "CC-BY-SA-4.0, commercial use allowed with credit; changed copies of the model must keep this licence", credit: "Vachik Bhava Indic 82M, SYSPIN (IISc), Kokoro (hexgrad)"}
 en_story_tiny:
   {lang: en, engine: tiny, model: tiny-en, voice: male, size: 0.96, pace: 0.97, role: storyteller,
    licence: "CC-BY-4.0, commercial use allowed with credit; the maker says speaker consent for voice models is not documented", credit: "Indic Tiny TTS English (Sulabh Katiyar), LIMMITS and SYSPIN (IISc)"}
@@ -57,7 +63,7 @@ te_char_queen:
   {lang: te, engine: bhava, model: bhava, voice: syspin_te_f, blend: {syspin_te_f: 0.5, syspin_kn_f: 0.5}, size: 0.93, pace: 0.92, role: character, licence: "CC-BY-SA-4.0, commercial use allowed with credit; changed copies of the model must keep this licence", credit: "Vachik Bhava Indic 82M, SYSPIN (IISc), Kokoro (hexgrad)"}
 te_char_young_woman:
   {lang: te, engine: tiny, model: tiny-te, voice: female, size: 1.05, pace: 1.04, role: character, licence: "CC-BY-4.0, commercial use allowed with credit; vocoder MIT", credit: "Indic Tiny TTS Telugu (Sulabh Katiyar), Rasa dataset (AI4Bharat)"}
-# The farm house: dog, cat, cow, buffalo
+# The farm house: dog, cat, cow, buffalo, four strangers who share one old house
 te_dog_a:
   {lang: te, engine: bhava, model: bhava, voice: syspin_te_m, blend: {syspin_te_m: 0.5, syspin_te_f: 0.5}, size: 1.14, pitch: 1.12, pace: 1.14, lively: 1.6, role: dog, licence: "CC-BY-SA-4.0, commercial use allowed with credit; changed copies of the model must keep this licence", credit: "Vachik Bhava Indic 82M, SYSPIN (IISc), Kokoro (hexgrad)"}
 te_dog_b:
@@ -82,3 +88,27 @@ en_cow:
   {lang: en, engine: kokoro, model: kokoro, voice: af_heart, blend: {af_heart: 0.5, hf_alpha: 0.5}, size: 0.88, pace: 0.9, lively: 1.1, pause: 0.4, role: cow, licence: "Apache-2.0, commercial use allowed", credit: "Kokoro-82M (hexgrad)"}
 en_buffalo:
   {lang: en, engine: kokoro, model: kokoro, voice: am_onyx, blend: {am_onyx: 0.6, hm_psi: 0.4}, size: 0.82, pitch: 0.88, pace: 0.72, lively: 0.7, pause: 0.9, role: buffalo, licence: "Apache-2.0, commercial use allowed", credit: "Kokoro-82M (hexgrad)"}
+# The movie reviewer: big, warm, excitable film lover
+te_movie_a:
+  {lang: te, engine: bhava, model: bhava, voice: syspin_te_m, blend: {syspin_te_m: 0.3, hi_psi_m: 0.7}, size: 0.88, pitch: 1.05, pace: 1.12, lively: 1.6, pause: 0.2, role: movie, licence: "CC-BY-SA-4.0, commercial use allowed with credit; changed copies of the model must keep this licence", credit: "Vachik Bhava Indic 82M, SYSPIN (IISc), Kokoro (hexgrad)"}
+te_movie_b:
+  {lang: te, engine: piper, model: piper/te/te_IN/venkatesh/medium/te_IN-venkatesh-medium.onnx, size: 0.84, pace: 1.14, pause: 0.2, role: movie,
+   licence: "Voices repository MIT, training data CC-BY-4.0, commercial use allowed with credit", credit: "Piper venkatesh (PravalX), IndicVoices-R (AI4Bharat)"}
+en_movie:
+  {lang: en, engine: kokoro, model: kokoro, voice: am_fenrir, blend: {am_fenrir: 0.5, hm_omega: 0.5}, size: 0.9, pitch: 1.03, pace: 1.08, lively: 1.4, pause: 0.2, role: movie, licence: "Apache-2.0, commercial use allowed", credit: "Kokoro-82M (hexgrad)"}
+# Narrator for sacred stories: warm, dignified, unhurried
+te_sacred_a:
+  {lang: te, engine: bhava, model: bhava, voice: syspin_te_m, blend: {syspin_te_m: 0.45, hi_psi_m: 0.55}, size: 0.9, pitch: 0.92, pace: 0.88, lively: 1.1, pause: 0.5, role: narrator, licence: "CC-BY-SA-4.0, commercial use allowed with credit; changed copies of the model must keep this licence", credit: "Vachik Bhava Indic 82M, SYSPIN (IISc), Kokoro (hexgrad)"}
+te_sacred_b:
+  {lang: te, engine: tiny, model: tiny-te, voice: male, size: 0.86, pace: 0.88, pause: 0.5, role: narrator, licence: "CC-BY-4.0, commercial use allowed with credit; vocoder MIT", credit: "Indic Tiny TTS Telugu (Sulabh Katiyar), Rasa dataset (AI4Bharat)"}
+te_sacred_c:
+  {lang: te, engine: piper, model: piper/te/te_IN/venkatesh/medium/te_IN-venkatesh-medium.onnx, size: 0.87, pace: 0.88, pause: 0.5, role: narrator,
+   licence: "Voices repository MIT, training data CC-BY-4.0, commercial use allowed with credit", credit: "Piper venkatesh (PravalX), IndicVoices-R (AI4Bharat)"}
+# Narrator for the entertaining story series: lively, full of suspense, not a teacher and not a newsreader
+te_tale_a:
+  {lang: te, engine: bhava, model: bhava, voice: syspin_te_m, blend: {syspin_te_m: 0.6, hi_psi_m: 0.4}, size: 0.94, pitch: 0.96, pace: 1.0, lively: 1.55, role: tale, licence: "CC-BY-SA-4.0, commercial use allowed with credit; changed copies of the model must keep this licence", credit: "Vachik Bhava Indic 82M, SYSPIN (IISc), Kokoro (hexgrad)"}
+te_tale_b:
+  {lang: te, engine: piper, model: piper/te/te_IN/venkatesh/medium/te_IN-venkatesh-medium.onnx, size: 0.92, pace: 1.03, role: tale,
+   licence: "Voices repository MIT, training data CC-BY-4.0, commercial use allowed with credit", credit: "Piper venkatesh (PravalX), IndicVoices-R (AI4Bharat)"}
+te_tale_c:
+  {lang: te, engine: bhava, model: bhava, voice: syspin_te_f, blend: {syspin_te_f: 0.55, syspin_kn_f: 0.45}, size: 0.95, pitch: 0.96, pace: 1.0, lively: 1.5, role: tale, licence: "CC-BY-SA-4.0, commercial use allowed with credit; changed copies of the model must keep this licence", credit: "Vachik Bhava Indic 82M, SYSPIN (IISc), Kokoro (hexgrad)"}
