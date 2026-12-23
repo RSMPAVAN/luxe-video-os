@@ -31,7 +31,7 @@ if __name__ == "__main__":
         name = str(MODELS / "whisper-te") if j["lang"] == "te" else "Systran/faster-whisper-small"
         m = loaded.setdefault(name, None) or WhisperModel(name, device="cpu", compute_type="int8", cpu_threads=4)
         loaded[name] = m
-        seg, _ = m.transcribe(j["file"], language=j["lang"], beam_size=5, condition_on_previous_text=False)
+        seg, _ = m.transcribe(j["file"], language=j["lang"], beam_size=1, temperature=0, without_timestamps=True, condition_on_previous_text=False)
         heard = " ".join(s.text.strip() for s in seg)
         a, b = plain(j["text"]), plain(heard)
         out.append({"file": j["file"], "heard": heard, "wrong": round(distance(a, b) / max(len(a), 1), 3)})

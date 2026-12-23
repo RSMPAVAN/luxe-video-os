@@ -57,3 +57,28 @@ te_char_queen:
   {lang: te, engine: bhava, model: bhava, voice: syspin_te_f, blend: {syspin_te_f: 0.5, syspin_kn_f: 0.5}, size: 0.93, pace: 0.92, role: character, licence: "CC-BY-SA-4.0, commercial use allowed with credit; changed copies of the model must keep this licence", credit: "Vachik Bhava Indic 82M, SYSPIN (IISc), Kokoro (hexgrad)"}
 te_char_young_woman:
   {lang: te, engine: tiny, model: tiny-te, voice: female, size: 1.05, pace: 1.04, role: character, licence: "CC-BY-4.0, commercial use allowed with credit; vocoder MIT", credit: "Indic Tiny TTS Telugu (Sulabh Katiyar), Rasa dataset (AI4Bharat)"}
+# The farm house: dog, cat, cow, buffalo
+te_dog_a:
+  {lang: te, engine: bhava, model: bhava, voice: syspin_te_m, blend: {syspin_te_m: 0.5, syspin_te_f: 0.5}, size: 1.14, pitch: 1.12, pace: 1.14, lively: 1.6, role: dog, licence: "CC-BY-SA-4.0, commercial use allowed with credit; changed copies of the model must keep this licence", credit: "Vachik Bhava Indic 82M, SYSPIN (IISc), Kokoro (hexgrad)"}
+te_dog_b:
+  {lang: te, engine: tiny, model: tiny-te, voice: male, size: 1.2, pace: 1.16, role: dog, licence: "CC-BY-4.0, commercial use allowed with credit; vocoder MIT", credit: "Indic Tiny TTS Telugu (Sulabh Katiyar), Rasa dataset (AI4Bharat)"}
+te_cat_a:
+  {lang: te, engine: bhava, model: bhava, voice: syspin_te_f, blend: {syspin_te_f: 0.7, hi_alpha_f: 0.3}, size: 1.03, pitch: 0.86, pace: 0.8, lively: 0.55, pause: 0.6, role: cat, licence: "CC-BY-SA-4.0, commercial use allowed with credit; changed copies of the model must keep this licence", credit: "Vachik Bhava Indic 82M, SYSPIN (IISc), Kokoro (hexgrad)"}
+te_cat_b:
+  {lang: te, engine: tiny, model: tiny-te, voice: female, size: 0.93, pace: 0.8, pause: 0.6, role: cat, licence: "CC-BY-4.0, commercial use allowed with credit; vocoder MIT", credit: "Indic Tiny TTS Telugu (Sulabh Katiyar), Rasa dataset (AI4Bharat)"}
+te_cow_a:
+  {lang: te, engine: bhava, model: bhava, voice: syspin_te_f, blend: {syspin_te_f: 0.4, syspin_kn_f: 0.6}, size: 0.87, pitch: 1.0, pace: 0.9, lively: 1.25, pause: 0.4, role: cow, licence: "CC-BY-SA-4.0, commercial use allowed with credit; changed copies of the model must keep this licence", credit: "Vachik Bhava Indic 82M, SYSPIN (IISc), Kokoro (hexgrad)"}
+te_cow_b:
+  {lang: te, engine: piper, model: piper/te/te_IN/padmavathi/medium/te_IN-padmavathi-medium.onnx, size: 0.85, pace: 0.96, pause: 0.35, role: cow, licence: "Voices repository MIT, training data CC-BY-4.0, commercial use allowed with credit", credit: "Piper padmavathi (PravalX), IndicVoices-R (AI4Bharat)"}
+te_buffalo_a:
+  {lang: te, engine: bhava, model: bhava, voice: syspin_te_m, blend: {syspin_te_m: 0.6, hi_psi_m: 0.4}, size: 0.8, pitch: 0.82, pace: 0.7, lively: 0.7, pause: 0.9, role: buffalo, licence: "CC-BY-SA-4.0, commercial use allowed with credit; changed copies of the model must keep this licence", credit: "Vachik Bhava Indic 82M, SYSPIN (IISc), Kokoro (hexgrad)"}
+te_buffalo_b:
+  {lang: te, engine: tiny, model: tiny-te, voice: male, size: 0.7, pace: 0.74, pause: 0.9, role: buffalo, licence: "CC-BY-4.0, commercial use allowed with credit; vocoder MIT", credit: "Indic Tiny TTS Telugu (Sulabh Katiyar), Rasa dataset (AI4Bharat)"}
+en_dog:
+  {lang: en, engine: kokoro, model: kokoro, voice: am_puck, blend: {am_puck: 0.7, af_heart: 0.3}, size: 1.12, pitch: 1.05, pace: 1.12, lively: 1.35, role: dog, licence: "Apache-2.0, commercial use allowed", credit: "Kokoro-82M (hexgrad)"}
+en_cat:
+  {lang: en, engine: kokoro, model: kokoro, voice: hf_beta, blend: {hf_beta: 0.6, af_heart: 0.4}, size: 1.02, pitch: 0.9, pace: 0.8, lively: 0.6, pause: 0.6, role: cat, licence: "Apache-2.0, commercial use allowed", credit: "Kokoro-82M (hexgrad)"}
+en_cow:
+  {lang: en, engine: kokoro, model: kokoro, voice: af_heart, blend: {af_heart: 0.5, hf_alpha: 0.5}, size: 0.88, pace: 0.9, lively: 1.1, pause: 0.4, role: cow, licence: "Apache-2.0, commercial use allowed", credit: "Kokoro-82M (hexgrad)"}
+en_buffalo:
+  {lang: en, engine: kokoro, model: kokoro, voice: am_onyx, blend: {am_onyx: 0.6, hm_psi: 0.4}, size: 0.82, pitch: 0.88, pace: 0.72, lively: 0.7, pause: 0.9, role: buffalo, licence: "Apache-2.0, commercial use allowed", credit: "Kokoro-82M (hexgrad)"}
