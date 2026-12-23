@@ -41,7 +41,7 @@ def check(db: DB, rows: list[dict], today: date | None = None) -> list[dict]:
     today = today or date.today()
     shows = {s["name"].lower(): s for s in db.all("SELECT * FROM shows")}
     status = {p["id"]: p for p in packs.all_packs()}
-    taken = {r["date"] for r in db.all("SELECT date FROM calendar_rows WHERE sample=0")}
+    taken = {(r["date"], r["show"]) for r in db.all("SELECT date, show FROM calendar_rows WHERE sample=0")}
     topics = {r["topic"].lower() for r in db.all("SELECT topic FROM calendar_rows WHERE topic<>'' AND sample=0")}
     out, dates, seen = [], set(), set()
     for r in rows:
@@ -51,9 +51,10 @@ def check(db: DB, rows: list[dict], today: date | None = None) -> list[dict]:
                 raise ValueError
             if date.fromisoformat(r["date"]) < today:
                 bad.append("This date is in the past.")
-            if r["date"] in dates or r["date"] in taken:
-                bad.append("Another film is already planned on this date.")
-            dates.add(r["date"])
+            show_id = (shows.get(r["show"].lower()) or {"id": r["show"].lower()})["id"]
+            if (r["date"], show_id) in dates | taken:
+                bad.append("This show already has a film on this date.")
+            dates.add((r["date"], show_id))
         except ValueError:
             bad.append("Write the date like 2027-01-15.")
         s = shows.get(r["show"].lower())

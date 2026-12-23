@@ -14,6 +14,8 @@ Read this first if a session was lost. Then continue from "Doing now".
 - `engines/story3d/`, `kit/`: look test in Blender and three.js, then the POTTA MAN model
 - `engines/voice/`, `engines/music/`, `engines/talking/`: voices, sound, subtitles, anchor lips
 - `news/`: feeds, grouping, checking, picture posts
+- `engines/reference/`: finds real portraits with free licences for history films; next, a 3D character made from them on this Mac
+- Farm house show (cow, buffalo, dog, cat): rules written, calendar allows it daily next to another film; models and voices in progress
 
 **Next**
 - Join the parts: explainer show (M4), then POTTA MAN (M5), bulletin video (N2)

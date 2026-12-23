@@ -46,10 +46,23 @@ A pack holds everything that makes one type of video different. The core never c
 ### 5. Old films to 4K colour. Coming soon
 - Show the tile. Build nothing.
 
-### 6. Animal stories. M7
-- **Rule:** each animal has a job, a fear and a way of walking. Real behaviour is the starting point, then exaggerate.
-- **Shape:** an animal wants something simple and the world makes it difficult.
-- **Audience:** all ages. Two layers: a child sees the action, an adult sees the joke.
+### 6. Animal stories: the farm house. Daily
+- **Show:** a cow, a buffalo, a dog and a cat live together in one small farm house. One story of about one minute, every day.
+- **Looks:** the owner's character sheets. Nothing on them changes: the dog's torn ear and curled tail, the cat's three colours and green eyes, the cow's bell, the buffalo's grass.
+- **Who they are,** read from the sheets, waiting for the owner's yes in the first script:
+
+| Animal | Way | Wants | Fear | Walk |
+|---|---|---|---|---|
+| Dog | Believes everything, excited by everything | To be told he is a good dog | Being left out | Bounces, stops too late |
+| Cat | Trusts nobody, rules the house | A warm place and no noise | Anyone seeing that she cares | Slow, tail high |
+| Cow | Kind, worries about all of them | Everyone fed and at peace | A quarrel in the house | Gentle, the bell answers each step |
+| Buffalo | Calm, says very little, always chewing | Mud, grass, sleep | Having to hurry | Heavy, one step at a time |
+
+- **Fixed forever:** the house, the yard, the mud pool, where each one sleeps, how each one talks.
+- **Shape:** one small want, one wrong idea, it gets worse, a warm or funny end. The buffalo's few words often end it.
+- **Every day:** a new story that stands alone. The show book remembers small things, so regular viewers are rewarded.
+- **Audience:** all ages. A child sees the action, an adult sees the joke. The cow is always treated with respect.
+- **Names:** the owner chooses. Until then they are Dog, Cat, Cow and Buffalo.
 
 ### 7. Robot colony. M7
 - **World:** a colony of robots with rooms, jobs, rules and shortages.

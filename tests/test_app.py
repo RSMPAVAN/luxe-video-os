@@ -69,6 +69,14 @@ def test_calendar_lists_every_problem(studio):
     assert all(any("example" in p for p in r["problems"]) for r in calendar.check(studio.db, template))
 
 
+def test_two_shows_can_share_a_day_but_one_show_cannot_repeat(studio):
+    row = dict(date="2027-01-15", language="Telugu", platforms="YouTube", notes="")
+    names = [s["name"] for s in studio.db.all("SELECT name FROM shows")][:1] + ["Another show"]
+    got = calendar.check(studio.db, [{**row, "show": names[0], "topic": "a"}, {**row, "show": names[1], "topic": "b"}, {**row, "show": names[0], "topic": "c"}], today=date(2027, 1, 1))
+    clash = "This show already has a film on this date."
+    assert [clash in r["problems"] for r in got] == [False, False, True]
+
+
 def test_excel_calendar(studio):
     import io
     from datetime import datetime
