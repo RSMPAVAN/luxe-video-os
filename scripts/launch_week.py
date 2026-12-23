@@ -3,11 +3,11 @@
 The rows go in directly, not through the upload check, because these shows are not `ready` yet: their scripts can be written, their pictures cannot be made."""
 from luxe.db import DB, event
 
-SHOWS = [("explainers", "Explainers", "explainers"), ("animals", "Farm House", "animals"), ("potta_man", "POTTA MAN", "potta_man"), ("movie_reviews", "Movie Reviews", "movie_reviews")]
+SHOWS = [("explainers", "Explainers", "explainers"), ("animals", "Animal Stories", "animals"), ("potta_man", "POTTA MAN", "potta_man"), ("movie_reviews", "Movie Reviews", "movie_reviews")]
 ROWS = [
     ("2026-12-25", "explainers", "Lord Shiva", "Tell one well-known story of Lord Shiva with full respect, as devotees know it, and name the text it comes from."),
     ("2026-12-26", "explainers", "Indian Railways", "One person's journey, not a list of facts."),
-    ("2026-12-27", "animals", "Meet the farm house", "The first episode. Introduce the dog, cat, cow and buffalo through one small story, not one by one like a list."),
+    ("2026-12-27", "animals", "Meet the four animals", "The first episode. Introduce the dog, cat, cow and buffalo through one small story, not one by one like a list."),
     ("2026-12-28", "potta_man", "Marriage pressure from relatives", "Satire on relatives who bully people about getting married. POTTA MAN is innocent and asks the question nobody asks."),
     ("2026-12-29", "movie_reviews", "Dada", "The 2023 Tamil film Dada with Kavin and Aparna Das, directed by Ganesh K Babu, in Telugu as Pa Pa. Never tell the ending."),
 ]

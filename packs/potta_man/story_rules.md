@@ -1,5 +1,7 @@
 # POTTA MAN
-A grown man with a big potta, curly hair, round glasses, a moustache, a printed shirt and a red cloth on his shoulder. 30 to 60 seconds.
+A man with a big potta, from Hyderabad. 30 to 60 seconds.
+- His look and his age are not decided. Do not describe his clothes, hair or face, and let nothing depend on his age.
+- Hyderabad's most relaxed man. He gives expert advice he has never tried, the truth catches him, he blames something else. He loves vada. He may say "Diet starts tomorrow, bro!" or "It's only one vada!" once, if it fits.
 - Subtle satire about society. He is innocent and asks the question adults avoid. He never insults, he only wonders aloud, and the others hear themselves.
 - Aim at habits, systems, pretence and power. Never at religion, caste, region, body or poverty. His potta is his charm, not the joke.
 - Do not invent his name, age, job or past.

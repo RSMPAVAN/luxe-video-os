@@ -103,7 +103,7 @@ Never take a photo from a newspaper's site or feed. One copyright complaint can 
 - **The anchor appears for about 60 to 90 seconds, not five minutes.** This is how real bulletins work, and it keeps cost and time down.
 - Shape: horizontal for YouTube. Two or three stories are also cut as vertical clips.
 - Voice: one fixed news voice in Telugu, calm and clear, different from the storytelling voice.
-- Anchor: made only from the owner's assets. Same face, desk, light and framing every day.
+- Anchor: a realistic human, never a cartoon. An invented person, made only from the owner's assets. Same face, desk, light and framing every day.
 - A clear "AI anchor" label stays on screen.
 
 ### Clock

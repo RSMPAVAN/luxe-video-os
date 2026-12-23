@@ -47,8 +47,9 @@ A pack holds everything that makes one type of video different. The core never c
 ### 5. Old films to 4K colour. Coming soon
 - Show the tile. Build nothing.
 
-### 6. Animal stories: the farm house. Daily
-- **Show:** a cow, a buffalo, a dog and a cat live together in one small farm house. One story of about one minute, every day.
+### 6. Animal stories: the old house. Daily
+- **Show:** a dog, a cat, a cow and a buffalo live at one old Telugu house with a yard. They are not a family: four strangers who share a home, each with its own ways. One story of about one minute, every day.
+- **Style:** cute 3D animated film style. Real animal bodies, on four legs, no clothes.
 - **Looks:** the owner's character sheets. Nothing on them changes: the dog's torn ear and curled tail, the cat's three colours and green eyes, the cow's bell, the buffalo's grass.
 - **Who they are,** read from the sheets, waiting for the owner's yes in the first script:
 
@@ -62,7 +63,7 @@ A pack holds everything that makes one type of video different. The core never c
 - **Fixed forever:** the house, the yard, the mud pool, where each one sleeps, how each one talks.
 - **Shape:** one small want, one wrong idea, it gets worse, a warm or funny end. The buffalo's few words often end it.
 - **Every day:** a new story that stands alone. The show book remembers small things, so regular viewers are rewarded.
-- **Audience:** all ages. A child sees the action, an adult sees the joke. The cow is always treated with respect.
+- **Audience:** all ages, not only kids. A child sees the action, an adult sees the joke. The cow is always treated with respect.
 - **Names:** the owner chooses. Until then they are Dog, Cat, Cow and Buffalo.
 
 ### 7. Robot colony. M7
@@ -72,7 +73,10 @@ A pack holds everything that makes one type of video different. The core never c
 - **Show book:** who trusts whom, what broke, who remembers it.
 
 ### 8. POTTA MAN. M5
-- **Who:** a grown man with a big potta, curly hair, round glasses and a moustache, as in the owner's drawing. The owner designs him. Do not invent his look, name, age or way of talking.
+- **Who:** the owner designs him. Do not invent his look, name, age or way of talking.
+- **Age: open.** Nothing may state or depend on his age until the owner confirms it.
+- **Look: open.** There are two designs, and the owner chooses. The 3D sheet: curly hair, round glasses, moustache, printed shirt, red cloth. The Chill Bro kit: gold shades, beard, yellow hoodie, checked lungi, red sneakers.
+- **From the kit:** Hyderabad's most relaxed man. He gives expert advice he has never tried, the truth catches him, and he blames something else. He can smell hot vada through a closed lift. "Diet starts tomorrow, bro!" "It's only one vada!" "Why gym, bro? Walking is enough!"
 - **Tone:** subtle satire about society. He is innocent and asks the question adults avoid.
 - **Aim at** habits, systems, queues, pretence and power. Never at religion, caste, region, body or poverty. His potta is his charm, not the insult.
 - **Joke method:** write twenty, a separate critic keeps three, the owner sees those three inside one script.
