@@ -55,6 +55,7 @@ try {
         if (document.documentElement.scrollWidth > innerWidth) r.push('sideways overflow ' + document.documentElement.scrollWidth)
         for (const e of document.querySelectorAll('button, select, input:not([type=checkbox]):not([type=file]), textarea, summary, nav a')) if (vis(e) && e.getBoundingClientRect().height < 43.5) r.push(`small target ${Math.round(e.getBoundingClientRect().height)} "${e.textContent.slice(0, 24)}"`)
         for (const e of document.querySelectorAll('main *')) if (vis(e) && !e.closest('[aria-hidden]') && [...e.childNodes].some(n => n.nodeType === 3 && n.data.trim()) && parseFloat(getComputedStyle(e).fontSize) < 15) r.push('small text ' + e.textContent.slice(0, 24))
+        for (const e of document.querySelectorAll('.problem')) r.push('message on screen: ' + e.textContent)
         return r
       })
       for (const x of [...found, ...errors]) { bad++; console.log(`${name} ${w}: ${x}`) }

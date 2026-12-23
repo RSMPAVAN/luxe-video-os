@@ -48,22 +48,24 @@ function Review({ film }: { film: Film }) {
   const older = film.versions.filter(v => v.kind === (version?.kind ?? 'final')).sort((a, b) => b.number - a.number)
   const lastComments = older[1] ? film.comments.filter(c => c.version_id === older[1]!.id) : []
 
+  const changed = version?.change_plan ? (
+        <section className="changed"><h2>What changed in version {version.number}</h2><p>{version.change_plan}</p>
+          {lastComments.length > 0 && <ul>{lastComments.map(c => <li key={c.id}>You said: {c.text}{c.change_made ? `. ${c.change_made}` : ''}</li>)}</ul>}
+        </section>
+  ) : null
+
   return (
     <div className="review">
       <Back />
       <header className="page-head review-head">
         <div>
           <h1>{item.title} <Sample on={item.sample} /></h1>
-          <p className="lead">{describe(item)}{version && version.number > 1 ? `, version ${version.number}` : ''}. <StatusText status={item.status} />{item.due ? `. Planned for ${when(item.due)}` : ''}</p>
+          <p className="lead">{describe(item)}{version && version.number > 1 ? `, version ${version.number}` : ''}. <StatusText status={item.status} text={waiting ? 'Waiting for you' : undefined} />{item.due ? `. Planned for ${when(item.due)}` : ''}</p>
         </div>
       </header>
       {item.careful && <p className="careful careful-big"><strong>Read carefully.</strong> {item.careful}</p>}
       {item.status === 'blocked' && <Problem>{item.blocked_why || 'This item is blocked.'}</Problem>}
-      {version?.change_plan && (
-        <section className="changed"><h2>What changed in version {version.number}</h2><p>{version.change_plan}</p>
-          {lastComments.length > 0 && <ul>{lastComments.map(c => <li key={c.id}>You said: {c.text}{c.change_made ? `. ${c.change_made}` : ''}</li>)}</ul>}
-        </section>
-      )}
+      {version?.kind === 'script' && changed}
 
       {!version && <Empty title={statusText(item.status)}>There is nothing to look at yet. {item.steps_total > 0 ? `${item.steps_done} of ${item.steps_total} steps are done.` : ''}</Empty>}
       {version?.kind === 'script' && (
@@ -75,7 +77,7 @@ function Review({ film }: { film: Film }) {
       {version?.kind === 'final' && (
         <div className={`final-cols final-${item.kind}`}>
           <Player ref={player} item={item} version={version} marks={decide.draft.saved} title={item.title} />
-          {waiting && <CommentPanel item={item} decide={decide} generalRef={general} timed={!!item.video} player={player} />}
+          {(waiting || changed) && <div className="beside">{changed}{waiting && <CommentPanel item={item} decide={decide} generalRef={general} timed={!!item.video} player={player} />}</div>}
         </div>
       )}
 

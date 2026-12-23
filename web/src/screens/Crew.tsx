@@ -37,7 +37,7 @@ const Card = ({ agent: a }: { agent: Agent }) => (
     <p>{a.job}</p>
     <dl>
       {a.delivers && <><dt>Delivers</dt><dd>{a.delivers}</dd></>}
-      {a.never && <><dt>Never</dt><dd>{a.never}</dd></>}
+      {a.never && <><dt>Never</dt><dd>{words(a.never)}</dd></>}
       {a.reviewed_by && <><dt>Checked by</dt><dd>{a.reviewed_by}</dd></>}
       <dt>Recent work</dt>
       <dd>{a.recent.length ? <ul className="plain">{a.recent.map((r, i) => <li key={i}><a href={`#/film/${r.film_id}`}>{r.title}</a> <span className="muted">{words(r.step)}, {when(r.at)}</span></li>)}</ul> : 'None yet'}</dd>

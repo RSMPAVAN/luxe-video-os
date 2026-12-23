@@ -16,7 +16,7 @@ export const isoDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1
 
 export function clock(d: Date): string {
   const h = d.getHours() % 12 || 12
-  return `${h}:${String(d.getMinutes()).padStart(2, '0')} ${d.getHours() < 12 ? 'am' : 'pm'}`
+  return `${h}:${String(d.getMinutes()).padStart(2, '0')}\u00a0${d.getHours() < 12 ? 'am' : 'pm'}`
 }
 /** "today", "tomorrow", "Sunday", or "15 January". */
 export function day(d: Date, now = new Date()): string {

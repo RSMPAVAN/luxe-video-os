@@ -7,7 +7,7 @@ test('times read like speech', () => {
   const now = new Date(2026, 11, 24, 22, 0)
   expect(day(new Date(2026, 11, 25, 1, 0), now)).toBe('tomorrow')
   expect(day(new Date(2027, 0, 15), now)).toBe('15 January 2027')
-  expect(when(new Date().setHours(21, 0, 0, 0) / 1000)).toBe('9:00 pm')
+  expect(when(new Date().setHours(21, 0, 0, 0) / 1000)).toBe('9:00\u00a0pm')
   expect(span(3 * 3600 + 600)).toBe('3 hours 10 minutes')
   expect(span(50 * 3600)).toBe('2 days')
   expect(mmss(72.9)).toBe('1:12')

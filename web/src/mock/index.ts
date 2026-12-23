@@ -130,7 +130,7 @@ function home(): Home {
     waiting: is('script_wait', 'final_wait').sort(order), working: is('planned', 'writing', 'producing'), blocked: is('blocked'), ready: is('in_reserve'),
     reserve: { ready: sample ? 4 : 0, target: 7, warning: false }, warnings: [],
     claude: { paused, kind: paused ? 'five_hour' : null, resets_at: paused ? T0 + 2 * H : null, continues_at: paused ? T0 + 2 * H + 120 : null, five: paused ? 1 : 0.42, week: 0.31, five_resets: T0 + 2 * H, week_resets: T0 + 80 * H },
-    next_bulletin: { due: nine, status: films[1]!.item.status },
+    next_bulletin: films[1] ? { due: nine, status: films[1].item.status } : null,
   }
 }
 const health: Health = { checks: [{ name: 'Claude Code', ok: true, value: 'installed', help: '' }, { name: 'Video tools (ffmpeg)', ok: true, value: 'installed', help: '' }, { name: '3D (Blender)', ok: null, value: 'not installed', help: 'Needed for the 3D films.' }, { name: 'Free disk space', ok: false, value: '22 GB', help: 'Less than 30 GB is left.' }, { name: 'Daily backup', ok: true, value: 'last night', help: '' }] }

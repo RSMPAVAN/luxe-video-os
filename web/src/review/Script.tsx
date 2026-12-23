@@ -57,11 +57,11 @@ export function ScriptReader({ version, edits }: { version: Version; edits?: Ret
               {e && edits?.on ? <EditLine line={l} value={e} edits={edits} /> : <>
                 {letters === 'telugu' ? <p className="te" lang="te">{l.te_script}</p> : <p className="te" lang="te-Latn">{l.te}</p>}
                 <p className="en">{l.en}</p>
-                <div className="line-foot">
+                {edits?.on && <button className="btn btn-quiet btn-small line-edit" onClick={() => edits.change(l, {})} aria-label={`Edit line ${i + 1}`}>Edit</button>}
+                {(l.sources.length > 0 || l.factual) && <div className="line-foot">
                   {l.sources.map(n => <button key={n} className="source-no" aria-expanded={source === `${l.id}:${n}`} onClick={() => setSource(source === `${l.id}:${n}` ? null : `${l.id}:${n}`)}>Source {n}</button>)}
                   {l.factual && !l.sources.length && <span className="problem-text">No source for this fact</span>}
-                  {edits?.on && <button className="btn btn-quiet btn-small" onClick={() => edits.change(l, {})} aria-label={`Edit line ${i + 1}`}>Edit</button>}
-                </div>
+                </div>}
                 {source?.startsWith(`${l.id}:`) && <SourceCard source={open} />}
               </>}
             </li>

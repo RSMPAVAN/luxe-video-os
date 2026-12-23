@@ -6,8 +6,8 @@ import type { Item, Status } from './types'
 
 export const Sample = ({ on }: { on: boolean }) => (on ? <span className="sample">Sample</span> : null)
 
-export const StatusText = ({ status }: { status: Status }) => (
-  <span className={`status ${isWaiting(status) ? 'is-waiting' : status === 'blocked' ? 'is-problem' : ['released', 'in_reserve', 'approved'].includes(status) ? 'is-good' : ''}`}>{statusText(status)}</span>
+export const StatusText = ({ status, text }: { status: Status; text?: string }) => (
+  <span className={`status ${isWaiting(status) ? 'is-waiting' : status === 'blocked' ? 'is-problem' : ['released', 'in_reserve', 'approved'].includes(status) ? 'is-good' : ''}`}>{text ?? statusText(status)}</span>
 )
 
 /** The cover, or for a script the first letter of its language, because there is no picture yet. */
@@ -40,7 +40,7 @@ export function Page({ title, lead, children, side }: { title: ReactNode; lead?:
 
 /** First load, or the connection is lost. Old data stays on the screen under the message. */
 export function Loading({ error, has }: { error: string; has: boolean }) {
-  if (error) return <Problem>{has ? `${error} You are looking at the last known state.` : error}</Problem>
+  if (error) return <Problem>{has ? `${error.replace(/[.\s]*$/, '.')} You are looking at the last known state.` : error}</Problem>
   return has ? null : <p className="muted loading">Loading</p>
 }
 

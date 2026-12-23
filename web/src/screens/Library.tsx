@@ -23,8 +23,8 @@ export function LibraryScreen() {
                 <li key={i.path} className={`asset asset-${i.kind}`}>
                   {i.kind === 'image' && <a href={src} target="_blank" rel="noreferrer" aria-label={`Open ${i.name}`}><img src={src} alt="" loading="lazy" /></a>}
                   {i.kind === 'video' && <video src={src + '#t=0.8'} controls playsInline preload="metadata" aria-label={i.name} />}
-                  {i.kind === 'sound' && <div className="asset-sound"><Icon.sound /><audio src={src} controls preload="none" aria-label={i.name} /></div>}
-                  {i.kind === 'model' && <div className="asset-model"><Icon.model /></div>}
+                  {i.kind === 'sound' && <div className="tile-sound"><Icon.sound /><audio src={src} controls preload="none" aria-label={i.name} /></div>}
+                  {i.kind === 'model' && <div className="tile-model"><Icon.model /></div>}
                   <p>{i.name}</p>{i.note && <p className="muted">{i.note}</p>}
                 </li>
               )

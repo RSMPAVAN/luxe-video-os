@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { acceptCalendar, ApiError, checkCalendar } from '../api'
 import { count, dayName, isoDay, isWaiting, monthName } from '../format'
 import { refreshAll, say, usePoll } from '../hooks'
-import { Loading, Page, Problem, Sample, StatusText } from '../parts'
+import { Fold, Loading, Page, Problem, Sample, StatusText } from '../parts'
 import { useStored } from '../store'
 import type { CalendarRow, CheckedRow, Shows } from '../types'
 
@@ -71,7 +71,7 @@ export function Calendar() {
             const mine = rows.filter(r => r.date === isoDay(d))
             return (
               <li key={i} className={`day ${mine.length ? '' : 'is-empty'} ${page === 0 && i === 0 ? 'is-today' : ''}`} style={i === 0 ? { '--start': (d.getDay() + 6) % 7 + 1 } as React.CSSProperties : undefined}>
-                <p className="day-name"><span>{dayName(d).slice(0, 3)}</span> <b>{d.getDate()}</b>{(i === 0 || d.getDate() === 1) && <span> {monthName(d)}</span>}{page === 0 && i === 0 && <span className="good-text"> Today</span>}</p>
+                <p className="day-name"><span>{page === 0 && i === 0 ? <em>Today</em> : dayName(d).slice(0, 3)}</span> <b>{d.getDate()}</b>{(i === 0 || d.getDate() === 1) && <span> {monthName(d)}</span>}</p>
                 {mine.map(r => <Entry key={r.id} row={r} />)}
                 {!mine.length && <p className="muted nothing">Nothing planned</p>}
               </li>
@@ -97,43 +97,43 @@ function Fix({ upload, set, busy, check, accept }: { upload: Upload; set: (u: Up
   const bad = upload.rows.filter(r => r.problems.length).length
   const change = (i: number, k: (typeof FIELDS)[number], v: string) => set({ edited: true, rows: upload.rows.map((r, n) => (n === i ? { ...r, [k]: v } : r)) })
   const n = upload.rows.length
+  const line = (r: CheckedRow, i: number) => (
+    <li key={i} className={r.problems.length ? 'has-problem' : ''}>
+      {r.problems.length > 0 && <ul className="plain problem-text">{r.problems.map(p => <li key={p}>{p}</li>)}</ul>}
+      <div className="fix-row">
+        {FIELDS.map(k => (
+          <label key={k} className={`f-${k}`}>{NAMES[k]}
+            {k === 'show' ? (
+              <select value={r.show} onChange={e => change(i, k, e.target.value)}>
+                {!shows.some(s => s.name === r.show) && <option value={r.show}>{r.show || 'Choose a show'}</option>}
+                {shows.map(s => <option key={s.id}>{s.name}</option>)}
+              </select>
+            ) : k === 'language' ? (
+              <select value={r.language} onChange={e => change(i, k, e.target.value)}>
+                {!['Telugu', 'English', 'Telugu+English'].includes(r.language) && <option value={r.language}>{r.language || 'Choose'}</option>}
+                <option value="Telugu+English">Telugu and English</option><option>Telugu</option><option>English</option>
+              </select>
+            ) : <input type={k === 'date' && /^(\d{4}-\d\d-\d\d)?$/.test(r.date) ? 'date' : 'text'} value={r[k]} onChange={e => change(i, k, e.target.value)} />}
+          </label>
+        ))}
+        <button className="btn btn-quiet" onClick={() => set({ edited: true, rows: upload.rows.filter((_, n) => n !== i) })} aria-label={`Remove row ${i + 1}`}>Remove</button>
+      </div>
+    </li>
+  )
   return (
     <>
       <div className="fix-bar">
         <p><strong>{!n ? 'There are no rows left.' : upload.edited ? 'You changed something. Check it again.' : bad ? `${bad} of ${count(n, 'row')} need a fix.` : `All ${count(n, 'row')} are fine.`}</strong></p>
         <div className="btns">
-          {n > 0 && (upload.edited || bad > 0
-            ? <button className="btn btn-teal" disabled={busy || !upload.edited} onClick={check}>Check again</button>
+          {n > 0 && (upload.edited || !bad) && (upload.edited
+            ? <button className="btn btn-teal" disabled={busy} onClick={check}>Check again</button>
             : <button className="btn btn-teal" disabled={busy} onClick={accept}>Accept {count(n, 'film')}</button>)}
           {bad > 0 && bad < n && <button className="btn" disabled={busy} onClick={() => set({ edited: true, rows: upload.rows.filter(r => !r.problems.length) })}>Leave out the {count(bad, 'row')} with problems</button>}
           <button className="btn btn-quiet" onClick={() => set(null)}>Cancel</button>
         </div>
       </div>
-      <ul className="plain fix">
-        {upload.rows.map((r, i) => (
-          <li key={i} className={r.problems.length ? 'has-problem' : ''}>
-            {r.problems.length > 0 && <ul className="plain problem-text">{r.problems.map(p => <li key={p}>{p}</li>)}</ul>}
-            <div className="fix-row">
-              {FIELDS.map(k => (
-                <label key={k} className={`f-${k}`}>{NAMES[k]}
-                  {k === 'show' ? (
-                    <select value={r.show} onChange={e => change(i, k, e.target.value)}>
-                      {!shows.some(s => s.name === r.show) && <option value={r.show}>{r.show || 'Choose a show'}</option>}
-                      {shows.map(s => <option key={s.id}>{s.name}</option>)}
-                    </select>
-                  ) : k === 'language' ? (
-                    <select value={r.language} onChange={e => change(i, k, e.target.value)}>
-                      {!['Telugu', 'English', 'Telugu+English'].includes(r.language) && <option value={r.language}>{r.language || 'Choose'}</option>}
-                      <option value="Telugu+English">Telugu and English</option><option>Telugu</option><option>English</option>
-                    </select>
-                  ) : <input type={k === 'date' && /^(\d{4}-\d\d-\d\d)?$/.test(r.date) ? 'date' : 'text'} value={r[k]} onChange={e => change(i, k, e.target.value)} />}
-                </label>
-              ))}
-              <button className="btn btn-quiet" onClick={() => set({ edited: true, rows: upload.rows.filter((_, n) => n !== i) })} aria-label={`Remove row ${i + 1}`}>Remove</button>
-            </div>
-          </li>
-        ))}
-      </ul>
+      {bad > 0 && <ul className="plain fix">{upload.rows.map((r, i) => r.problems.length > 0 && line(r, i))}</ul>}
+      {n > bad && <Fold key={bad ? 'some' : 'all'} title={bad ? 'Rows without problems' : 'All rows'} note={String(n - bad)} open={!bad && n < 8}><ul className="plain fix">{upload.rows.map((r, i) => r.problems.length === 0 && line(r, i))}</ul></Fold>}
     </>
   )
 }

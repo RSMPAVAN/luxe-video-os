@@ -46,7 +46,7 @@ export function Player({ ref, item, version, marks, title }: { ref?: Ref<PlayerH
         </div>
         <span className="time">{mmss(t)} of {mmss(length)}</span>
       </div>
-      {tall && <Choice label="Buttons drawn over the film" value={cover} onChange={setCover} options={[['instagram', 'Instagram'], ['youtube', 'YouTube'], ['none', 'No buttons']]} />}
+      {tall && <Choice label="Buttons drawn over the film" value={cover} onChange={setCover} options={[['instagram', 'Instagram'], ['youtube', 'YouTube'], ['none', 'None']]} />}
     </section>
   )
 }
