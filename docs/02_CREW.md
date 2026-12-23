@@ -259,7 +259,7 @@ Chooses the voice, face or character for each part.
 - Choose from the designed voices locked in the show book.
 
 **Delivers:** A voice, its speed, its pauses and one line of direction.  
-**Never:** pick a real person's voice or face unless an approval file is attached to the project.  
+**Never:** pick a real person's voice or face unless an approval file is attached to the project. People of history who died 100 years ago or more are cast from real portraits, see Explainers in `03_FORMAT_PACKS.md`.  
 **Reviewed by:** Director. **Model:** light.
 
 ### 20. Dubbing Artist

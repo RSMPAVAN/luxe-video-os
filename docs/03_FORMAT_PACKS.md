@@ -21,6 +21,7 @@ A pack holds everything that makes one type of video different. The core never c
 - **Test show:** the history of India. One topic, one person, one object, 30 to 60 seconds.
 - **Always a character's journey, never plain animation.** The viewer follows one person who wants something, meets a problem, feels it and is changed by it. The facts arrive through what happens to that person.
 - **Shape:** the person and the object in a tense moment, what they want, the strange fact that stands in the way, the turn, what it cost or gave them, back to the object, outro.
+- **Real people of history:** first find real portraits of the person, painted, carved or on coins, as close to their lifetime as possible. Use only pictures with a free licence and keep the link and licence. Then make a 3D character from them and let that character live the story. If no real portrait exists, say so in the description: "No portrait from their time survives. This face is imagined."
 - **Invented people:** a character who is not in the sources is written as an ordinary person of that time, never named as a historical figure, and the description says that he or she is invented.
 - **Attention:** promise something in the first three seconds. Pay it after the middle, never at once. Open one new question before the end.
 - **Checks:** at least four sources, one of them close to the event. Debated points are said to be debated.

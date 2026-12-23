@@ -15,7 +15,7 @@ You are building a private AI video studio for one owner. Read `docs/01_SYSTEM_D
 3. **Free first.** Use what runs on the Mac. A paid service is used only after a free one was tested and the owner preferred the paid one. **Hard cost limit of $5 per film.** Check before each paid call, not after. If a price is unknown, the call is refused.
 4. **Learn from others, never copy.** No other creator's script, character, scene order or layout.
 5. **Facts need sources.** A factual line without a source number cannot pass.
-6. **A real person's voice or face is used only when an approval file is attached to that project.** Until then use an original designed voice or character, in tests too.
+6. **A real person's voice or face is used only when an approval file is attached to that project.** Until then use an original designed voice or character, in tests too. One exception, by the owner: a person of history who died 100 years ago or more may be shown as a stylised 3D character, made from real portraits with a free licence. Prophets are never pictured. The voice is always an invented one.
 7. **Nothing is posted, pushed or deleted without the owner's yes.**
 8. Everything lives in the project folder. Keys live only in `.env`, which is never committed.
 9. News follows `docs/05_NEWS_DESK.md`. No story without two independent sources or one official source. No newspaper photos. No realistic AI picture of a real event or person. Every post and every bulletin waits for approval in the website. The news budget is $0: refuse every paid call.
