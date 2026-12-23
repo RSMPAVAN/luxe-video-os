@@ -1,0 +1,18 @@
+# Read by scripts/add_series.py. start is the first date, every is the number of days between episodes.
+id: locked_room
+name: The Locked Room
+format: animals
+start: '2027-01-05'
+every: 2
+label: Locked Room
+note: The four animals, one mystery. The secret is only for the writers until episode
+  7.
+episodes:
+- The light
+- The sack
+- The footprints
+- The knock
+- One was missing
+- Two green eyes
+- The cold night
+- Tik

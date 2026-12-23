@@ -1,0 +1,19 @@
+# Read by scripts/add_series.py. start is the first date, every is the number of days between episodes.
+id: chess_machine
+name: The Machine That Beat Napoleon
+format: explainers
+start: '2027-01-14'
+every: 1
+label: Chess Machine
+note: True story with a secret that is answered in episode 6. Entertaining, not technical.
+episodes:
+- The emperor cheats
+- The promise
+- The open doors
+- The man who hated his own success
+- The showman
+- Inside
+- Two boys on a roof
+- The writer
+- The empty seat
+- The last game

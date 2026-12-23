@@ -1,0 +1,19 @@
+# Read by scripts/add_series.py. start is the first date, every is the number of days between episodes.
+id: tenali
+name: Tenali
+format: explainers
+start: '2027-01-04'
+every: 1
+label: Tenali
+note: A folk tale, told as a folk tale. Entertaining, not technical.
+episodes:
+- The hundred lashes
+- The pot
+- The cat that feared milk
+- The thieves in the garden
+- The bundle
+- The three dolls
+- The brinjal
+- The list of fools
+- The palace in the air
+- Not one foot
