@@ -6,40 +6,18 @@
  "out": "data/looktest/potta",
  "shots": [
   {
-   "id": "front_31",
+   "id": "front",
    "who": [
     "potta_man"
    ],
    "seed": 31,
-   "style": "Plain light grey studio background, soft even neutral white light, true colours, polished 3D animated feature film character with real skin, hair and cloth detail.",
-   "text": "Turn this flat drawing into a polished 3D animated film character. Keep his design and every colour exactly. His skin is deep brown, never pale. The hoodie is marigold orange-yellow like turmeric, not lemon. The lungi is dark teal green-blue, not blue. Full body, front view, standing straight, friendly open smile."
-  },
-  {
-   "id": "front_32",
-   "who": [
-    "potta_man"
-   ],
-   "seed": 32,
-   "style": "Plain light grey studio background, soft even neutral white light, true colours, polished 3D animated feature film character with real skin, hair and cloth detail.",
-   "text": "Turn this flat drawing into a polished 3D animated film character. Keep his design and every colour exactly. His skin is deep brown, never pale. The hoodie is marigold orange-yellow like turmeric, not lemon. The lungi is dark teal green-blue, not blue. Full body, front view, standing straight, friendly open smile."
-  },
-  {
-   "id": "front_33",
-   "who": [
-    "potta_man"
-   ],
-   "seed": 33,
-   "style": "Plain light grey studio background, soft even neutral white light, true colours, polished 3D animated feature film character with real skin, hair and cloth detail.",
-   "text": "Turn this flat drawing into a polished 3D animated film character. Keep his design and every colour exactly. His skin is deep brown, never pale. The hoodie is marigold orange-yellow like turmeric, not lemon. The lungi is dark teal green-blue, not blue. Full body, front view, standing straight, friendly open smile."
-  },
-  {
-   "id": "front_34",
-   "who": [
-    "potta_man"
-   ],
-   "seed": 34,
-   "style": "Plain light grey studio background, soft even neutral white light, true colours, polished 3D animated feature film character with real skin, hair and cloth detail.",
-   "text": "Turn this flat drawing into a polished 3D animated film character. Keep his design and every colour exactly. His skin is deep brown, never pale. The hoodie is marigold orange-yellow like turmeric, not lemon. The lungi is dark teal green-blue, not blue. Full body, front view, standing straight, friendly open smile."
+   "style": "Plain white studio background, bright soft even neutral light from the front, true bright colours, polished 3D animated feature film character with real skin, hair and cloth detail.",
+   "text": "Turn this flat drawing into a polished 3D animated film character. Keep his design and every colour exactly as in the drawing. His skin is a warm medium brown, golden brown like in the drawing: not pale, not dark chocolate. The hoodie is bright golden orange-yellow like fresh turmeric, with white drawstrings. The lungi is blue-teal with cream checks over the whole cloth from waist to hem and a yellow border at the hem. The gold sunglasses have one single bridge. Full body, front view, standing straight, friendly open smile showing teeth.",
+   "seeds": [
+    51,
+    52,
+    53
+   ]
   }
  ]
 }

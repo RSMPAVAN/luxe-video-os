@@ -144,7 +144,8 @@ def _verdict_shape(n, who):
 def judge(files, shot, ask=None):
     """Compare candidates with the owner's sheet. Returns one verdict per file, with 'passed' worked out here, not by the judge."""
     who = shot["who"]
-    seen = [(name, reference(r)) for name in who for r in sheet_refs(name, shot, every=True)]
+    seen = [(name, reference(r)) for name in who for r in CAST["characters"][name].get("judge") or sheet_refs(name, shot)]
+    seen += [("the drawing for this very shot", reference(r)) for r in shot.get("refs", []) if not isinstance(r, str) or (ROOT / r).exists()]
     key = digest(["gate", GATE, shot["text"], who, {n: CAST["characters"][n]["must"] for n in who}, {n: CAST["characters"][n]["counts"] for n in who}], *[Path(f).read_bytes() for f in files], *[p.read_bytes() for _, p in seen])
     saved = CACHE / "gate" / f"{key}.json"
     if saved.exists():
@@ -197,7 +198,7 @@ def passed(v, who):
     return bool(full and whole_body and v["only_these"] and v["bodies_right"] and v["same_cartoon_style"] and v["shows_the_shot"] and v["score"] >= 7)
 
 
-def sheet_refs(name, shot, every=False):
+def sheet_refs(name, shot):
     """The crops for this shot: the body in the nearest pose and the face with the nearest feeling."""
     c = CAST["characters"][name]
     if "sheet" not in c:

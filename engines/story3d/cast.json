@@ -402,14 +402,17 @@
   },
   "potta_man": {
    "label": "man",
-   "look": "the same adult man with deep warm brown Indian skin (#B06F3E) on face, ears and hands, big round belly, swept-back dark hair, full dark beard and moustache, gold sunglasses with one single thin bridge and dark lenses, marigold orange-yellow hoodie (#F2A72E) with the words POTTA TIFFIN CLUB in dark red, black and red headphones around his neck, dark teal lungi (#1D6F8A) with cream checks (#F6E9C4), red and white sneakers, black smartwatch",
+   "look": "the same adult man with warm medium golden brown skin (#B06F3E) on face, ears and hands, big round belly, swept-back dark hair, full dark beard and moustache, gold sunglasses with one single thin bridge and dark lenses, bright golden orange-yellow hoodie (#F2A72E) with the words POTTA TIFFIN CLUB in dark red, black and red headphones around his neck, blue-teal lungi, one wrapped cloth and never trousers, (#1D6F8A) with cream checks (#F6E9C4), red and white sneakers, black smartwatch",
    "refs": [
-    "data/characters/potta_man/ChillBro_view_front.png"
+    {
+     "image": "data/characters/potta_man/3d_front.png",
+     "height": 768
+    }
    ],
    "must": [
-    "deep warm brown skin, close to the kit, on face and hands",
+    "warm medium brown skin like the drawing, not pale and not much darker",
     "marigold orange-yellow hoodie with POTTA TIFFIN CLUB spelled right (skip the words if the front is not seen)",
-    "dark teal lungi with cream checks",
+    "blue-teal lungi with cream checks: one wrapped cloth, not trousers",
     "gold sunglasses with one single bridge",
     "full dark beard, moustache, swept-back hair",
     "big round belly",
@@ -420,7 +423,11 @@
     "hands": 2,
     "ears": 2,
     "eyes": 2
-   }
+   },
+   "judge": [
+    "data/characters/potta_man/ChillBro_view_front.png",
+    "data/characters/potta_man/3d_front.png"
+   ]
   }
  },
  "places": {

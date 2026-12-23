@@ -1,0 +1,153 @@
+{
+ "size": [
+  576,
+  1024
+ ],
+ "out": "data/looktest/potta",
+ "shots": [
+  {
+   "id": "side",
+   "who": [
+    "potta_man"
+   ],
+   "seed": 41,
+   "seeds": [
+    41,
+    42,
+    43
+   ],
+   "size": [
+    576,
+    1024
+   ],
+   "style": "Plain white studio background, bright soft even neutral light from the front, true bright colours, polished 3D animated feature film character with real skin, hair and cloth detail.",
+   "refs": [
+    {
+     "image": "data/characters/potta_man/ChillBro_view_side.png",
+     "height": 640
+    }
+   ],
+   "text": "Full body side view, exactly the pose and view of the drawing in image 2, whole body in the picture, standing. Keep every colour of image 1 exactly: medium warm brown skin, golden orange-yellow hoodie, blue-teal lungi with cream checks. The 3D style, face, body and materials are those of image 1."
+  },
+  {
+   "id": "back",
+   "who": [
+    "potta_man"
+   ],
+   "seed": 41,
+   "seeds": [
+    41,
+    42,
+    43
+   ],
+   "size": [
+    576,
+    1024
+   ],
+   "style": "Plain white studio background, bright soft even neutral light from the front, true bright colours, polished 3D animated feature film character with real skin, hair and cloth detail.",
+   "refs": [
+    {
+     "image": "data/characters/potta_man/ChillBro_view_back.png",
+     "height": 640
+    }
+   ],
+   "text": "Full body seen from behind, exactly the view of the drawing in image 2: back of the head, back of the hoodie, no face visible. The back of the hoodie has the words DIET STARTS TOMORROW in dark red. Keep every colour of image 1 exactly: medium warm brown skin, golden orange-yellow hoodie, blue-teal lungi with cream checks. The 3D style, face, body and materials are those of image 1."
+  },
+  {
+   "id": "face_laughing",
+   "who": [
+    "potta_man"
+   ],
+   "seed": 41,
+   "seeds": [
+    41,
+    42,
+    43
+   ],
+   "size": [
+    640,
+    640
+   ],
+   "style": "Plain white studio background, bright soft even neutral light from the front, true bright colours, polished 3D animated feature film character with real skin, hair and cloth detail.",
+   "refs": [
+    {
+     "image": "data/characters/potta_man/ChillBro_face_laughing.png",
+     "height": 512
+    }
+   ],
+   "text": "Close-up of his head and shoulders with the expression of the drawing in image 2: laughing with his mouth wide open. His sunglasses are pushed up on his hair; eyes squeezed shut in happy curves. Keep every colour of image 1 exactly: medium warm brown skin, golden orange-yellow hoodie, blue-teal lungi with cream checks. The 3D style, face, body and materials are those of image 1."
+  },
+  {
+   "id": "face_shocked",
+   "who": [
+    "potta_man"
+   ],
+   "seed": 41,
+   "seeds": [
+    41,
+    42,
+    43
+   ],
+   "size": [
+    640,
+    640
+   ],
+   "style": "Plain white studio background, bright soft even neutral light from the front, true bright colours, polished 3D animated feature film character with real skin, hair and cloth detail.",
+   "refs": [
+    {
+     "image": "data/characters/potta_man/ChillBro_face_shocked.png",
+     "height": 512
+    }
+   ],
+   "text": "Close-up of his head and shoulders with the expression of the drawing in image 2: shocked. His sunglasses have slipped down his nose; wide open round eyes above them, small round open mouth. Keep every colour of image 1 exactly: medium warm brown skin, golden orange-yellow hoodie, blue-teal lungi with cream checks. The 3D style, face, body and materials are those of image 1."
+  },
+  {
+   "id": "face_angry",
+   "who": [
+    "potta_man"
+   ],
+   "seed": 41,
+   "seeds": [
+    41,
+    42,
+    43
+   ],
+   "size": [
+    640,
+    640
+   ],
+   "style": "Plain white studio background, bright soft even neutral light from the front, true bright colours, polished 3D animated feature film character with real skin, hair and cloth detail.",
+   "refs": [
+    {
+     "image": "data/characters/potta_man/ChillBro_face_angry.png",
+     "height": 512
+    }
+   ],
+   "text": "Close-up of his head and shoulders with the expression of the drawing in image 2: angry. His sunglasses are pushed up on his hair; frowning brows, narrowed eyes, clenched teeth. Keep every colour of image 1 exactly: medium warm brown skin, golden orange-yellow hoodie, blue-teal lungi with cream checks. The 3D style, face, body and materials are those of image 1."
+  },
+  {
+   "id": "face_crying",
+   "who": [
+    "potta_man"
+   ],
+   "seed": 41,
+   "seeds": [
+    41,
+    42,
+    43
+   ],
+   "size": [
+    640,
+    640
+   ],
+   "style": "Plain white studio background, bright soft even neutral light from the front, true bright colours, polished 3D animated feature film character with real skin, hair and cloth detail.",
+   "refs": [
+    {
+     "image": "data/characters/potta_man/ChillBro_face_crying.png",
+     "height": 512
+    }
+   ],
+   "text": "Close-up of his head and shoulders with the expression of the drawing in image 2: crying. His sunglasses are pushed up on his hair; big wet eyes, tears run down his cheeks, sad mouth. Keep every colour of image 1 exactly: medium warm brown skin, golden orange-yellow hoodie, blue-teal lungi with cream checks. The 3D style, face, body and materials are those of image 1."
+  }
+ ]
+}
