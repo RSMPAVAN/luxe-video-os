@@ -3,10 +3,10 @@ from __future__ import annotations
 
 import yaml
 
-from luxe import greybox
+from luxe import greybox, story
 from luxe.config import ROOT
 
-ENGINES = {"greybox": greybox}
+ENGINES = {"greybox": greybox, "explainers": story, "animals": story, "potta_man": story, "movie_reviews": story}
 
 
 def all_packs() -> list[dict]:
@@ -27,7 +27,8 @@ def writing(f: dict) -> list:
 
 def rewriting(f: dict) -> list:
     """The research is kept, only the script is written again."""
-    return [s for s in _engine(f).WRITING if s[0] != "research"]
+    e = _engine(f)
+    return getattr(e, "REWRITING", [s for s in e.WRITING if s[0] != "research"])
 
 
 def fact_check(f: dict) -> list:
