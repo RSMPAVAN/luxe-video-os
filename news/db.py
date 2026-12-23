@@ -41,6 +41,8 @@ def setup(db: DB) -> None:
     c = db.connect()
     try:
         c.executescript(SCHEMA)
+        if "held_with" not in {r["name"] for r in c.execute("PRAGMA table_info(news_stories)")}:    # a database from before this column
+            c.execute("ALTER TABLE news_stories ADD COLUMN held_with INT NOT NULL DEFAULT 0")
         for s in SHOWS:
             c.execute("INSERT OR IGNORE INTO shows(id,name,format) VALUES(?,?,?)", s)
     finally:

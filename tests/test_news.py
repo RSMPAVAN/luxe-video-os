@@ -426,3 +426,14 @@ def test_the_bulletin_length_is_checked():
     d = {"lines": [{"part": p, "te_script": "ఒక మాట", "factual": False, "claims": []} for p in ("opening", "main", "andhra", "telangana", "india", "world", "close")]}
     bad = bulletin.script_problems(d, {"stories": []}, line, {})
     assert [b["where"] for b in bad] == ["length"] and sum(bulletin.targets(line).values()) == 300
+
+
+def test_an_older_database_gets_the_new_column(tmp_path):
+    from luxe.db import DB
+    from news.db import setup
+    d = DB(tmp_path / "old.db")
+    with d.tx() as c:
+        c.execute("CREATE TABLE news_stories(id INTEGER PRIMARY KEY, title TEXT NOT NULL)")
+    for _ in range(2):
+        setup(d)
+    assert "held_with" in {c["name"] for c in d.all("PRAGMA table_info(news_stories)")}
