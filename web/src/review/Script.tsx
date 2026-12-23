@@ -54,9 +54,11 @@ export function ScriptReader({ version, edits }: { version: Version; edits?: Ret
           return (
             <li key={l.id} className="line">
               <span className="line-no">{i + 1}</span>
+              {(l.speaker || l.feeling) && <p className="who">{l.speaker && <strong>{l.speaker}</strong>}{l.speaker && l.feeling ? ', ' : ''}{l.feeling && <span className="muted">{l.feeling.toLowerCase()}</span>}</p>}
               {e && edits?.on ? <EditLine line={l} value={e} edits={edits} /> : <>
                 {letters === 'telugu' ? <p className="te" lang="te">{l.te_script}</p> : <p className="te" lang="te-Latn">{l.te}</p>}
                 <p className="en">{l.en}</p>
+                {l.picture && <p className="picture"><span className="sr">What we see: </span>{l.picture}</p>}
                 {edits?.on && <button className="btn btn-quiet btn-small line-edit" onClick={() => edits.change(l, {})} aria-label={`Edit line ${i + 1}`}>Edit</button>}
                 {(l.sources.length > 0 || l.factual) && <div className="line-foot">
                   {l.sources.map(n => <button key={n} className="source-no" aria-expanded={source === `${l.id}:${n}`} onClick={() => setSource(source === `${l.id}:${n}` ? null : `${l.id}:${n}`)}>Source {n}</button>)}

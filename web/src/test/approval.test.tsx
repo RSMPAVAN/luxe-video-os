@@ -14,19 +14,20 @@ let items: Item[]
 let sent: { url: string; body: DecisionBody }[]
 let refuse: string
 let version: number
+let extra: object
 
 const detail = (i: Item): Film => ({
-  item: i, script: { id: 90 + i.id, kind: 'script', number: 1, path: 's.json', change_plan: '', checks: [], made_at: 1, script: { lines: [{ id: 1, te: 'Namaste', te_script: 'నమస్తే', en: 'Hello', factual: true, sources: [1] }], sources: [{ number: 1, title: 'A book', link: 'https://example.com/book', claim: 'It is so.', confidence: 'High' }] } },
+  item: i, script: { id: 90 + i.id, kind: 'script', number: 1, path: 's.json', change_plan: '', checks: [], made_at: 1, script: { lines: [{ id: 1, te: 'Namaste', te_script: 'నమస్తే', en: 'Hello', factual: true, sources: [1], ...extra }], sources: [{ number: 1, title: 'A book', link: 'https://example.com/book', claim: 'It is so.', confidence: 'High' }] } },
   final: i.status === 'final_wait' ? { id: version, kind: 'final', number: 1, path: 'films/1/v1.mp4', change_plan: '', checks: [{ check: 'outro', ok: true, value: 1 }], made_at: 1 } : null,
   versions: [], steps: [], comments: [], events: [], cost: 0, usage: { steps: 0, tokens: 0, five_hour: null, week: null },
 })
 const home = (): Home => ({
-  waiting: items.filter(i => i.status.endsWith('_wait')), working: [], blocked: [], ready: [], reserve: { ready: 2, target: 7, warning: true }, warnings: [], next_bulletin: null,
+  waiting: items.filter(i => i.status.endsWith('_wait')), working: items.filter(i => i.status === 'producing'), blocked: [], ready: [], reserve: { ready: 2, target: 7, warning: true }, warnings: [], next_bulletin: null,
   claude: { paused: false, kind: null, resets_at: null, continues_at: null, five: null, week: null, five_resets: null, week_resets: null },
 })
 
 beforeEach(() => {
-  items = [base, other]; sent = []; refuse = ''; version = 50
+  items = [base, other]; sent = []; refuse = ''; version = 50; extra = {}
   vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
     const json = (x: unknown, status = 200) => new Response(JSON.stringify(x), { status })
     if (init?.method === 'POST') {
@@ -157,4 +158,26 @@ test('a script line edited by hand is saved before anything can be approved', as
   await user.click(screen.getByRole('button', { name: 'Save my edits' }))
   await waitFor(() => expect(sent).toHaveLength(1))
   expect(sent[0]).toEqual({ url: '/api/films/2/lines', body: { version_id: 92, lines: [{ id: 1, te: 'Namaste', te_script: 'నమస్తే', en: 'Hello there' }] } })
+})
+
+test('a script shows who speaks, how, and what we see, and older scripts still open', async () => {
+  location.hash = '#/film/2'
+  items = items.map(i => ({ ...i, careful: 'This is satire.' }))
+  extra = { speaker: 'Narrator', feeling: 'Calm', picture: 'A ship at sunset.' }
+  const { unmount } = render(<App />)
+  expect((await screen.findByText('Narrator')).closest('p')!.textContent).toBe('Narrator, calm')
+  expect(screen.getByText('A ship at sunset.')).toBeTruthy()
+  expect(screen.getByText('This is satire.', { exact: false })).toBeTruthy()
+  unmount()
+  extra = {}
+  render(<App />)
+  expect(await screen.findByText('Namaste')).toBeTruthy()
+  expect(document.querySelector('.who, .picture')).toBeNull()
+})
+
+test('an approved script without steps says it waits for the picture engine', async () => {
+  items = [{ ...other, status: 'producing' }]
+  render(<App />)
+  expect(await screen.findByText('Approved. Waiting for the picture engine')).toBeTruthy()
+  expect(document.querySelector('.bar')).toBeNull()
 })

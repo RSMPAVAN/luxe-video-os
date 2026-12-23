@@ -8,7 +8,7 @@ All under `/api`, JSON, only from this Mac. Errors: HTTP 4xx with `{"detail": "p
 |---|---|
 | GET `/home` | `{waiting: Item[] (already in the right order), working: Item[], blocked: Item[], ready: Item[] (in the release folder), reserve: {ready, target, warning}, claude: {paused, kind: five_hour or seven_day or null, resets_at, continues_at, five, week (0 to 1), five_resets, week_resets}, warnings: [str], next_bulletin: {due, status} or null}` |
 | GET `/films/{id}` | `{item, script: Version or null, final: Version or null, versions: Version[], steps: [{name, agent, kind, status, round, error, started, ended}], comments: [{id, version_id, t, text, status, change_made}], events: [{at, what}], cost: number, usage: {steps, tokens, five_hour, week}}` |
-| Version | `{id, kind: script or final, number, path, change_plan, checks: [{check, ok, value}], made_at, script?: {lines: [{id, te, te_script, en, factual, sources: [int]}], sources: [{number, title, link, claim, confidence}]}, timeline?: [{shot, t0, t1}], score?: {...}}` |
+| Version | `{id, kind: script or final, number, path, change_plan, checks: [{check, ok, value}], made_at, script?: {lines: [{id, te, te_script, en, factual, sources: [int], speaker?: str, picture?: str (what we see), feeling?: str (one or two words)}], sources: [{number, title, link, claim, confidence}]}, timeline?: [{shot, t0, t1}], score?: {...}}` |
 | POST `/films/{id}/decision` | `{version_id, decision: approve or rework or reject, comments: [{t: number or null, text, changes_words: bool}], words}` returns Item |
 | POST `/films/{id}/lines` | `{version_id, lines: [{id, te, te_script, en}]}` an edit by hand, fact-checked again, returns Item |
 | POST `/films/{id}/posted` | marks a ready item as posted by hand |

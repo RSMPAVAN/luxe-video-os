@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { decide } from './api'
+import { itemStatus, waitsForPictures } from './format'
 import { refreshAll, say } from './hooks'
 import { draftComments, draftKey, EMPTY, useStored, write, type Draft } from './store'
 import type { Decision, Item } from './types'
@@ -26,9 +27,9 @@ export function useDecide(item: Item, after?: () => void) {
     setBusy(true)
     setError('')
     try {
-      await decide(item.id, { version_id: versionId, decision, comments: decision === 'rework' ? comments : [], words: '' })
+      const next = await decide(item.id, { version_id: versionId, decision, comments: decision === 'rework' ? comments : [], words: '' })
       write(draftKey(item), undefined)
-      say(DONE[decision](item))
+      say(waitsForPictures(next) ? `${itemStatus(next)}.` : DONE[decision](item))
       refreshAll()
       after?.()
       return true

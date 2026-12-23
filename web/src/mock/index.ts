@@ -38,6 +38,10 @@ const potta = [
   { id: 3, te: 'Counter daggara evaru leru.', te_script: 'కౌంటర్ దగ్గర ఎవరూ లేరు.', en: 'There is nobody at the counter.', factual: false, sources: [] },
   { id: 4, te: 'Mari manam evari kosam nilchunnam?', te_script: 'మరి మనం ఎవరి కోసం నిల్చున్నాం?', en: 'Then who are we standing here for?', factual: false, sources: [] },
 ]
+// The newer writing room also says who speaks, how, and what we see. The older script above has none of it.
+const seen = (ls: typeof potta, speaker: string[], feeling: string[], picture: string[]) => ls.map((l, i) => ({ ...l, speaker: speaker[i]!, feeling: feeling[i]!, picture: picture[i]! }))
+const queue = seen(potta, ['POTTA MAN', 'A man in the queue', 'POTTA MAN', 'POTTA MAN'], ['Curious', 'Tired', 'Surprised', 'Quiet, innocent'],
+  ['A long queue in a small office. POTTA MAN looks around the man in front of him. The camera is low.', 'The man in front turns his head slowly. He holds an old form.', 'The camera moves past everyone to the counter. The chair behind it is empty.', 'Close on POTTA MAN. Behind him the whole queue looks at the empty chair.'])
 const checks = [['length', '24.0 s'], ['size and frame rate', '1080x1920 at 30'], ['no missing frames', '720 frames'], ['no black frames', 0], ['no frozen picture', 0], ['loudness', '-14.1 LUFS, peak -1.2 dB'], ['outro', 'difference 1.8'], ['studio mark', 'visible by 21']]
   .map(([check, value]) => ({ check: String(check), ok: true, value: value! }))
 
@@ -64,10 +68,11 @@ const films: Film[] = [
     [final(33, 2, shipNew, 'The ship in the third shot is bigger. Voice, music and all other shots stay the same.', T0 - 30 * H), final(32, 1, shipOld, '', T0 - 52 * H), script(31, 1, lines, sources)],
     { steps: [...steps(PRODUCTION, 5), ...steps(PRODUCTION, 5, 2)], comments: [{ id: 1, version_id: 32, t: 12, text: 'Make the ship bigger', status: 'done', change_made: 'Shot 3 was made again' }], usage: { steps: 7, tokens: 131000, five_hour: 0.14, week: 0.02 } }),
   film(item({ id: 4, title: 'Why did we forget the Chola navy?', status: 'script_wait', since: T0 - 26 * H, due: iso(4) }), [script(41, 1, lines, sources)], { steps: steps(WRITING, 3) }),
-  film(item({ id: 5, show: 'potta', show_name: 'POTTA MAN', title: 'POTTA MAN and the queue that never moves', status: 'script_wait', since: T0 - 4 * H, due: iso(6) }),
-    [script(52, 2, potta, [], 'The last line is new. The first three lines are the same.'), script(51, 1, [...potta.slice(0, 3), { ...potta[3]!, te: 'Sare, repu vaddam.', te_script: 'సరే, రేపు వద్దాం.', en: 'Fine, let us come tomorrow.' }], [], '', T0 - 20 * H)], { steps: steps(WRITING, 3), comments: [{ id: 2, version_id: 51, t: null, text: 'The ending is too soft', status: 'done', change_made: '' }] }),
+  film(item({ id: 5, show: 'potta', show_name: 'POTTA MAN', title: 'POTTA MAN and the queue that never moves', status: 'script_wait', since: T0 - 4 * H, due: iso(6), careful: 'Satire. Check that it laughs at the system and not at people.' }),
+    [script(52, 2, queue, [], 'The last line is new. The first three lines are the same.'), script(51, 1, [...potta.slice(0, 3), { ...potta[3]!, te: 'Sare, repu vaddam.', te_script: 'సరే, రేపు వద్దాం.', en: 'Fine, let us come tomorrow.' }], [], '', T0 - 20 * H)], { steps: steps(WRITING, 3), comments: [{ id: 2, version_id: 51, t: null, text: 'The ending is too soft', status: 'done', change_made: '' }] }),
   film(item({ id: 6, title: 'The iron pillar that does not rust', status: 'producing', step: 'shots', steps_done: 1, steps_total: 5, due: iso(5) }), [script(61, 1, lines.slice(0, 4), sources)], { steps: steps(PRODUCTION, 1) }),
   film(item({ id: 7, title: 'A library that burned for months', status: 'writing', step: 'fact_check', steps_done: 2, steps_total: 3, due: iso(7) }), [], { steps: steps(WRITING, 2) }),
+  film(item({ id: 12, title: 'The post that ran on horses', status: 'producing', due: iso(9) }), [script(121, 1, lines, sources)], { steps: steps(WRITING, 3) }),
   film(item({ id: 8, title: 'The city under the sand', status: 'blocked', blocked_why: 'Two sources give different dates, and no third source was found.', due: iso(8) }), [], { steps: steps(WRITING, 1).map((s, i) => (i === 1 ? { ...s, status: 'failed' as const, error: 'No third source was found' } : s)) }),
   film(item({ id: 9, title: 'The first zero', status: 'in_reserve', due: iso(1), cover: shipJpg, video: shipNew, seconds: 24 }), [final(91, 1, shipNew)], { steps: steps(PRODUCTION, 5) }),
   film(item({ id: 10, title: 'The first zero', language: 'en', status: 'in_reserve', due: iso(1), cover: shipJpg, video: shipNew, seconds: 24 }), [final(92, 1, shipNew)], { steps: steps(PRODUCTION, 5) }),

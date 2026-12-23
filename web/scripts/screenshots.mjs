@@ -21,6 +21,8 @@ const SCREENS = [
   ['tonight-empty', '#/settings', async p => { await p.getByRole('button', { name: 'Remove sample items' }).click(); await p.getByRole('button', { name: 'Yes, remove them' }).click(); await p.evaluate(() => { location.hash = '#/tonight' }); await p.waitForTimeout(6300) }],
   ['film-script', '#/film/4', async p => { await p.getByRole('button', { name: 'Source 1' }).first().click() }],
   ['film-script-telugu-edit', '#/film/4', async p => { await p.getByRole('button', { name: 'తెలుగు' }).click(); await p.getByRole('button', { name: 'Edit line 3' }).click(); await p.getByLabel('English meaning').fill('They did not cross a river. They crossed a whole sea.') }],
+  ['film-script-speakers', '#/film/5'],
+  ['film-script-approved', '#/film/12'],
   ['film-final', '#/film/3', async p => {
     await p.waitForTimeout(500); await p.getByRole('slider').fill('6'); await p.getByRole('button', { name: 'Pause and comment here' }).click(); await p.getByLabel('Comment at 0:06').fill('Hold this picture a little longer'); await p.getByRole('button', { name: 'Keep this comment' }).click()
     await p.getByRole('slider').fill('12.4'); await p.getByRole('button', { name: 'Pause and comment here' }).click(); await p.getByLabel('Comment at 0:12').fill('Say the name of the king here'); await p.getByLabel('This changes the spoken words').first().check(); await p.waitForTimeout(400) }],

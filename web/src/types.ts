@@ -20,7 +20,8 @@ export interface Home {
   reserve: { ready: number; target: number; warning: boolean | string | null }
   claude: Claude; warnings: string[]; next_bulletin: { due: When; status: Status } | null
 }
-export interface Line { id: number | string; te: string; te_script: string; en: string; factual: boolean; sources: number[] }
+export interface Line { id: number | string; te: string; te_script: string; en: string; factual: boolean; sources: number[]
+  speaker?: string; picture?: string; feeling?: string }
 export interface Source { number: number; title: string | null; link: string | null; claim: string | null; confidence: string | null }
 export interface Check { check: string; ok: boolean; value: string | number | null }
 export interface Version {

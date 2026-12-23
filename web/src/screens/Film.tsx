@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { count, describe, isWaiting, percent, span, statusText, when, words } from '../format'
+import { count, describe, isWaiting, itemStatus, percent, span, when, words } from '../format'
 import { go, usePoll } from '../hooks'
 import { Icon } from '../icons'
 import { Empty, Fold, Loading, Problem, Sample, StatusText } from '../parts'
@@ -60,14 +60,14 @@ function Review({ film }: { film: Film }) {
       <header className="page-head review-head">
         <div>
           <h1>{item.title} <Sample on={item.sample} /></h1>
-          <p className="lead">{describe(item)}{version && version.number > 1 ? `, version ${version.number}` : ''}. <StatusText status={item.status} text={waiting ? 'Waiting for you' : undefined} />{item.due ? `. Planned for ${when(item.due)}` : ''}</p>
+          <p className="lead">{describe(item)}{version && version.number > 1 ? `, version ${version.number}` : ''}. <StatusText status={item.status} text={waiting ? 'Waiting for you' : itemStatus(item)} />{item.due ? `. Planned for ${when(item.due)}` : ''}</p>
         </div>
       </header>
       {item.careful && <p className="careful careful-big"><strong>Read carefully.</strong> {item.careful}</p>}
       {item.status === 'blocked' && <Problem>{item.blocked_why || 'This item is blocked.'}</Problem>}
       {version?.kind === 'script' && changed}
 
-      {!version && <Empty title={statusText(item.status)}>There is nothing to look at yet. {item.steps_total > 0 ? `${item.steps_done} of ${item.steps_total} steps are done.` : ''}</Empty>}
+      {!version && <Empty title={itemStatus(item)}>There is nothing to look at yet. {item.steps_total > 0 ? `${item.steps_done} of ${item.steps_total} steps are done.` : ''}</Empty>}
       {version?.kind === 'script' && (
         <div className={waiting ? 'script-cols' : ''}>
           <ScriptReader version={version} edits={edits} />

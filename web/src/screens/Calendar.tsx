@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { acceptCalendar, ApiError, checkCalendar } from '../api'
-import { count, dayName, isoDay, isWaiting, monthName } from '../format'
+import { count, dayName, isoDay, isWaiting, itemStatus, monthName } from '../format'
 import { refreshAll, say, usePoll } from '../hooks'
 import { Fold, Loading, Page, Problem, Sample, StatusText } from '../parts'
 import { useStored } from '../store'
@@ -87,7 +87,7 @@ function Entry({ row: r }: { row: CalendarRow }) {
   const inside = <>
     <strong>{r.topic || r.item?.title || 'Topic to choose'}</strong>
     <span className="muted">{r.show_name}</span>
-    {r.item ? <StatusText status={r.item.status} /> : <span className="status">Planned</span>} <Sample on={r.sample} />
+    {r.item ? <StatusText status={r.item.status} text={itemStatus(r.item)} /> : <span className="status">Planned</span>} <Sample on={r.sample} />
   </>
   return r.item ? <a className={`entry ${isWaiting(r.item.status) ? 'is-waiting' : ''}`} href={`#/film/${r.item.id}`}>{inside}</a> : <div className="entry">{inside}</div>
 }

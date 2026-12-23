@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { markPosted } from '../api'
-import { count, describe, language, statusText, when, words } from '../format'
+import { count, describe, itemStatus, language, statusText, when, words } from '../format'
 import { refreshAll, say, type Polled } from '../hooks'
 import { Empty, Loading, Preview, Problem, Sample } from '../parts'
 import type { Claude, Home, Item } from '../types'
@@ -77,7 +77,7 @@ function Working({ item: i, paused }: { item: Item; paused: boolean }) {
   return (
     <li className="stack">
       <a href={`#/film/${i.id}`}>{i.title}</a> <Sample on={i.sample} />
-      <p className="muted">{i.step ? words(i.step) : statusText(i.status)}{i.steps_total > 0 ? `, ${i.steps_done} of ${i.steps_total} steps done` : ''}{paused && i.status === 'writing' ? '. Waits for Claude' : ''}</p>
+      <p className="muted">{i.step ? words(i.step) : itemStatus(i)}{i.steps_total > 0 ? `, ${i.steps_done} of ${i.steps_total} steps done` : ''}{paused && i.status === 'writing' ? '. Waits for Claude' : ''}</p>
       {i.steps_total > 0 && <span className="bar" aria-hidden="true"><i style={{ width: `${(i.steps_done / i.steps_total) * 100}%` }} /></span>}
     </li>
   )
