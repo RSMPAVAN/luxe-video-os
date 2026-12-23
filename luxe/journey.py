@@ -51,6 +51,7 @@ STEPS = {
     "design": ("places", "designed", "planning the look"),
     "picture": ("shots", "designed", "making the picture"),
     "shot_plan": ("shots", "designed", "planning the shots"),
+    "plan": ("places", "designed", "planning the shots, the characters and the places"),
     "pictures": ("shots", "designed", "making the pictures"),
     "shots": ("shots", "designed", "making the shots"),
     "motion": ("shots", "designed", "making the pictures move"),

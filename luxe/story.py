@@ -1,18 +1,18 @@
 """The writing room for every story show: research, ideas, script, check. What differs between shows is in packs/<format>/story_rules.md.
 
-Pictures are not joined yet. An approved script waits in "producing" without steps until PRODUCTION is filled."""
+After the owner's yes, luxe/production.py makes the film."""
 from __future__ import annotations
 
 import json
 
-from luxe import claude, core
+from luxe import claude, core, production
 from luxe.config import DATA, ROOT
 from luxe.greybox import comments, prev, script_of
 
 WRITING = [["research", "agent", "Researcher"], ["ideas", "agent", "Story Writer"], ["script", "agent", "Dialogue Writer"], ["check", "agent", "Script Supervisor"]]
 REWRITING = WRITING[2:]                       # facts and ideas are kept, the script changes from the owner's comments
 FACT_CHECK = [["recheck", "agent", "Script Supervisor"]]
-PRODUCTION: list = []
+PRODUCTION = production.STEPS
 WEB = "WebSearch,WebFetch"
 
 S, I, B = {"type": "string"}, {"type": "integer"}, {"type": "boolean"}
@@ -87,6 +87,8 @@ def _j(x) -> str:
 
 def agent(db, f: dict, s: dict) -> claude.Reply:
     from luxe.runner import output
+    if s["name"] == "plan":
+        return production.agent(db, f, s)
     brief, step = _brief(db, f), s["name"]
     if step == "research":
         return claude.run(brief + "\nYou are the Researcher. Search the web and open the pages. Bring 8 to 12 facts that a story can use: odd objects, real people, turning points, "
@@ -119,11 +121,14 @@ def agent(db, f: dict, s: dict) -> claude.Reply:
 
 
 def work(db, f: dict, s: dict) -> dict:
-    raise RuntimeError("Pictures for this show are not joined yet")
+    return production.work(db, f, s)
 
 
 def finish(c, f: dict) -> None:
     rows = {r["name"]: json.loads(r["output"]) for r in c.execute("SELECT name,output FROM steps WHERE film_id=? AND round=?", (f["id"], f["round"]))}
+    if "checks" in rows:
+        production.finish(c, f, rows)
+        return _heard(c, f)
     old = core.latest(c, f["id"], "script")
     before = json.loads((DATA / old["path"]).read_text()) if old else None
     if "recheck" in rows:
@@ -148,6 +153,10 @@ def finish(c, f: dict) -> None:
         script = {"title": a["title"], "lines": [{"id": i, **x} for i, x in enumerate(a["lines"], 1)], "sources": _sources(facts)}
         core.script_ready(c, f["id"], script, "Script changed from your comments." if before else "")
         c.execute("UPDATE films SET careful=? WHERE id=?", (a["careful"], f["id"]))
+    _heard(c, f)
+
+
+def _heard(c, f: dict) -> None:
     c.execute("UPDATE comments SET status='done' WHERE status='open' AND version_id IN(SELECT id FROM versions WHERE film_id=?)", (f["id"],))
 
 

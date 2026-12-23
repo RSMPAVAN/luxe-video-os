@@ -1,0 +1,19 @@
+style: "Polished 3D animated feature film: characters with real skin, hair and cloth detail, warm cinema light, true colours, gentle depth of field, no text."
+rules: |
+  The presenter is `reviewer`, at his desk with a microphone and popcorn. He is seen in at least half of the shots, each time closer, wider or from another side, always reacting.
+  The other shots suggest the idea with our own new characters. Never the film's scenes, posters or anyone who looks like its actors.
+characters: []
+places: []
+people:
+  reviewer:
+    label: man
+    look: "big Indian man with a round face, thick black curly hair, full black curly beard and moustache, black rectangular glasses, open dark red and brown checked shirt over a black t-shirt, olive cargo trousers, white sneakers, black watch"
+    must: ["thick curly black hair and full beard", "black rectangular glasses", "checked shirt over a black t-shirt", "big round build"]
+    counts: {legs: 2, hands: 2, ears: 2, eyes: 2}
+    refs:
+      - {image: data/characters/reviewer/sheet.png, crop: [430, 0, 150, 380], height: 768}
+      - {image: data/characters/reviewer/sheet.png, crop: [1340, 0, 332, 384], height: 512}
+voices: [te_movie_a, te_char_young_man, te_char_young_woman, te_tale_c]
+cast: {Presenter: te_movie_a, Reviewer: te_movie_a, Narrator: te_tale_a}
+english: {others: en_movie}
+tempo: 100

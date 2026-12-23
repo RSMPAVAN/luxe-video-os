@@ -84,6 +84,8 @@ class DB:
         c.executescript(SCHEMA)
         if "decided_by" not in {r["name"] for r in c.execute("PRAGMA table_info(approvals)")}:
             c.execute("ALTER TABLE approvals ADD COLUMN decided_by TEXT NOT NULL DEFAULT 'owner'")
+        if "wait_until" not in {r["name"] for r in c.execute("PRAGMA table_info(steps)")}:
+            c.execute("ALTER TABLE steps ADD COLUMN wait_until REAL")
         c.executescript(NEWS_RULE)
         c.close()
 

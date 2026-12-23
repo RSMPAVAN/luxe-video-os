@@ -84,7 +84,7 @@ def test_order_news_rework_nearest_date_then_the_rest(studio):
     post, far, near = s.begin(kind="post", due=None), s.begin(due="2027-02-01"), s.begin(due="2027-01-01")
     news = s.begin(kind="bulletin", due="2027-01-01 21:00")
     got = []
-    while x := s.db.one(ORDER, "agent"):
+    while x := s.db.one(ORDER, "agent", s.t):
         got.append(x["film_id"])
         with s.db.tx() as c:
             c.execute("UPDATE steps SET status='done' WHERE film_id=?", (x["film_id"],))

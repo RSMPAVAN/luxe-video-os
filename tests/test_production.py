@@ -1,0 +1,174 @@
+"""Production of story films. The models are replaced; ffmpeg, the times and the rules are real."""
+import json
+
+import pytest
+import yaml
+from PIL import Image
+
+from luxe import claude, core, packs, production as p
+from luxe.config import ROOT
+
+LINES = [{"id": i, "speaker": w, "te": "okati rendu moodu", "te_script": "ఒకటి రెండు మూడు", "en": "one two three", "picture": "x", "feeling": g}
+         for i, (w, g) in enumerate([("Dog", "excited"), ("Cat", "dry, slow"), ("Dog", "sad")], 1)]
+SCRIPT = {"title": "t", "lines": LINES, "sources": []}
+
+
+def shot(line, share=1, **k):
+    return {"line": line, "share": share, "who": ["dog"], "poses": [], "place": "yard", "picture": f"dog {line} {share}", "movement": "runs", "camera": "push_in", "sounds": [], "take": 1, **k}
+
+
+def plan(**k):
+    return {"people": [], "places": [], "energy": [.2, .5, .3], "voices": [{"speaker": "Dog", "voice": "te_dog_a", "size": 1}, {"speaker": "Cat", "voice": "te_cat_a", "size": 1}],
+            "shots": [shot(1, .5), shot(1, .5), shot(2), shot(3)], "changed": "", **k}
+
+
+ANIMALS = yaml.safe_load((ROOT / "packs/animals/look.yaml").read_text())
+KNOWN, NONE = p._known(ANIMALS), {"people": {}, "places": {}}
+
+
+def test_every_show_has_a_look_and_real_voices():
+    p._tools()
+    import speak
+    all_ = speak.voices()
+    for name in ("explainers", "animals", "potta_man", "movie_reviews"):
+        k = yaml.safe_load((ROOT / "packs" / name / "look.yaml").read_text())
+        p._known(k)
+        for v in [*k["voices"], *k["cast"].values(), *k["english"].values()]:
+            assert v in all_, (name, v)
+
+
+def test_a_good_plan_passes_and_bad_ones_do_not():
+    assert p.problems(plan(), SCRIPT, ANIMALS, KNOWN, NONE) == []
+    for wrong, word in [(dict(shots=[shot(1), shot(2)]), "Every script line"), (dict(shots=[shot(1, .5), shot(2), shot(3)]), "add up"),
+                        (dict(shots=[shot(1, who=["lion"]), shot(2), shot(3)]), "lion"), (dict(shots=[shot(1, place="moon"), shot(2), shot(3)]), "moon"),
+                        (dict(voices=[{"speaker": "Dog", "voice": "te_dog_a", "size": 1}]), "Cat has no voice"),
+                        (dict(voices=[{"speaker": "Dog", "voice": "te_dog_a", "size": 1}, {"speaker": "Cat", "voice": "te_dog_a", "size": 1}]), "same voice"),
+                        (dict(shots=[shot(1, poses=[{"who": "dog", "pose": "flying", "face": "sad"}]), shot(2), shot(3)]), "flying")]:
+        assert word in " ".join(p.problems(plan(**wrong), SCRIPT, ANIMALS, KNOWN, NONE)), wrong
+
+
+def test_shots_fill_the_film_without_gaps():
+    spoken = [{"id": i, "seconds": s} for i, s in ((1, 3.1), (2, 2.0), (3, 4.4))]
+    lines, tl, end = p.times(spoken, plan()["shots"])
+    assert tl[0]["t0"] == 0 and tl[-1]["t1"] == end and all(a["t1"] == b["t0"] for a, b in zip(tl, tl[1:]))
+    assert abs(end - (3.1 + 2 + 4.4 + p.LEAD + 2 * p.GAP + p.TAIL)) < .04
+    assert tl[2]["t0"] <= lines[1]["start"] < tl[2]["t1"]
+
+
+def test_feelings_become_ways_to_speak():
+    assert [p.deliver(x) for x in ("sharp, urgent", "hushed, tense", "tender, tired", "dry, curious", "warm, drawing in")] == ["urgent", "secret", "calm", "normal", "calm"]
+
+
+@pytest.fixture
+def film(studio, monkeypatch, tmp_path):
+    """A film with an approved script. Voices, pictures and Claude are fakes."""
+    from luxe import checks, ff
+    p._tools()
+    import compose, mix, pictures, speak, subtitles  # noqa: E401
+    s, seen = studio, {"judged": 0, "bad": set(), "limit": False}
+    with s.db.tx() as c:
+        c.execute("INSERT INTO shows(id,name,format) VALUES('farm','Farm','animals')")
+        i = core.new_film(c, kind="film", show="farm", title="T", due="2099-01-01")
+        core.script_ready(c, i, SCRIPT)
+
+    def say(lines, cast, out):
+        res = []
+        for x in lines:
+            f = tmp_path / f"v{x['id']}.wav"
+            if not f.exists():
+                ff.run("-f", "lavfi", "-i", f"sine=f={200 + 50 * x['id']}:d=10:r=48000", f)
+            res.append({"id": x["id"], "file": str(f), "seconds": 10.0, "match": .9, "words": [{"text": w, "start": n, "end": n + .8} for n, w in enumerate(x["text"].split())]})
+        return res
+
+    def paint(words, refs=(), seed=1, size=(576, 1024), run=None):
+        q = p.DATA / "cache" / f"{p._key(words, seed)}.png"
+        q.parent.mkdir(parents=True, exist_ok=True)
+        if not q.exists():
+            Image.effect_noise((576, 1024), 60).convert("RGB").save(q)
+        return q
+
+    def judge(files, shot, ask=None):
+        seen["judged"] += 1
+        if seen["limit"]:
+            raise p.Limited(claude.Reply(limited=True, resets_at=s.t + 600, limit_kind="five_hour"))
+        ok = shot["text"] not in seen["bad"]
+        return [{"file": str(files[0]), "passed": ok, "score": 9 if ok else 5, "faults": "none" if ok else "ear is wrong", "bodies_right": True, "only_these": True, "same_cartoon_style": True}]
+
+    def tune(sec, out, *a, **k):
+        f = out / f"m{sec:.2f}.wav"
+        ff.run("-f", "lavfi", "-i", f"sine=f=110:d={sec}:r=48000", f)
+        return f
+
+    def subs(words, sec, out, script="roman"):
+        f = out.with_suffix(".mov")
+        ff.run("-f", "lavfi", "-i", f"color=black@0.0:s=1080x1920:r=30:d={sec},format=rgba", "-c:v", "qtrle", f)
+        return f
+
+    def ask(prompt, *, schema=None, **k):
+        if "Animation Director" in prompt:
+            return claude.Reply(ok=True, data=seen.get("plan") or plan())
+        return claude.Reply(ok=True, data={"picture": "simpler words"})
+
+    monkeypatch.setattr(speak, "speak", say)
+    monkeypatch.setattr(pictures, "picture", paint)
+    monkeypatch.setattr(pictures, "judge", judge)
+    monkeypatch.setattr(compose, "compose", tune)
+    monkeypatch.setattr(subtitles, "overlay", subs)
+    monkeypatch.setattr(claude, "run", ask)
+    monkeypatch.setattr(p, "SHARP", 1)
+    monkeypatch.setattr(p, "X264", ["-c:v", "libx264", "-preset", "ultrafast", "-crf", "26", "-pix_fmt", "yuv420p", "-r", "30"])
+    seen["id"] = i
+    return s, seen
+
+
+def test_a_story_film_from_yes_to_rework(film):
+    s, seen = film
+    i = seen["id"]
+    s.yes(i, "script")
+    r = s.runner()
+    s.drain(r)
+    assert s.status(i) == "final_wait", s.film(i)["blocked_why"]
+    one = json.loads(s.ver(i, "final")["meta"])["timeline"]
+    assert len(one) == 4 and "only the camera moves" in s.ver(i, "final")["change_plan"]
+    # one comment on one moment: only that shot is made again
+    new = plan(changed="Shot 3 is made again, softer.")
+    new["shots"][2] = shot(2, take=2)
+    seen["plan"] = new
+    core.decide(s.db, i, s.ver(i, "final")["id"], "rework", [{"t": one[2]["t0"] + .5, "text": "softer", "changes_words": False}])
+    s.drain(r)
+    two = json.loads(s.ver(i, "final")["meta"])["timeline"]
+    assert [a["file"] == b["file"] for a, b in zip(one, two)] == [True, True, False, True]
+    assert "Made again: shot 3." in s.ver(i, "final")["change_plan"]
+
+
+def test_a_limit_inside_a_picture_step_pauses_and_costs_no_try(film):
+    s, seen = film
+    i = seen["id"]
+    s.yes(i, "script")
+    r, seen["limit"] = s.runner(), True
+    s.drain(r)
+    st = s.db.one("SELECT * FROM steps WHERE film_id=? AND name='pictures'", i)
+    assert (st["status"], st["tries"]) == ("queued", 0) and st["wait_until"] > s.t and r.limit()["paused"]
+    seen["limit"], s.t = False, s.t + 1000
+    s.drain(r)
+    assert s.status(i) == "final_wait"
+
+
+def test_a_picture_that_never_gets_right_is_told_to_the_owner(film):
+    s, seen = film
+    i = seen["id"]
+    seen["bad"] = {"dog 2 1", "simpler words"}
+    s.yes(i, "script")
+    s.drain(s.runner())
+    assert "Look at shot 3: ear is wrong" in s.ver(i, "final")["change_plan"]
+
+
+def test_no_free_card_waits(film, monkeypatch):
+    s, seen = film
+    import colab
+    monkeypatch.setitem(p.LIMITS, "motion", "colab")
+    monkeypatch.setattr(colab, "run", lambda d, u: {"left": ["x"], "ended": "none free"})
+    s.yes(seen["id"], "script")
+    s.drain(s.runner())
+    st = s.db.one("SELECT * FROM steps WHERE film_id=? AND name='motion'", seen["id"])
+    assert st["status"] == "queued" and st["tries"] == 0 and "free graphics card" in st["error"] and s.status(seen["id"]) == "producing"

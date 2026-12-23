@@ -10,14 +10,14 @@ import threading
 import time
 from collections.abc import Callable
 
-from luxe import claude, core, packs
+from luxe import claude, core, packs, production
 from luxe.db import DB, event, js
 
 log = logging.getLogger("luxe")
 AFTER_RESET, NO_TIME_GIVEN, MAX_TRIES = 120, 1800, 3
 # next news bulletin, the owner's rework comments, the nearest calendar date, then everything else
 ORDER = """SELECT s.*, f.status film_status FROM steps s JOIN films f ON f.id=s.film_id
- WHERE s.status='queued' AND s.kind=? AND f.status IN('writing','producing')
+ WHERE s.status='queued' AND s.kind=? AND COALESCE(s.wait_until,0)<=? AND f.status IN('writing','producing')
  AND NOT EXISTS(SELECT 1 FROM steps p WHERE p.film_id=s.film_id AND p.round=s.round AND p.id<s.id AND p.status<>'done')
  ORDER BY CASE WHEN f.kind='bulletin' THEN 0
    WHEN EXISTS(SELECT 1 FROM approvals a WHERE a.film_id=f.id AND a.decision='rework') THEN 1
@@ -78,10 +78,10 @@ class Runner:
     # -- steps --------------------------------------------------------------------------------------------
     def tick(self, kind: str) -> bool:
         """Does the next step of this kind. False if there is nothing to do now."""
-        if not self.db.one(ORDER, kind) or (kind == "agent" and not self._may_use_claude()):
+        if not self.db.one(ORDER, kind, self.now()) or (kind == "agent" and not self._may_use_claude()):
             return False
         with self.db.tx() as c:
-            s = c.execute(ORDER, (kind,)).fetchone()
+            s = c.execute(ORDER, (kind, self.now())).fetchone()
             if not s:
                 return False
             s = dict(s)
@@ -90,6 +90,17 @@ class Runner:
         before = self.limit()
         try:
             out = packs.agent(self.db, f, s) if kind == "agent" else packs.work(self.db, f, s)
+        except production.Limited as e:                       # a work step asked Claude: same pause, same rule, no lost try
+            with self.db.tx() as c:
+                self._seen(c, e.reply)
+                self._pause(c, e.reply)
+                until = c.execute("SELECT next_try FROM claude_limit WHERE id=1").fetchone()[0]
+                c.execute("UPDATE steps SET status='queued', tries=MAX(tries-1,0), wait_until=? WHERE id=?", (until, s["id"]))
+            return True
+        except production.Later as e:
+            with self.db.tx() as c:
+                c.execute("UPDATE steps SET status='queued', tries=MAX(tries-1,0), wait_until=?, error=? WHERE id=?", (self.now() + e.seconds, str(e)[:500], s["id"]))
+            return True
         except Exception as e:  # noqa: BLE001 - one bad step must not stop the studio
             log.exception("step %s", s["name"])
             out = claude.Reply(error=str(e)) if kind == "agent" else e

@@ -1,0 +1,10 @@
+style: "Keep the exact cartoon design of the reference pictures: a stylised 3D animated film character with big round eyes, a simple smooth face and soft groomed fur, never a realistic animal. Real animal body on four legs, no clothes. Warm natural light, gentle depth of field, no text."
+rules: |
+  Only the four animals, no people. They stand, sit, walk and lie like real animals and never use a paw like a hand. The comedy is in the eyes, the ears and the timing.
+  Wide shots show who is where, close shots show who just had a wrong idea. Dog small, cat smallest, cow and buffalo very big beside them.
+characters: [dog, cat, cow, buffalo]
+places: [outside, yard, inside, mud]
+voices: [te_dog_a, te_cat_a, te_cow_a, te_buffalo_a, te_tale_a]
+cast: {Dog: te_dog_a, Cat: te_cat_a, Cow: te_cow_a, Buffalo: te_buffalo_a, Narrator: te_tale_a}
+english: {Dog: en_dog, Cat: en_cat, Cow: en_cow, Buffalo: en_buffalo, others: en_story_kokoro_indian}
+tempo: 96
