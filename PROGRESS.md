@@ -13,19 +13,24 @@ Read this first if a session was lost. Then continue from "Doing now".
 
 **The owner's first films** (`scripts/launch_week.py`): 25 Dec Lord Shiva, 26 Dec Indian Railways, 27 Dec farm house, 28 Dec POTTA MAN on marriage pressure, 29 Dec Dada review. Scripts are being written
 
+- News Desk N1: safe stories only, no approval, ready posts go to `data/release/`. Live in the app. Posting itself is not connected
+- Approval by email (`luxe/mailbox.py`), waiting for the owner to run `Connect email.command`
+- Kohinoor series (10 episodes), calendar to 3 January; Trend Scout with three more series from 4 January
+- Claude's 5-hour limit was met for real on 24 December: paused, showed the reset time, continued by itself
+
 **Doing now**
-- Pictures: FLUX.2 klein 4B on this Mac keeps the owner's dog correct in a new scene (`data/looktest/dog/door.png`, under 2 minutes, free). Next: same look across shots, several animals together, then movement. This replaces modelling characters by hand
-- `engines/voice/`, `engines/music/`, `engines/talking/`: voices, sound, subtitles, anchor lips
-- `news/`: being finished. The live app logged "cannot import name desk from news": check it when that work ends
-- `engines/reference/`: real portraits with free licences, slowed down because Wikimedia limited us. Not verified yet
-- Scripts for the five films, one after another
+- Pictures: FLUX.2 klein 4B on this Mac, references kept across shots, automatic gate for wrong ears, tails, colours (`engines/story3d/pictures.py`)
+- Movement: Wan 2.2 on Colab (`engines/motion/`), hard stop at 15 units per test. No A100 was free on 24 December at 02:30, a loop keeps asking
+- Website redesign: each film as a journey through its stages
+- Voices: owner to choose
 
 **Next**
 - Join the parts: explainer show (M4), then POTTA MAN (M5), bulletin video (N2)
 - Agent files written from research, Director and Dialogue Writer first
 
 **Blocked, needs the owner**
-- Sign in to Colab (tool installed: `~/.local/bin/colab`)
+- Email: app password through `Connect email.command`
+- Accounts for posting: YouTube, Instagram (`news/POSTING.md`)
 - Names of the four animals and the movie reviewer
 - Choice of 3D look and of voices, when the samples are ready
 

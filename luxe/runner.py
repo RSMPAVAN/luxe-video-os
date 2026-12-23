@@ -111,6 +111,9 @@ class Runner:
                         return True
                 elif r.ok:
                     self._clear(c)
+                elif r.error.startswith("Claude could not be started"):   # the program is missing for a moment, for example during its update
+                    c.execute("UPDATE steps SET status='queued', tries=tries-1, error=? WHERE id=?", (r.error[:500], s["id"]))
+                    return False
             if not r.ok:
                 self._failed(s, r.error)
                 return True

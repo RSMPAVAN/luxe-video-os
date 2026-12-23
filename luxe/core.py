@@ -228,7 +228,7 @@ def release(c: sqlite3.Connection, film_id: int) -> Path:
     dst = DATA / "release" / f"{f['due'] or 'undated'}_{film_id}_{f['language']}".replace(":", "-").replace(" ", "_")
     dst.mkdir(parents=True, exist_ok=True)
     shutil.copy2(src, dst / src.name)
-    (dst / "post.txt").write_text(f"{f['title']}\n\nPosting is not set up yet. Post this file by hand.\n"
+    (dst / "post.txt").write_text(f"{json.loads(v['meta']).get('caption') or f['title']}\n\n---\nPosting is not set up yet. Post this file by hand.\n"
                                   "Switch on the platform's AI-content label if the film shows realistic people or places.\n")
     set_status(c, film_id, "in_reserve")
     return dst

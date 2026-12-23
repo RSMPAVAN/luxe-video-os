@@ -116,3 +116,13 @@ def test_usage_is_counted(studio):
     i, _ = studio.to_final()
     u = usage(studio.db, i)
     assert u["steps"] == 3 and u["tokens"] == 300 and u["five_hour"] == pytest.approx(.02)
+
+
+def test_a_missing_claude_program_waits_and_costs_no_try(studio):
+    s, i = studio, studio.begin()
+    s.fake.first = [claude.Reply(error="Claude could not be started: not found")] * 5
+    r = s.runner()
+    for _ in range(5):
+        assert r.tick("agent") is False
+    s.drain(r)
+    assert s.status(i) == "script_wait" and s.db.one("SELECT tries FROM steps WHERE film_id=? AND name='research'", i)["tries"] == 1

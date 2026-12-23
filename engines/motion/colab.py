@@ -7,6 +7,7 @@ from __future__ import annotations
 import hashlib
 import io
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -15,7 +16,8 @@ import time
 from pathlib import Path
 
 HERE = Path(__file__).parent
-UNITS_PER_HOUR = 13.1                                        # the highest A100 rate reported: never counts too little
+UNITS_PER_HOUR = 20.0                                        # used only when Colab does not tell its real rate: never counts too little
+MACHINES = (("--gpu", "A100", "--high-mem"), ("--gpu", "G4"), ("--gpu", "H100"), ("--gpu", "A100"))   # Google often has none of one kind free
 EXE = shutil.which("colab") or str(Path.home() / ".local/bin/colab")
 
 
@@ -38,7 +40,6 @@ def run(folder: Path, max_units: float, call=colab, sleep=time.sleep, say=print)
     todo = [x for x in job["items"] if not home(out, x["id"])]
     if not todo:
         return {"made": 0, "left": [], "units_at_most": 0, "ended": "nothing to do"}
-    hard = int(max_units / UNITS_PER_HOUR * 3600) - 420       # start-up and hand-back are inside the limit too
     pack = tmp / "job.tar.gz"
     with tarfile.open(pack, "w:gz") as t:
         b = json.dumps({"items": todo}).encode()
@@ -48,8 +49,7 @@ def run(folder: Path, max_units: float, call=colab, sleep=time.sleep, say=print)
         t.add(HERE / "worker.py", "worker.py")
         for x in todo:
             t.add(folder / "in" / f"{x['id']}.png", f"in/{x['id']}.png")
-    (tmp / "start.py").write_text((HERE / "start.py").read_text().replace("@HARD@", str(hard)))
-    name, t0, ended, stopped = f"luxe-motion-{int(time.time())}", time.time(), "unknown", False
+    name, t0, ended, stopped, rate, machine = f"luxe-motion-{int(time.time())}", time.time(), "unknown", False, UNITS_PER_HOUR, None
 
     def must(*a, **k):
         r = call(*a, **k)
@@ -62,7 +62,19 @@ def run(folder: Path, max_units: float, call=colab, sleep=time.sleep, say=print)
         return p if call("download", "-s", name, f"/content/job/{remote}", str(p)).returncode == 0 and p.exists() else None
 
     try:
-        must("new", "-s", name, "--gpu", "A100", "--high-mem")
+        for m in MACHINES:
+            r = call("new", "-s", name, *m, timeout=240)
+            if r.returncode == 0:
+                machine = m[1]
+                break
+        if not machine:
+            raise RuntimeError(f"no graphics card is free on Colab now: {(r.stderr or r.stdout).strip()[-200:]}")
+        t0 = time.time()
+        if k := re.search(r"Usage rate:\s*([\d.]+)", call("usage").stdout or ""):
+            rate = float(k[1]) or rate
+        hard = int(max_units / rate * 3600) - 420             # hand-back is inside the limit too
+        (tmp / "start.py").write_text((HERE / "start.py").read_text().replace("@HARD@", str(hard)))
+        say(f"{machine}, {rate} units per hour, stops after {hard // 60} minutes at the latest")
         must("upload", "-s", name, str(pack), "/content/job.tar.gz")
         must("exec", "-s", name, "--timeout", "180", "-f", str(tmp / "start.py"))
         seen = time.time()
@@ -87,15 +99,15 @@ def run(folder: Path, max_units: float, call=colab, sleep=time.sleep, say=print)
         ended = str(e)
     finally:
         for wait in (5, 15, 0):
-            if call("stop", "-s", name).returncode == 0:
+            if call("stop", "-s", name).returncode == 0 or name not in (call("sessions").stdout or name):
                 stopped = True
                 break
             sleep(wait)
-        units = round((time.time() - t0) / 3600 * UNITS_PER_HOUR, 2)
+        units = round((time.time() - t0) / 3600 * rate, 2) if machine else 0.0
         with open(folder.parent / "units.jsonl", "a") as f:
-            f.write(json.dumps({"at": time.time(), "job": folder.name, "units_at_most": units, "ended": ended, "stopped": stopped}) + "\n")
+            f.write(json.dumps({"at": time.time(), "job": folder.name, "machine": machine, "units_at_most": units, "ended": ended, "stopped": stopped}) + "\n")
     left = [x["id"] for x in todo if not home(out, x["id"])]
-    return {"made": len(todo) - len(left), "left": left, "units_at_most": units, "ended": ended, "stop_confirmed": stopped}
+    return {"machine": machine, "made": len(todo) - len(left), "left": left, "units_at_most": units, "ended": ended, "stop_confirmed": stopped}
 
 
 if __name__ == "__main__":

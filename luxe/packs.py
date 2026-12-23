@@ -5,8 +5,10 @@ import yaml
 
 from luxe import greybox, story
 from luxe.config import ROOT
+from news import bulletin, post
 
-ENGINES = {"greybox": greybox, "explainers": story, "animals": story, "potta_man": story, "movie_reviews": story}
+ENGINES = {"greybox": greybox, "explainers": story, "animals": story, "potta_man": story, "movie_reviews": story,
+           "news": post, "news_bulletin": bulletin}
 
 
 def all_packs() -> list[dict]:
