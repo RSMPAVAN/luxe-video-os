@@ -91,8 +91,9 @@ def test_excel_calendar(studio):
     assert rows[0]["date"] == "2099-01-15" and calendar.accept(studio.db, rows) == 1
 
 
-def test_waiting_items_do_not_stop_the_planner(studio):
+def test_waiting_items_do_not_stop_the_planner(studio, monkeypatch):
     s = studio
+    monkeypatch.setitem(calendar.LIMITS, "write_ahead_days", 40000)
     calendar.accept(s.db, [dict(date=f"2099-01-{d:02d}", show="Grey", topic=f"t{d}", language="Telugu", platforms="YouTube", notes="") for d in range(1, 8)])
     assert calendar.plan(s.db) == 3 and calendar.plan(s.db) == 0
     s.drain(s.runner())
@@ -114,3 +115,12 @@ def test_backup_opens(web):
 def test_crew_is_complete():
     rooms = crew.rooms()
     assert [len(r["agents"]) for r in rooms] == [3, 5, 1, 9, 6, 7, 10] and all(a["job"] and a["never"] for r in rooms for a in r["agents"])
+
+
+def test_scripts_are_written_only_a_few_days_ahead(studio):
+    from datetime import timedelta
+    with studio.db.tx() as c:
+        for n in (1, 30):
+            c.execute("INSERT INTO calendar_rows(date,show,topic,languages,platforms) VALUES(?,'grey',?,'Telugu','YouTube')", ((date.today() + timedelta(n)).isoformat(), f"in {n}"))
+    assert calendar.plan(studio.db) == 1 and calendar.plan(studio.db) == 0
+    assert [f["title"] for f in studio.db.all("SELECT title FROM films")] == ["in 1"]

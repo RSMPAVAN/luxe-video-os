@@ -101,8 +101,8 @@ def plan(db: DB) -> int:
     with db.tx() as c:
         busy = c.execute("SELECT COUNT(*) FROM films f WHERE kind='film' AND status IN('writing','producing') "
                          "AND EXISTS(SELECT 1 FROM steps s WHERE s.film_id=f.id AND s.round=f.round AND s.status IN('queued','running'))").fetchone()[0]
-        rows = c.execute("SELECT r.*, s.format FROM calendar_rows r JOIN shows s ON s.id=r.show WHERE r.sample=0 AND r.date>=date('now','localtime') "
-                         "AND NOT EXISTS(SELECT 1 FROM films f WHERE f.row_id=r.id) ORDER BY r.date").fetchall()
+        rows = c.execute("SELECT r.*, s.format FROM calendar_rows r JOIN shows s ON s.id=r.show WHERE r.sample=0 AND r.date BETWEEN date('now','localtime') AND date('now','localtime',?) "
+                         "AND NOT EXISTS(SELECT 1 FROM films f WHERE f.row_id=r.id) ORDER BY r.date", (f"+{LIMITS['write_ahead_days']} days",)).fetchall()
         for r in rows:
             if busy + n >= LIMITS["parallel_films"]:
                 break

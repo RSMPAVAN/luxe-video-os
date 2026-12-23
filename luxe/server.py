@@ -14,7 +14,7 @@ from urllib.parse import urlparse
 from fastapi import Body, FastAPI, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
 
-from luxe import backup, calendar, core, crew, journey, mailbox, packs
+from luxe import backup, calendar, core, crew, journey, mailbox, packs, scout
 from luxe.config import BRAND, DATA, LIMITS, ROOT, load
 from luxe.db import DB, event
 from luxe.runner import Runner, usage
@@ -71,7 +71,7 @@ def create(db: DB | None = None, background: bool = True) -> FastAPI:
 
     def clockwork():
         while not runner.stop.is_set():
-            for job in (lambda: calendar.plan(db), lambda: backup.due() and backup.run(db), lambda: _news_tick(db), lambda: mailbox.tick(db)):
+            for job in (lambda: calendar.plan(db), lambda: backup.due() and backup.run(db), lambda: _news_tick(db), lambda: mailbox.tick(db), lambda: scout.tick(db)):
                 try:
                     job()
                 except Exception:  # noqa: BLE001

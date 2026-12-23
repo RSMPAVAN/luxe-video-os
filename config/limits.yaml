@@ -4,3 +4,4 @@ reserve_warning: 3
 parallel_films: 3
 film_seconds: [30, 60]
 loudness_lufs: -14
+write_ahead_days: 5       # scripts are written this many days ahead, so the approval list and Claude's limit do not fill up

@@ -30,7 +30,7 @@ class Runner:
         self.stop = threading.Event()
         self.awake: subprocess.Popen | None = None
         with db.tx() as c:                                    # the app stopped in the middle of these
-            n = c.execute("UPDATE steps SET status='queued' WHERE status='running'").rowcount
+            n = c.execute("UPDATE steps SET status='queued', tries=CASE kind WHEN 'agent' THEN MAX(tries-1,0) ELSE tries END WHERE status='running'").rowcount
             if n:
                 event(c, None, f"continued after a stop, {n} unfinished step(s)")
 
