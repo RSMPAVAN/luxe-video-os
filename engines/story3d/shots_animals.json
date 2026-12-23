@@ -56,11 +56,11 @@
     "cat"
    ],
    "place": "outside",
-   "text": "Medium shot. The cat sits upright on the raised front platform by the pillar with her tail curled around her feet, half-closed proud eyes.",
+   "text": "Medium shot. The cat sits upright on the raised front platform by the pillar with her plain dark grey tail standing up behind her in a curl, half-closed proud eyes.",
    "seed": 11,
    "cast": {
     "cat": {
-     "pose": "front",
+     "pose": "quarter",
      "face": "bored"
     }
    }

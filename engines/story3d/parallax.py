@@ -38,7 +38,7 @@ def pixels(path, data=False):
     return im, p.reshape(h, w, 4)
 
 
-def layer(name, color, depth, nx, lift=0.0, alpha=False):
+def layer(name, color, depth, nx, behind=None, alpha=False):
     """Every point sits on its own ray from the camera, so the first frame is exactly the still."""
     im, px = pixels(color)
     _, dz = pixels(depth, True)
@@ -46,7 +46,9 @@ def layer(name, color, depth, nx, lift=0.0, alpha=False):
     ny = round(nx * h / w)
     u, v = np.meshgrid(np.linspace(0, 1, nx), np.linspace(0, 1, ny))
     d = dz[np.clip((v * (h - 1)).astype(int), 0, h - 1), np.clip((u * (w - 1)).astype(int), 0, w - 1), 0]
-    z = D * (1 + REL * (1 - d) ** 1.35) - lift
+    z = D * (1 + REL * (1 - d) ** 1.35)
+    if behind is not None:                 # never behind the ground or the wall: paws and tail would be cut off
+        z = np.minimum(z, behind - .12)
     asp = w / h
     over = 1.0
     x, y = (u - .5) * H * asp / D * z * over, (v - .5) * H / D * z * over
@@ -82,11 +84,11 @@ def layer(name, color, depth, nx, lift=0.0, alpha=False):
     else:
         nt.links.new(e.outputs[0], ou.inputs[0])
     me.materials.append(m)
-    return o, co, u.ravel(), v.ravel()
+    return o, co, u.ravel(), v.ravel(), z
 
 
 back = layer("back", src + "/back.png", src + "/back_depth.png", 288)
-front, co, U, V = layer("front", src + "/front.png", src + "/front_depth.png", 288, lift=.05, alpha=True)
+front, co, U, V, _ = layer("front", src + "/front.png", src + "/front_depth.png", 288, behind=back[4], alpha=True)
 _, px = pixels(src + "/front.png")
 ys, xs = np.nonzero(px[..., 3] > .5)
 hh, ww = px.shape[:2]

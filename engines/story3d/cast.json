@@ -103,11 +103,11 @@
   },
   "cat": {
    "label": "cat",
-   "look": "chubby calico cat with a wide round face; dark grey patch over her right eye and ear, orange patch over her left eye and ear, white stripe between them; big green eyes, tiny pink nose; white body with grey and orange patches; one thick dark grey tail, orange only at its base, grey at the tip",
+   "look": "chubby calico cat with a wide round face; dark grey patch over her right eye and ear, orange patch over her left eye and ear, white stripe between them; big green eyes, tiny pink nose; white body with grey and orange patches; one thick fluffy tail in plain dark grey, without any stripes",
    "must": [
     "dark grey patch over one eye and orange over the other with white between, on the same sides as the sheet (her right eye grey, her left eye orange)",
     "green eyes (skip if closed)",
-    "one single tail, dark grey to the tip, orange only at its base (skip if not seen)"
+    "one single dark grey tail without stripes; a little orange where it joins the body is right, as on the sheet (skip if not seen)"
    ],
    "sheet": "data/characters/cat.png",
    "body": {
