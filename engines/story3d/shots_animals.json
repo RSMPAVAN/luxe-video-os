@@ -1,0 +1,161 @@
+{
+ "size": [
+  576,
+  1024
+ ],
+ "out": "data/looktest/animals",
+ "shots": [
+  {
+   "id": "dog_1",
+   "who": [
+    "dog"
+   ],
+   "place": "outside",
+   "text": "Wide shot. The dog bounces happily along the front path towards the camera, one front paw lifted, mouth open.",
+   "seed": 11
+  },
+  {
+   "id": "dog_2",
+   "who": [
+    "dog"
+   ],
+   "place": "yard",
+   "text": "Medium shot from the side. The dog sits beside the stone well and looks up with big hopeful eyes, mouth closed.",
+   "seed": 12
+  },
+  {
+   "id": "dog_3",
+   "who": [
+    "dog"
+   ],
+   "place": "inside",
+   "text": "Close shot, low camera. The dog lies on the red floor with his head on his front paws, sad eyes looking up.",
+   "seed": 13
+  },
+  {
+   "id": "cat_1",
+   "who": [
+    "cat"
+   ],
+   "place": "outside",
+   "text": "Medium shot. The cat sits upright on the raised front platform by the pillar with her tail curled around her feet, half-closed proud eyes.",
+   "seed": 11
+  },
+  {
+   "id": "cat_2",
+   "who": [
+    "cat"
+   ],
+   "place": "yard",
+   "text": "Wide shot from the side. The cat walks slowly along the top of the low stone wall with her tail held high.",
+   "seed": 12
+  },
+  {
+   "id": "cat_3",
+   "who": [
+    "cat"
+   ],
+   "place": "inside",
+   "text": "Close shot. The cat stands on the wooden swing and stares at the camera, angry and suspicious.",
+   "seed": 13
+  },
+  {
+   "id": "cow_1",
+   "who": [
+    "cow"
+   ],
+   "place": "outside",
+   "text": "Wide shot. The cow stands beside the front door and looks gently at the camera with a kind smile.",
+   "seed": 11
+  },
+  {
+   "id": "cow_2",
+   "who": [
+    "cow"
+   ],
+   "place": "yard",
+   "text": "Medium shot from the side. The cow lowers her head to drink from the stone water trough under the neem tree.",
+   "seed": 12
+  },
+  {
+   "id": "cow_3",
+   "who": [
+    "cow"
+   ],
+   "place": "mud",
+   "text": "Close shot of the cow's face and neck, worried eyes, head turned to the side.",
+   "seed": 13
+  },
+  {
+   "id": "buffalo_1",
+   "who": [
+    "buffalo"
+   ],
+   "place": "mud",
+   "text": "Medium shot. The buffalo lies relaxed in the brown mud pool, eyes nearly closed, completely content.",
+   "seed": 11
+  },
+  {
+   "id": "buffalo_2",
+   "who": [
+    "buffalo"
+   ],
+   "place": "yard",
+   "text": "Wide shot from the side. The buffalo stands chewing slowly beside the haystack.",
+   "seed": 12
+  },
+  {
+   "id": "buffalo_3",
+   "who": [
+    "buffalo"
+   ],
+   "place": "outside",
+   "text": "Close shot, low camera. The buffalo's big calm face looks straight at the camera, one eyebrow raised.",
+   "seed": 13
+  },
+  {
+   "id": "two_dog_cat",
+   "who": [
+    "dog",
+    "cat"
+   ],
+   "place": "outside",
+   "text": "Medium shot. Exactly two animals: the dog on the left leans in excited, the cat on the right sits on the front step and looks away, bored.",
+   "seed": 21
+  },
+  {
+   "id": "two_cow_buffalo",
+   "who": [
+    "cow",
+    "buffalo"
+   ],
+   "place": "yard",
+   "text": "Wide shot. Exactly two animals: the cow stands on the left, the buffalo stands on the right beside the haystack; they look at each other.",
+   "seed": 21
+  },
+  {
+   "id": "four_a",
+   "who": [
+    "dog",
+    "cat",
+    "cow",
+    "buffalo"
+   ],
+   "place": "yard",
+   "text": "Wide shot. Exactly four different animals together in the yard: the cow and the buffalo stand at the back, the small dog and the smaller cat sit in front, all looking at the camera.",
+   "seed": 21
+  },
+  {
+   "id": "four_b",
+   "who": [
+    "dog",
+    "cat",
+    "cow",
+    "buffalo"
+   ],
+   "place": "yard",
+   "text": "Wide shot. Exactly four different animals together in the yard: the cow and the buffalo stand at the back, the small dog and the smaller cat sit in front, all looking at the camera.",
+   "seed": 22
+  }
+ ]
+}

@@ -1,0 +1,126 @@
+{
+ "style": "Polished 3D animated feature film still, soft detailed fur, real animal anatomy, no clothes, warm natural light, gentle depth of field, no text.",
+ "characters": {
+  "dog": {
+   "label": "dog",
+   "look": "orange-brown and cream Indian street dog, his one upright ear has a torn notch, his other ear folds over, curled bushy tail with a pale tip, white stripe between brown eyes, exactly four legs",
+   "refs": [
+    {
+     "image": "data/characters/dog.png",
+     "crop": [
+      478,
+      0,
+      240,
+      332
+     ]
+    },
+    {
+     "image": "data/characters/dog.png",
+     "crop": [
+      340,
+      335,
+      230,
+      268
+     ]
+    }
+   ]
+  },
+  "cat": {
+   "label": "cat",
+   "look": "chubby calico cat, dark grey patch over one eye and orange patch over the other with white between, grey and orange patches on a white body, green eyes, pink nose, thick dark grey tail with orange at its base, exactly four legs",
+   "refs": [
+    {
+     "image": "data/characters/cat.png",
+     "crop": [
+      405,
+      0,
+      340,
+      326
+     ]
+    },
+    {
+     "image": "data/characters/cat.png",
+     "crop": [
+      40,
+      345,
+      275,
+      242
+     ]
+    }
+   ]
+  },
+  "cow": {
+   "label": "cow",
+   "look": "cream white Indian cow with a shoulder hump, two short dark curved horns, long drooping ears pink inside, pink muzzle, one brass bell on a brown rope around the neck, dark tail tip, exactly four legs",
+   "refs": [
+    {
+     "image": "data/characters/cow_and_buffalo.png",
+     "crop": [
+      152,
+      14,
+      214,
+      296
+     ]
+    },
+    {
+     "image": "data/characters/cow_and_buffalo.png",
+     "crop": [
+      292,
+      362,
+      128,
+      178
+     ]
+    }
+   ]
+  },
+  "buffalo": {
+   "label": "buffalo",
+   "look": "big round dark grey water buffalo, two wide brown horns curling up at the tips, brown tuft of hair between the horns, sleepy eyes, a few blades of green grass in the mouth, muddy lower legs, no bell, exactly four legs",
+   "refs": [
+    {
+     "image": "data/characters/cow_and_buffalo.png",
+     "crop": [
+      1022,
+      42,
+      216,
+      255
+     ]
+    },
+    {
+     "image": "data/characters/cow_and_buffalo.png",
+     "crop": [
+      985,
+      372,
+      132,
+      158
+     ]
+    }
+   ]
+  },
+  "potta_man": {
+   "label": "man",
+   "look": "the same adult man with deep warm brown Indian skin (#B06F3E) on face, ears and hands, big round belly, swept-back dark hair, full dark beard and moustache, gold sunglasses with one single thin bridge and dark lenses, marigold orange-yellow hoodie (#F2A72E) with the words POTTA TIFFIN CLUB in dark red, black and red headphones around his neck, dark teal lungi (#1D6F8A) with cream checks (#F6E9C4), red and white sneakers, black smartwatch",
+   "refs": [
+    "data/characters/potta_man/ChillBro_view_front.png"
+   ]
+  }
+ },
+ "places": {
+  "outside": {
+   "ref": "data/characters/farm_house/outside.png",
+   "look": "the same old Telugu house: whitewashed walls with a red-brown band at the bottom, sloping red clay tile roof, carved dark teak pillars on a raised front platform, green double door"
+  },
+  "yard": {
+   "ref": "data/characters/farm_house/yard.png",
+   "look": "the same yard of swept earth, stone well, stone trough, haystack and neem tree beside the whitewashed house with red clay tiles"
+  },
+  "inside": {
+   "ref": "data/characters/farm_house/inside.png",
+   "look": "the same inner courtyard hall with teak pillars, polished red oxide floor, whitewashed walls and brass lamps"
+  },
+  "mud": {
+   "ref": "data/characters/farm_house/mud.png",
+   "look": "the same brown mud pool with low stone wall, palm trees and the red-tiled house behind"
+  }
+ }
+}

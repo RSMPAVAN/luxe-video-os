@@ -1,0 +1,57 @@
+{
+ "size": [
+  576,
+  1024
+ ],
+ "out": "data/looktest/house",
+ "shots": [
+  {
+   "id": "outside",
+   "seed": 3,
+   "style": "Polished 3D animated feature film still, warm natural morning light, rich material detail, gentle depth of field, empty scene with no people and no animals, no text.",
+   "text": "Old Telugu village house in Andhra, seen from the front path: whitewashed walls with a red-brown painted band at the bottom, sloping red clay tile roof, carved dark teak pillars on a raised front platform, green wooden double door with brass studs, mango leaf garland over the door, white rice-flour muggu pattern on the swept earth in front, coconut palms behind."
+  },
+  {
+   "id": "yard5",
+   "seed": 5,
+   "style": "Polished 3D animated feature film still, warm natural morning light, rich material detail, gentle depth of field, empty scene with no people and no animals, no text.",
+   "text": "Side yard of an old Telugu village house in Andhra: whitewashed walls with a red-brown painted band at the bottom, sloping red clay tile roof with dark carved wood along the eaves, carved dark teak pillars. The camera looks along the side of the house: the whitewashed wall with a small wooden window runs away on the left. In the open swept-earth yard: a round stone well with a wooden beam, rope and brass pot, a square whitewashed tulsi planter, a low stone water trough, a round haystack, a big neem tree giving soft shade, coconut palms far behind."
+  },
+  {
+   "id": "yard6",
+   "seed": 6,
+   "style": "Polished 3D animated feature film still, warm natural morning light, rich material detail, gentle depth of field, empty scene with no people and no animals, no text.",
+   "text": "Side yard of an old Telugu village house in Andhra: whitewashed walls with a red-brown painted band at the bottom, sloping red clay tile roof with dark carved wood along the eaves, carved dark teak pillars. The camera looks along the side of the house: the whitewashed wall with a small wooden window runs away on the left. In the open swept-earth yard: a round stone well with a wooden beam, rope and brass pot, a square whitewashed tulsi planter, a low stone water trough, a round haystack, a big neem tree giving soft shade, coconut palms far behind."
+  },
+  {
+   "id": "inside5",
+   "seed": 5,
+   "style": "Polished 3D animated feature film still, warm natural morning light, rich material detail, gentle depth of field, empty scene with no people and no animals, no text.",
+   "text": "Inside an old Telugu village house in Andhra: whitewashed walls with a red-brown painted band at the bottom, sloping red clay tile roof with dark carved wood along the eaves, carved dark teak pillars. An interior: traditional open courtyard hall seen from inside, a square of carved dark teak pillars around a sunken courtyard open to the sky in the middle, polished red oxide floor, whitewashed walls with a red-brown band, a wooden swing on brass chains, brass oil lamps, cane mat, clay pots, a shaft of sunlight falling in from the roof opening. No front door, no outdoor ground."
+  },
+  {
+   "id": "inside6",
+   "seed": 6,
+   "style": "Polished 3D animated feature film still, warm natural morning light, rich material detail, gentle depth of field, empty scene with no people and no animals, no text.",
+   "text": "Inside an old Telugu village house in Andhra: whitewashed walls with a red-brown painted band at the bottom, sloping red clay tile roof with dark carved wood along the eaves, carved dark teak pillars. An interior: traditional open courtyard hall seen from inside, a square of carved dark teak pillars around a sunken courtyard open to the sky in the middle, polished red oxide floor, whitewashed walls with a red-brown band, a wooden swing on brass chains, brass oil lamps, cane mat, clay pots, a shaft of sunlight falling in from the roof opening. No front door, no outdoor ground."
+  },
+  {
+   "id": "mud5",
+   "seed": 5,
+   "style": "Polished 3D animated feature film still, warm natural morning light, rich material detail, gentle depth of field, empty scene with no people and no animals, no text.",
+   "text": "Far behind an old Telugu village house in Andhra: whitewashed walls with a red-brown painted band at the bottom, sloping red clay tile roof with dark carved wood along the eaves, carved dark teak pillars. In the foreground a wide shallow natural pool of soft brown mud with wet irregular edges, hoof prints and reeds, green grass around it, a low dry stone wall, coconut palms; small in the distance the back of the house with its red tile roof."
+  },
+  {
+   "id": "mud6",
+   "seed": 6,
+   "style": "Polished 3D animated feature film still, warm natural morning light, rich material detail, gentle depth of field, empty scene with no people and no animals, no text.",
+   "text": "Far behind an old Telugu village house in Andhra: whitewashed walls with a red-brown painted band at the bottom, sloping red clay tile roof with dark carved wood along the eaves, carved dark teak pillars. In the foreground a wide shallow natural pool of soft brown mud with wet irregular edges, hoof prints and reeds, green grass around it, a low dry stone wall, coconut palms; small in the distance the back of the house with its red tile roof."
+  },
+  {
+   "id": "outside2",
+   "seed": 8,
+   "style": "Polished 3D animated feature film still, warm natural morning light, rich material detail, gentle depth of field, empty scene with no people and no animals, no text.",
+   "text": "Old Telugu village house in Andhra, seen from the front path: whitewashed walls with a red-brown painted band at the bottom, sloping red clay tile roof, carved dark teak pillars on a raised front platform, green wooden double door with brass studs, mango leaf garland over the door, white rice-flour muggu pattern on the swept earth in front, coconut palms behind."
+  }
+ ]
+}
