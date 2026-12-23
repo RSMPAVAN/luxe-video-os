@@ -8,7 +8,7 @@ from functools import lru_cache
 
 import yaml
 
-from luxe.db import DB
+from luxe.db import DB, event
 from news.db import HERE, config, feeds
 from news.telugu import sound, stem
 
@@ -19,15 +19,17 @@ he she his her they their them who whom which what when where why how not no aft
 new news says said say tells told today yesterday day days week month year years first two three one all also only just than then now here there per via vs mr ms mrs dr
 sri smt shri live updates update watch video photos read full story check know top big latest breaking exclusive following however while within
 మరియు కానీ అని అంటూ అన్న అన్నారు చేసిన చేశారు చేస్తున్న చెప్పారు తెలిపారు ఉంది ఉన్న ఉన్నాయి ఉన్నారు ఈ ఆ ఒక ఇది అది ఏమి ఎలా ఎందుకు ఎప్పుడు ఎక్కడ మీ మా వారి తన వారు ఆయన ఆమె
-నేడు రేపు నిన్న ఇక ఇలా అలా కూడా మాత్రమే తర్వాత ముందు వరకు మధ్య గురించి ద్వారా కొత్త పెద్ద భారీ వచ్చే గత మరో మరోసారి ఇదే అదే వీడియో లైవ్ అయితే జరిగిన జరిగింది వల్ల కారణంగా""".split())
+నేడు రేపు నిన్న ఇక ఇలా అలా కూడా మాత్రమే తర్వాత ముందు వరకు మధ్య గురించి ద్వారా కొత్త పెద్ద భారీ వచ్చే గత మరో మరోసారి ఇదే అదే వీడియో లైవ్ అయితే జరిగిన జరిగింది వల్ల కారణంగా
+good bad shocking sensational comments key hits slams గుడ్ న్యూస్ గుడ్‌న్యూస్ గుడ్‌ న్యూస్.. బిగ్ అలర్ట్ షాక్ కీలక సంచలన వ్యాఖ్యలు వ్యాఖ్యలను కామెంట్స్ కౌంటర్ మాస్ ప్రకటన రిలీజ్ విడుదల ఇవే ఇలా ఏకంగా పైగా""".split())
 DUTY = {"minister", "chiefminister", "government", "police", "court", "case", "india", "congress", "bjp", "election", "crore", "lakh", "dead", "road",
-        "highcourt", "supremecourt", "assembly", "woman", "arrest", "accident", "president", "primeminister", "parliament", "price", "gold", "farmer", "student", "child", "rain"}
+        "highcourt", "supremecourt", "assembly", "woman", "arrest", "accident", "president", "primeminister", "parliament", "price", "gold", "farmer", "student", "child", "rain", "meeting", "opposition", "return", "approve",
+        "company", "investment", "inquiry", "house", "cancel", "delay", "interest", "bank", "water", "job", "holiday", "congress", "america"}
 
 
 @lru_cache(1)
 def _words() -> tuple[dict, list]:
     exact, starts = {}, []
-    for k, forms in yaml.safe_load((HERE / "data" / "words.yaml").read_text()).items():
+    for k, forms in yaml.safe_load((HERE / "tables" / "words.yaml").read_text()).items():
         exact[str(k)] = str(k)
         for f in map(str, forms):
             if TE.search(f):
@@ -40,7 +42,7 @@ def _words() -> tuple[dict, list]:
 @lru_cache(1)
 def places() -> dict[str, dict]:
     out = {}
-    for name, (area, lat, lon, te, *more) in yaml.safe_load((HERE / "data" / "places.yaml").read_text()).items():
+    for name, (area, lat, lon, te, *more) in yaml.safe_load((HERE / "tables" / "places.yaml").read_text()).items():
         names = [name, te, *more]
         en = [re.escape(n) for n in names if not TE.search(n)]
         tel = [re.escape(n) for n in names if TE.search(n)]
@@ -82,7 +84,8 @@ def keys(title: str, summary: str = "") -> dict[str, float]:
     for text, w in ((title, 1.0), (summary[:260], .5)):
         for m in WORD.finditer(text):
             if k := key(m[0]):
-                out[k] = max(out.get(k, 0), w)
+                # a small number (a date, an age, a count) says little about which event it is
+                out[k] = max(out.get(k, 0), w * (.45 if k[0] == "#" and float(k[1:]) < 100 else 1))
     return out
 
 
@@ -90,7 +93,7 @@ class Weights:
     """A word that is in few reports says more than a word that is in many."""
 
     def __init__(self, bags: list[dict]):
-        self.n = len(bags) + 1
+        self.n = max(len(bags) + 1, 300)                      # on the first morning every word looks common
         self.df = Counter(k for b in bags for k in b)
 
     def __call__(self, k: str) -> float:
@@ -138,16 +141,16 @@ def best(item: dict, stories: dict[int, list[dict]], w: Weights, conf: dict) -> 
 # -- what a story is ----------------------------------------------------------------------------------------
 HARM = "dead|accident|flood|cyclone|fire|blast|murder|attack|earthquake|war".split("|")
 PUBLIC = "chiefminister|primeminister|government|election|voter|supremecourt|highcourt|parliament|assembly|farmer|exam|job|tax|power|water|holiday|pension|price|bank|loan|metro|train|irrigation|project".split("|")
-SOFT = re.compile(r"(?i)\b(horoscope|movie|film|trailer|teaser|box office|cricket|ipl|t20i?|odi|test match|recipe|actor|actress|bigg boss|web series|lottery|quiz|opinion|editorial|astrology|"
-                  r"snooker|chess|kabaddi|badminton|football|marathon|vastu|skin|weight loss|smartphone|shares? jump|stock)\b|"
-                  r"రాశి|రాశిఫలాలు|జ్యోతిష|సినిమా|ట్రైలర్|టీజర్|బాక్సాఫీస్|క్రికెట్|ఐపీఎల్|హీరో|హీరోయిన్|వాస్తు|వంటకం|చిట్కా|బిగ్ బాస్|బిగ్‌బాస్|ఓటీటీ|పాట")
+SOFT = re.compile(r"(?i)\b(horoscope|movie|film|trailer|teaser|box office|cricket|ipl|t20i?|odi|test match|recipe|actor|actress|bigg boss|web series|lottery|quiz|opinion|(?:holl|boll|toll|koll)ywood|singer|songs?|box-office|squad|theatres?|oscar|editorial|astrology|"
+                  r"auction result|auction of|t-bills?|treasury bills?|notice of attachment|in the matter of|snooker|chess|kabaddi|badminton|football|marathon|vastu|skin|weight loss|smartphone|shares? jump|stock)\b|"
+                  r"రాశి|రాశిఫలాలు|జ్యోతిష|సినిమా|ట్రైలర్|టీజర్|బాక్సాఫీస్|క్రికెట్|ఐపీఎల్|హీరో|హీరోయిన్|వాస్తు|వంటకం|చిట్కా|బిగ్ బాస్|బిగ్‌బాస్|ఓటీటీ|పాట|సాంగ్|మూవీ|హాలీవుడ్|టాలీవుడ్|బాలీవుడ్|వన్డే|టెస్టు సిరీస్|జట్టు|డైరెక్టర్|టికెట్ ధర")
 PARTY = re.compile(r"(?i)\b(bjp|congress|tdp|ysrcp|ysrc|brs|jana ?sena|aap|aimim|mim|dmk|tmc|cpi|cpm|cpi\(m\)|nda|opposition|bypoll|by-?election|party|rahul|naidu|revanth|jagan|kcr|ktr|"
                    r"lokesh|pawan kalyan)\b|బీజేపీ|భాజపా|కాంగ్రెస్|టీడీపీ|తెదేపా|వైసీపీ|వైకాపా|బీఆర్ఎస్|జనసేన|ఎంఐఎం|సీపీఐ|సీపీఎం|ప్రతిపక్ష|ఉప ?ఎన్నిక|కేటీఆర్|కేసీఆర్|రేవంత్|జగన్|లోకేశ్|లోకేష్|చంద్రబాబు|పవన్|రాహుల్")
 CAREFUL = [
     ("accusation against a person", r"accus|alleg|\bFIR\b|bribe|scam|fraud|cheating|corrupt|\bED\b|\bCBI\b|\bACB\b|arrest|ఆరోప|అవినీతి|లంచ|మోస|కుంభకోణ|నిందిత|అరెస్ట|ఏసీబీ|సీబీఐ|ఈడీ"),
-    ("religion, caste or communal tension", r"communal|caste|dalit|hindu|muslim|christian|church|mosque|temple|blasphem|convers(?:ion|ions)\b|మత|కుల|దళిత|హిందూ|ముస్లిం|క్రైస్తవ|చర్చి|మసీదు|ఆలయ|మందిర"),
+    ("religion, caste or communal tension", r"communal|caste|dalit|hindu|muslim|christian|church|mosque|temple|blasphem|convers(?:ion|ions)\b|(?<![\u0c00-\u0c7f])(?:మత|కుల|ఆలయ|మందిర)|దళిత|హిందూ|ముస్లిం|క్రైస్తవ|చర్చి|మసీదు|దేవాలయ"),
     ("sexual crime", r"\brape|sexual|molest|pocso|harass(?:ed|ment) (?:of )?(?:a )?wom|అత్యాచార|లైంగిక|పోక్సో"),
-    ("minor", r"\bminor(?:s| girl| boy)?\b|\bchild(?:ren)?\b|\binfant|school ?(?:girl|boy)|\b(?:[1-9]|1[0-7])-year-old|బాలిక|బాలుడు|చిన్నారి|మైనర్|శిశువు"),
+    ("minor", r"\bminor(?:s| girl| boy)?\b|\bchild(?:ren)?\b|\binfant|school ?(?:girl|boy)|\b(?:[1-9]|1[0-7]|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen)-year-old|బాలిక|బాలుడు|చిన్నారి|మైనర్|శిశువు|(?<!\d)(?:[1-9]|1[0-7]) ?ఏళ్ల (?:బా|చి|పి|వి)"),
     ("suicide", r"suicide|ends? (?:his|her) life|self-?immolat|ఆత్మహత్య|బలవన్మరణ"),
     ("deaths, must be confirmed", r"\bkill|\bdead\b|\bdies?\b|\bdied\b|\bdeaths?\b|dead body|మృతి|మరణ|చనిపో|దుర్మరణ|మృతదేహ|ప్రాణాలు"),
     ("court matter", r"\bcourt|\bbail\b|\bverdict|\btrial\b|petition|కోర్టు|బెయిల్|పిటిషన్|న్యాయస్థాన"),
@@ -161,6 +164,13 @@ def careful(text: str) -> str:
     return ", ".join(n for n, p in CAREFUL if p.search(text))
 
 
+ABROAD = re.compile(r"\b(US|U\.S\.|USA|America|Trump|China|Chinese|Russia|Ukrain\w+|Israel\w*|Iran\w*|Iraq|Gaza|Afghan\w*|Pakistan\w*|Bangladesh|Nepal|Sri Lanka|UK|Britain|France|Germany|"
+                    r"Japan|Korea\w*|Sudan|Africa|Saudi|UAE|Sharjah|Dubai|Europe\w*|EU|UN|NATO|Hasina|Syria|Turkey|Canada|Australia|Brazil|Venezuela|Los Angeles)\b|"
+                    r"అమెరికా|ట్రంప్|చైనా|రష్యా|ఉక్రెయిన్|ఇజ్రాయెల్|ఇరాన్|ఇరాక్|గాజా|పాకిస్థాన్|పాకిస్తాన్|పాక్|బంగ్లాదేశ్|నేపాల్|శ్రీలంక|ఆఫ్ఘ|అఫ్గా|యూఏఈ")
+STATES = re.compile(r"\b(Kerala|Karnataka|Tamil Nadu|Maharashtra|Gujarat|Rajasthan|Punjab|Haryana|Bihar|Bengal|Odisha|Assam|Uttar Pradesh|Madhya Pradesh|Chhattisgarh|Jharkhand|"
+                    r"Kashmir|Himachal|Uttarakhand|Goa|Ladakh|Manipur|Lakshadweep|Rajya Sabha|Lok Sabha|Parliament|Rahul)\b|కేరళ|కర్ణాటక|తమిళనాడు|మహారాష్ట్ర|గుజరాత్|బెంగాల్|ఒడిశా|బిహార్|శబరిమల|పార్లమెంట్|రాహుల్")
+
+
 def area_of(items: list[dict], by_id: dict[str, dict]) -> str:
     """andhra, telangana, central, india or world. The place in the text counts more than the paper's own section."""
     votes: Counter = Counter()
@@ -168,13 +178,15 @@ def area_of(items: list[dict], by_id: dict[str, dict]) -> str:
         text = f"{x['title']} {x['summary']}"
         for p in places_in(x["title"]):
             votes[places()[p]["area"]] += 3
+        votes["world"] += 2 * len(set(ABROAD.findall(x["title"]))) + bool(ABROAD.search(text))
+        votes["india"] += 3 * bool(STATES.search(text))
         if re.search(r"Andhra|\bAP\b|ఆంధ్ర|ఏపీ", text):
             votes["andhra"] += 3
         if re.search(r"Telangana|తెలంగాణ", text):
             votes["telangana"] += 3
         f = by_id.get(x["feed"], {})
         if f.get("area"):
-            votes[f["area"]] += 4 if f["area"] == "central" else 2 if f["area"] in ("andhra", "telangana") else 1
+            votes[f["area"]] += 4 if f["area"] == "central" else 1
         if re.search(r"\bUnion (?:Minister|Cabinet|Government|Home)|\bCentre\b|కేంద్ర", text):
             votes["central"] += 2
     return votes.most_common(1)[0][0] if votes else "india"
@@ -245,9 +257,15 @@ def describe(db_c, sid: int, by_id: dict[str, dict], now: float) -> None:
     old = db_c.execute("SELECT * FROM news_stories WHERE id=?", (sid,)).fetchone()
     if old["title"] and old["title"] != title:
         db_c.execute("INSERT INTO news_story_log(story_id,at,title,what) VALUES(?,?,?,?)", (sid, now, old["title"], "New report added: " + items[-1]["title"]))
-    status = old["status"] if old["status"] == "blocked" else "verified" if ok else "watching"
+    # a story the Verifier held is looked at again only when a new independent source arrives
+    held = old["status"] == "blocked" and len({x["feed"] for x in items}) <= old["held_with"]
+    if old["status"] == "blocked" and not held:
+        db_c.execute("UPDATE news_stories SET film_id=NULL WHERE id=?", (sid,))
+    elif old["film_id"] and items[-1]["got"] >= now:
+        event(db_c, old["film_id"], f"A new report arrived for this story: {items[-1]['title'][:120]}")
+    status = "blocked" if held else "verified" if ok else "watching"
     db_c.execute("UPDATE news_stories SET title=?, area=?, score=?, political=?, careful=?, status=?, why=?, updated=? WHERE id=?",
-                 (title, area, importance(items, by_id, area), int(political), careful(text), status, old["why"] if status == "blocked" else why, max(x["at"] for x in items), sid))
+                 (title, area, importance(items, by_id, area), int(political), careful(text), status, old["why"] if held else why, max(x["at"] for x in items), sid))
 
 
 def cluster(new: list[dict], stories: dict[int, list[dict]], conf: dict, make) -> dict[int, int]:

@@ -46,13 +46,16 @@ def _ndma(body: str) -> list[dict]:
     return out
 
 
+HINDI = re.compile(r"[\u0900-\u0963\u0966-\u097f]")            # the desk reads Telugu and English only
+
+
 def parse(feed: dict, body: bytes, now: float) -> list[dict]:
     if feed.get("format") == "ndma":
-        return _ndma(body.decode("utf-8", "replace"))
+        return [x for x in _ndma(body.decode("utf-8", "replace")) if not HINDI.search(x["title"])]
     out = []
     for e in feedparser.parse(body).entries[:120]:
         title, link = clean(e.get("title", ""), 300), (e.get("link") or "").strip()
-        if not title or not link.startswith(("http://", "https://")):
+        if not title or HINDI.search(title) or not link.startswith(("http://", "https://")):
             continue
         t = e.get("published_parsed") or e.get("updated_parsed")
         at = min(calendar.timegm(t), now) if t else now       # PIB gives no time: the time we first saw it

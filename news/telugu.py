@@ -46,7 +46,7 @@ def sound(word: str) -> str:
                  ("w", "v"), ("f", "p"), ("z", "j"), ("q", "k")):
         if a:
             w = w.replace(a, b)
-    w = re.sub(r"[mn](?=[kgcjtdpbs])", "n", w)
+    w = re.sub(r"[mn](?=[kgcjtdpbs]|$)", "n", w)
     first = w[:1] if w[:1] in "aeiou" else ""
     w = re.sub(r"[aeiouyh]", "", w[1:] if first else w)
     return ("a" if first else "") + re.sub(r"(.)\1+", r"\1", w)

@@ -2,3 +2,4 @@ name: News Desk
 status: planned
 length: "Posts and five-minute bulletins"
 order: 7
+formats: {post: news, bulletin: news_bulletin}

@@ -5,10 +5,13 @@ waiting_max: 6              # no new posts while this many are waiting for the o
 min_score: 45               # importance, 0 to 100, needed before Claude is asked anything
 max_age_hours: 18           # an older story is not started
 window_hours: 36            # items further apart than this are never the same event
-same_language: 0.34         # how alike two items must be to count as one event
-cross_language: 0.30
+same_language: 0.30         # how alike two items must be to count as one event. Tuned on 135 hand-labelled pairs
+cross_language: 0.27
 keep_days: 30               # collected items older than this are removed, unless a post used them
 models: {verify: sonnet, write: sonnet, standards: sonnet, design: sonnet, bulletin: sonnet}
 # Feeds whose terms say "personal, non-commercial use only" stay off until the owner decides. See feeds.yaml.
 allow_personal_terms: false
+# Bulletin scripts start by themselves only when this is true. Off until the anchor and video part exist (N2),
+# because an approved script would have nothing to make the film.
+bulletins: false
 clock: {next: ["09:00", "21:00"], list_closes: 105, script_by: 60, final_by: 5}   # minutes before the bulletin
