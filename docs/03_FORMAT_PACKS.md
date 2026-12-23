@@ -74,8 +74,7 @@ A pack holds everything that makes one type of video different. The core never c
 
 ### 8. POTTA MAN. M5
 - **Who:** the owner designs him. Do not invent his look, name, age or way of talking.
-- **Age: open.** Nothing may state or depend on his age until the owner confirms it.
-- **Look: open.** There are two designs, and the owner chooses. The 3D sheet: curly hair, round glasses, moustache, printed shirt, red cloth. The Chill Bro kit: gold shades, beard, yellow hoodie, checked lungi, red sneakers.
+- **Approved by the owner on 24 December 2026: Chill Bro.** An adult. Swept-back hair, full beard and moustache, gold shades, yellow hoodie with "POTTA TIFFIN CLUB", black and red headphones round his neck, smartwatch, checked blue lungi, red sneakers. The back of the hoodie says "DIET STARTS TOMORROW". Colours are on the kit's sheet. Nothing on him changes.
 - **From the kit:** Hyderabad's most relaxed man. He gives expert advice he has never tried, the truth catches him, and he blames something else. He can smell hot vada through a closed lift. "Diet starts tomorrow, bro!" "It's only one vada!" "Why gym, bro? Walking is enough!"
 - **Tone:** subtle satire about society. He is innocent and asks the question adults avoid.
 - **Aim at** habits, systems, queues, pretence and power. Never at religion, caste, region, body or poverty. His potta is his charm, not the insult.

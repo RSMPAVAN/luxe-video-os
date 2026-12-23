@@ -26,7 +26,6 @@ Read this first if a session was lost. Then continue from "Doing now".
 
 **Blocked, needs the owner**
 - Sign in to Colab (tool installed: `~/.local/bin/colab`)
-- POTTA MAN: which of two designs, and his age
 - Names of the four animals and the movie reviewer
 - Choice of 3D look and of voices, when the samples are ready
 
