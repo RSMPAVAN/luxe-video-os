@@ -172,17 +172,22 @@ def _logo() -> str:
     return f'<svg viewBox="50 50 760 200">{letters}</svg>'
 
 
+def _keep(s: str) -> str:
+    """A number stays on the same line as the word after it."""
+    return re.sub(r"(?<=\d) (?=[^\W\d])", "\u00a0", s)
+
+
 def page(d: dict) -> str:
     """d: area, place_te, headline, facts [str x 3], visual, sources [str], at, correction"""
     labels = ("ఏం జరిగింది", "ఎవరు, ఎక్కడ", {"more": "మరో విషయం", "unknown": "తెలియాల్సింది"}.get(d.get("third"), "తర్వాత ఏంటి"))
-    facts = "".join(f"<div><dt>{a}</dt><dd>{escape(b)}</dd></div>" for a, b in zip(labels, d["facts"]))
+    facts = "".join(f"<div><dt>{a}</dt><dd>{escape(_keep(b))}</dd></div>" for a, b in zip(labels, d["facts"]))
     fix = f'<p class="fix">సవరణ: {escape(d["correction"])}</p>' if d.get("correction") else ""
     place = d["place_te"] if d["place_te"] != AREA[d["area"]] else ""
     csp = "default-src 'none'; font-src file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'"
     return (f'<!doctype html><html lang="te"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="{csp}">'
             f'<style>{CSS.replace("FONT", (HERE / "fonts" / "AnekTelugu.ttf").as_uri())}</style><body><div class="page">'
             f'<header><span class="cat">{AREA[d["area"]]}</span><span class="place">{escape(place)}</span>{_logo()}</header>'
-            f'<h1>{escape(d["headline"])}</h1>{fix}<div class="mid">{visual_html(d["visual"])}</div><dl>{facts}</dl>'
+            f'<h1>{escape(_keep(d["headline"]))}</h1>{fix}<div class="mid">{visual_html(d["visual"])}</div><dl>{facts}</dl>'
             f'<footer><span>ఆధారం: {escape(", ".join(d["sources"]))}</span><span>{when(d["at"])}</span></footer></div><script>{JS}</script></body></html>')
 
 
