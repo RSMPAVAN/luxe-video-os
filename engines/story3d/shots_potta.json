@@ -52,8 +52,19 @@
      "height": 640
     }
    ],
-   "text": "Full body seen from behind, exactly the view of the drawing in image 1: back of the head, back of the hoodie, no face visible. The back of the hoodie has the words DIET STARTS TOMORROW in dark red. Keep every colour of image 2 exactly: medium warm brown skin, golden orange-yellow hoodie, blue-teal lungi with cream checks. The 3D style, face, body and materials are those of image 2.",
-   "refs_first": true
+   "text": "Turn the drawing in image 1 into a 3D character: the whole body straight from behind, standing, exactly the view of the drawing. Only the back of the head is seen: no face, no beard, no sunglasses. The back of the hoodie has two lines of big dark red letters: DIET STARTS on the first line and TOMORROW on the second. The 3D style, body and materials are those of image 2.",
+   "refs_first": true,
+   "stand_in": {
+    "potta_man": [
+     {
+      "image": "data/looktest/potta/side.png",
+      "height": 768
+     }
+    ]
+   },
+   "look": {
+    "potta_man": "the same adult man turned away from the camera: swept-back dark hair seen from behind, warm medium golden brown ears and hands (#B06F3E), bright golden orange-yellow hoodie (#F2A72E) with its hood lying on his upper back, headphones hanging around his neck: a black band across the back of his neck above the hood and one black and red ear cup on each shoulder, blue-teal lungi, one wrapped cloth (#1D6F8A) with cream checks (#F6E9C4), red and white sneakers"
+   }
   },
   {
    "id": "face_laughing",

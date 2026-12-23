@@ -203,6 +203,8 @@ def passed(v, who):
 def sheet_refs(name, shot):
     """The crops for this shot: the body in the nearest pose and the face with the nearest feeling."""
     c = CAST["characters"][name]
+    if name in shot.get("stand_in", {}):               # another view of the character fits this shot better
+        return list(shot["stand_in"][name])
     if "sheet" not in c:
         return list(c["refs"])
     pose, feeling = {**{"pose": "quarter"}, **shot.get("cast", {}).get(name, {})}.get("pose"), shot.get("cast", {}).get(name, {}).get("face")
@@ -210,6 +212,10 @@ def sheet_refs(name, shot):
     if feeling:
         out.append({"image": c["sheet"], "crop": c["face"][feeling], "height": 384})
     return out
+
+
+def look(name, shot):
+    return shot.get("look", {}).get(name) or CAST["characters"][name]["look"]
 
 
 def best(shot, made=None, run=None, ask=None):
@@ -223,10 +229,13 @@ def best(shot, made=None, run=None, ask=None):
         near = max(v, key=lambda x: x["score"])
         if near["score"] >= 5 and near.get("fix"):
             words, crops = [], []
+            if shot.get("refs_first"):             # a repair must keep the view of the drawing too
+                crops = [r for r in shot.get("refs", []) if not isinstance(r, str)][:1]
+                words = ["Image 2 is the drawing that sets the view and the pose."] if crops else []
             for name in shot["who"]:
                 pics = sheet_refs(name, shot)[-1:]
                 crops += pics
-                words.append(f"Image {1 + len(crops)} shows the right design of the {CAST['characters'][name]['label']}: {CAST['characters'][name]['look']}.")
+                words.append(f"Image {1 + len(crops)} shows the right design of the {CAST['characters'][name]['label']}: {look(name, shot)}.")
             fix = f"Correct image 1. {near['fix'].strip().rstrip('.')}. Everything else in image 1 stays exactly the same: same place, same pose, same light, same camera. " + " ".join(words)
             again = pictures(fix, [near["file"], *crops], [first, first + 100], shot.get("size", (576, 1024)), run)
             v = v + [{**x, "number": len(v) + i + 1, "repaired": True} for i, x in enumerate(judge(again, shot, ask))]
@@ -248,7 +257,7 @@ def compose(shot, made=None):
         refs += pics
         n += len(pics)
         tag = f"image {n}" if len(pics) == 1 else f"images {n - len(pics) + 1} to {n}"
-        words.append(f"The {c['label']} from {tag}: {c['look']}.")
+        words.append(f"The {c['label']} from {tag}: {look(name, shot)}.")
     if place := shot.get("place"):
         n += 1
         # smaller references are much faster and need less memory; the picture itself stays full size
