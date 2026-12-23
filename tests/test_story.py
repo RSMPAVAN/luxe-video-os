@@ -41,7 +41,7 @@ def test_script_reaches_the_owner_and_only_research_uses_the_web(room):
     film, v = go()
     assert film["status"] == "script_wait" and film["careful"] == "look at line 2" and v["number"] == 1
     assert [bool(t) for _, _, t in seen] == [True, False, False, False]
-    assert "farm house" in seen[0][1]
+    assert "old Telugu house" in seen[0][1]
 
 
 def test_comments_change_the_script_without_new_research(room):
