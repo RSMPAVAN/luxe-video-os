@@ -1,0 +1,46 @@
+"""Which steps an item needs. The core never names a format: it asks here."""
+from __future__ import annotations
+
+import yaml
+
+from luxe import greybox
+from luxe.config import ROOT
+
+ENGINES = {"greybox": greybox}
+
+
+def all_packs() -> list[dict]:
+    return [{"id": p.parent.name, **yaml.safe_load(p.read_text())} for p in sorted((ROOT / "packs").glob("*/pack.yaml"))]
+
+
+def _engine(f: dict):
+    """f comes from core.film(), which adds the show's format."""
+    e = ENGINES.get(f.get("format"))
+    if not e:
+        raise RuntimeError("This show is not ready for production yet")
+    return e
+
+
+def writing(f: dict) -> list:
+    return _engine(f).WRITING
+
+
+def rewriting(f: dict) -> list:
+    """The research is kept, only the script is written again."""
+    return [s for s in _engine(f).WRITING if s[0] != "research"]
+
+
+def production(f: dict, rework: bool = False) -> list:
+    return _engine(f).PRODUCTION
+
+
+def agent(db, f: dict, s: dict):
+    return _engine(f).agent(db, f, s)
+
+
+def work(db, f: dict, s: dict) -> dict:
+    return _engine(f).work(db, f, s)
+
+
+def finish(c, f: dict) -> None:
+    _engine(f).finish(c, f)

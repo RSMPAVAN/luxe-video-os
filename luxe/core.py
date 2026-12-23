@@ -1,0 +1,215 @@
+"""The life of a film, a news post or a bulletin. Only decide() can move an item out of a waiting status."""
+from __future__ import annotations
+
+import hashlib
+import json
+import shutil
+import sqlite3
+import time
+from pathlib import Path
+
+from luxe.config import DATA, load
+from luxe.db import DB, event, js
+
+
+class Refused(Exception):
+    """A rule said no. The text is shown to the owner."""
+
+
+def sha(p: Path) -> str:
+    h = hashlib.sha256()
+    with open(p, "rb") as f:
+        while b := f.read(1 << 20):
+            h.update(b)
+    return h.hexdigest()
+
+
+def folder(film_id: int) -> Path:
+    p = DATA / "films" / str(film_id)
+    p.mkdir(parents=True, exist_ok=True)
+    return p
+
+
+def film(c: sqlite3.Connection, film_id: int) -> dict:
+    r = c.execute("SELECT f.*, s.format FROM films f LEFT JOIN shows s ON s.id=f.show WHERE f.id=?", (film_id,)).fetchone()
+    if not r:
+        raise Refused("There is no such item.")
+    return dict(r)
+
+
+def latest(c: sqlite3.Connection, film_id: int, kind: str) -> dict | None:
+    r = c.execute("SELECT * FROM versions WHERE film_id=? AND kind=? ORDER BY number DESC LIMIT 1", (film_id, kind)).fetchone()
+    return dict(r) if r else None
+
+
+def set_status(c: sqlite3.Connection, film_id: int, status: str, why: str = "") -> None:
+    c.execute("UPDATE films SET status=?, since=?, blocked_why=? WHERE id=?",
+              (status, time.time(), why if status == "blocked" else "", film_id))
+    event(c, film_id, f"{status.replace('_', ' ')}{': ' + why if why else ''}")
+
+
+def new_film(c: sqlite3.Connection, *, kind: str, show: str, title: str, language: str = "te", due: str | None = None, row_id: int | None = None,
+             parent_id: int | None = None, sample: bool = False, careful: str = "") -> int:
+    i = c.execute("INSERT INTO films(kind,show,title,language,due,row_id,parent_id,status,since,sample,careful) VALUES(?,?,?,?,?,?,?,'planned',?,?,?)",
+                  (kind, show, title, language, due, row_id, parent_id, time.time(), int(sample), careful)).lastrowid
+    event(c, i, "planned")
+    return i
+
+
+def start_round(c: sqlite3.Connection, film_id: int, status: str, plan: list[list[str]], *, new_round: bool = True) -> None:
+    """plan: [[step name, "agent" or "work", agent name]]. Steps are saved now, so a stop at any moment loses nothing."""
+    if new_round:
+        c.execute("UPDATE films SET round=round+1 WHERE id=?", (film_id,))
+    c.execute("UPDATE films SET plan=? WHERE id=?", (js(plan), film_id))
+    set_status(c, film_id, status)
+    r = film(c, film_id)["round"]
+    for name, kind, agent in plan:
+        c.execute("INSERT INTO steps(film_id,round,name,kind,agent) VALUES(?,?,?,?,?)", (film_id, r, name, kind, agent))
+
+
+def add_version(c: sqlite3.Connection, film_id: int, kind: str, path: Path, *, checks: list[dict] | None = None, change_plan: str = "", meta: dict | None = None) -> int:
+    n = c.execute("SELECT COALESCE(MAX(number),0)+1 FROM versions WHERE film_id=? AND kind=?", (film_id, kind)).fetchone()[0]
+    ok = bool(checks) and all(x["ok"] for x in checks)
+    return c.execute("INSERT INTO versions(film_id,kind,number,path,sha256,change_plan,checks,checks_ok,meta,made_at) VALUES(?,?,?,?,?,?,?,?,?,?)",
+                     (film_id, kind, n, str(Path(path).relative_to(DATA)), sha(path), change_plan, js(checks or []), int(ok), js(meta or {}), time.time())).lastrowid
+
+
+def script_problems(script: dict) -> list[str]:
+    """A factual line without a source number that exists cannot pass."""
+    known = {s["number"] for s in script.get("sources", [])}
+    return [f"Line {x['id']} states a fact without a source." for x in script["lines"]
+            if x.get("factual") and (not x.get("sources") or not set(x["sources"]) <= known)]
+
+
+def script_ready(c: sqlite3.Connection, film_id: int, script: dict, change_plan: str = "") -> int:
+    if bad := script_problems(script):
+        raise Refused(" ".join(bad))
+    n = c.execute("SELECT COUNT(*) FROM versions WHERE film_id=? AND kind='script'", (film_id,)).fetchone()[0] + 1
+    p = folder(film_id) / f"script_v{n}.json"
+    p.write_text(json.dumps(script, ensure_ascii=False, indent=1))
+    c.execute("DELETE FROM sources WHERE film_id=?", (film_id,))
+    for s in script.get("sources", []):
+        c.execute("INSERT INTO sources VALUES(?,?,?,?,?,?)", (film_id, s["number"], s.get("title"), s.get("link"), s.get("claim"), s.get("confidence")))
+    v = add_version(c, film_id, "script", p, change_plan=change_plan)
+    set_status(c, film_id, "script_wait")
+    return v
+
+
+def final_ready(c: sqlite3.Connection, film_id: int, path: Path, checks: list[dict], meta: dict, change_plan: str = "") -> int:
+    v = add_version(c, film_id, "final", path, checks=checks, change_plan=change_plan, meta=meta)
+    f = film(c, film_id)
+    if not all(x["ok"] for x in checks):
+        set_status(c, film_id, "blocked", "Checks failed: " + ", ".join(x["check"] for x in checks if not x["ok"]))
+        return v
+    set_status(c, film_id, "final_wait")
+    if f["kind"] == "bulletin":                              # news gets old: the newer bulletin replaces older ones never approved
+        for o in c.execute("SELECT id FROM films WHERE kind='bulletin' AND due<? AND status IN('planned','writing','script_wait','producing','final_wait','blocked')",
+                           (f["due"],)).fetchall():
+            set_status(c, o["id"], "expired", "A newer bulletin is ready")
+            c.execute("UPDATE steps SET status='failed', error='expired' WHERE film_id=? AND status IN('queued','running')", (o["id"],))
+    return v
+
+
+def decide(db: DB, film_id: int, version_id: int, decision: str, comments: list[dict] | None = None, words: str = "") -> dict:
+    """The owner's click. comments: [{"t": seconds or None, "text": str, "changes_words": bool}]"""
+    from luxe import packs
+    comments = [x for x in comments or [] if x.get("text", "").strip()]
+    try:
+        with db.tx() as c:
+            f = film(c, film_id)
+            if f["status"] not in ("script_wait", "final_wait"):
+                raise Refused("This item is not waiting for you any more.")
+            kind = f["status"].removesuffix("_wait")
+            v = latest(c, film_id, kind)
+            if not v or v["id"] != version_id:
+                raise Refused("There is a newer version. Look at that one first.")
+            if sha(DATA / v["path"]) != v["sha256"]:
+                raise Refused("The file changed after it was made. It must be made again.")
+            if decision == "rework" and not comments:
+                raise Refused("Write at least one comment, so the crew knows what to change.")
+            c.execute("INSERT INTO approvals(film_id,kind,version_id,decision,words,at) VALUES(?,?,?,?,?,?)",
+                      (film_id, kind, version_id, decision, words, time.time()))
+            for x in comments:
+                c.execute("INSERT INTO comments(version_id,t,text,changes_words,at) VALUES(?,?,?,?,?)",
+                          (version_id, x.get("t"), x["text"].strip(), int(bool(x.get("changes_words"))), time.time()))
+            if decision == "reject":
+                set_status(c, film_id, "rejected")
+            elif decision == "approve" and kind == "script":
+                start_round(c, film_id, "producing", packs.production(f))
+            elif decision == "approve":
+                set_status(c, film_id, "approved")
+                release(c, film_id)
+                _english(c, f)
+            elif decision == "rework":
+                if kind == "script" or any(x.get("changes_words") for x in comments):
+                    start_round(c, film_id, "writing", packs.rewriting(f))
+                else:
+                    start_round(c, film_id, "producing", packs.production(f, rework=True))
+            else:
+                raise Refused("Unknown decision.")
+            return film(c, film_id)
+    except sqlite3.IntegrityError as e:
+        raise Refused(str(e).capitalize() + ".") from e
+
+
+def _english(c: sqlite3.Connection, f: dict) -> None:
+    """Telugu is approved: its English version starts, from the same approved script."""
+    row = c.execute("SELECT languages FROM calendar_rows WHERE id=?", (f["row_id"],)).fetchone() if f["row_id"] else None
+    if f["kind"] != "film" or f["language"] != "te" or not row or "English" not in row["languages"]:
+        return
+    if c.execute("SELECT 1 FROM films WHERE parent_id=?", (f["id"],)).fetchone():
+        return
+    from luxe import packs
+    kid = new_film(c, kind="film", show=f["show"], title=f["title"], language="en", due=f["due"], row_id=f["row_id"], parent_id=f["id"], sample=bool(f["sample"]))
+    start_round(c, kid, "producing", packs.production({**f, "id": kid, "language": "en"}), new_round=False)
+
+
+def release(c: sqlite3.Connection, film_id: int) -> Path:
+    """Copies an approved item to its release folder. Refused without final approval, outro and studio mark."""
+    f, v = film(c, film_id), latest(c, film_id, "final")
+    if not v or f["status"] not in ("approved", "in_reserve"):
+        raise Refused("Only an approved item can be released.")
+    ok = {x["check"]: x["ok"] for x in json.loads(v["checks"])}
+    for need in ("outro", "studio mark"):
+        if not ok.get(need) and f["kind"] != "post":
+            raise Refused(f"Release refused: the {need} is missing.")
+    src = DATA / v["path"]
+    if sha(src) != v["sha256"]:
+        raise Refused("The file changed after approval.")
+    dst = DATA / "release" / f"{f['due'] or 'undated'}_{film_id}_{f['language']}".replace(":", "-").replace(" ", "_")
+    dst.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(src, dst / src.name)
+    (dst / "post.txt").write_text(f"{f['title']}\n\nPosting is not set up yet. Post this file by hand.\n"
+                                  "Switch on the platform's AI-content label if the film shows realistic people or places.\n")
+    set_status(c, film_id, "in_reserve")
+    return dst
+
+
+def mark_released(db: DB, film_id: int) -> None:
+    try:
+        with db.tx() as c:
+            if film(c, film_id)["status"] != "in_reserve":
+                raise Refused("Only an item in the release folder can be marked as posted.")
+            set_status(c, film_id, "released")
+    except sqlite3.IntegrityError as e:
+        raise Refused(str(e)) from e
+
+
+def spend(db: DB, film_id: int, agent: str, service: str, units: float, prices: dict | None = None) -> float:
+    """Call this BEFORE a paid call. The amount is booked first; no booking, no call."""
+    price = (prices if prices is not None else load("prices")["services"] or {}).get(service)
+    if not isinstance(price, (int, float)) or isinstance(price, bool) or price <= 0 or units <= 0:
+        raise Refused(f"The price of {service} is unknown, so the call is refused.")
+    usd = price * units
+    try:
+        with db.tx() as c:
+            c.execute("INSERT INTO ledger(film_id,agent,service,units,usd,at) VALUES(?,?,?,?,?,?)", (film_id, agent, service, units, usd, time.time()))
+    except sqlite3.IntegrityError as e:
+        raise Refused(f"Refused: {service} would cost ${usd:.2f}. {e}.") from e
+    return usd
+
+
+def waiting(db: DB) -> list[dict]:
+    """The approval list: news first, then oldest first."""
+    return db.all("SELECT * FROM films WHERE status IN('idea_wait','script_wait','final_wait') "
+                  "ORDER BY kind='film', since, id")
