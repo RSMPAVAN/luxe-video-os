@@ -1,6 +1,7 @@
 """Runs on the Colab machine: a still picture and one sentence become a moving shot. Wan 2.2 I2V A14B with the 4-step LoRA, all Apache 2.0."""
 import hashlib
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -10,6 +11,7 @@ job, out = json.loads((ROOT / "job.json").read_text()), ROOT / "out"
 out.mkdir(exist_ok=True)
 t0 = time.time()
 
+os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
 import torch  # noqa: E402
 
 gpu = torch.cuda.get_device_properties(0).total_memory / 1e9
@@ -36,8 +38,13 @@ print("loaded after", round(time.time() - t0), "s", flush=True)
 for x in job["items"]:
     t = time.time()
     im = Image.open(ROOT / "in" / f"{x['id']}.png").convert("RGB").resize((x["w"], x["h"]), Image.LANCZOS)
-    frames = p(image=im, prompt=x["prompt"], height=x["h"], width=x["w"], num_frames=x["frames"], num_inference_steps=4, guidance_scale=1.0, guidance_scale_2=1.0,
-               generator=torch.Generator("cpu").manual_seed(x["seed"])).frames[0]
+    try:
+        frames = p(image=im, prompt=x["prompt"], height=x["h"], width=x["w"], num_frames=x["frames"], num_inference_steps=4, guidance_scale=1.0, guidance_scale_2=1.0,
+                   generator=torch.Generator("cpu").manual_seed(x["seed"])).frames[0]
+    except torch.OutOfMemoryError:                            # one shot that is too big must not stop the others
+        print("too big for this card:", x["id"], flush=True)
+        torch.cuda.empty_cache()
+        continue
     f = out / f"{x['id']}.mp4"
     export_to_video(frames, str(f.with_suffix(".part.mp4")), fps=16, quality=9)
     f.with_suffix(".part.mp4").rename(f)

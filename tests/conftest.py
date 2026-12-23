@@ -69,6 +69,16 @@ class Studio:
         return i, r
 
 
+@pytest.fixture(autouse=True)
+def no_real_colab(monkeypatch):
+    """A test must never rent a machine, whatever the settings say."""
+    from luxe import production
+    production._tools()
+    import colab
+    monkeypatch.setattr(colab, "EXE", "/usr/bin/false")
+    monkeypatch.setitem(config.LIMITS, "motion", "camera")
+
+
 @pytest.fixture
 def studio(tmp_path, monkeypatch, tmp_path_factory):
     shared = tmp_path_factory.getbasetemp().parent / "shots"      # real shots, rendered once for all tests
