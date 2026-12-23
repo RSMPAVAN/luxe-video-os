@@ -21,9 +21,10 @@ def fake(tmp_path, monkeypatch):
     monkeypatch.setattr(P, "CACHE", tmp_path / "cache")
     calls = []
 
-    def run(prompt, paths, seed, w, h, out):
-        calls.append((prompt, seed))
-        png(out)
+    def run(prompt, paths, seeds, w, h, folder):
+        for s in seeds:
+            calls.append((prompt, s))
+            png(folder / f"{s}.png")
     return calls, run
 
 
@@ -46,8 +47,8 @@ def test_changed_reference_makes_a_new_picture(fake, tmp_path):
 def test_a_crash_leaves_no_half_picture(fake):
     calls, run = fake
 
-    def broken(prompt, paths, seed, w, h, out):
-        out.write_bytes(b"\x89PNG\r\n\x1a\nhalf")
+    def broken(prompt, paths, seeds, w, h, folder):
+        (folder / f"{seeds[0]}.png").write_bytes(b"\x89PNG\r\n\x1a\nhalf")
     with pytest.raises(RuntimeError):
         P.picture("x", (), run=broken)
     assert not list(P.CACHE.glob("*.png"))
@@ -57,3 +58,43 @@ def test_a_crash_leaves_no_half_picture(fake):
 def test_references_keep_their_order():
     text, refs = P.compose(dict(id="s", who=["dog", "cat"], place="yard", text="They sit."))
     assert "dog from image 1" in text and "cat from image 2" in text and "in image 3" in text and len(refs) == 3
+
+
+def verdict(n, score=9, bad=None, **over):
+    checks = [dict(what=m, result="no" if i == bad else "yes") for i, m in enumerate(P.CAST["characters"]["dog"]["must"])]
+    return {**dict(number=n, characters=[dict(name="dog", checks=checks, counts=dict(tails=1, legs=3, ears=2, horns=0, eyes=2))], only_these=True, bodies_right=True, same_cartoon_style=True, shows_the_shot=True, score=score, faults="none"), **over}
+
+
+@pytest.fixture
+def shot(monkeypatch, tmp_path):
+    r = tmp_path / "ref.png"
+    png(r)
+    monkeypatch.setattr(P, "reference", lambda x: r)
+    return dict(id="s", who=["dog"], text="The dog sits.", seed=1)
+
+
+def test_gate_keeps_the_best_right_one(fake, shot):
+    p, v = P.best(shot, run=fake[1], ask=lambda _: dict(pictures=[verdict(1, 8), verdict(2, 9), verdict(3, 10, bad=0)]))
+    assert p == v[1]["file"] and not v[2]["passed"]
+
+
+def test_gate_says_none_good(fake, shot):
+    p, v = P.best(shot, run=fake[1], ask=lambda _: dict(pictures=[verdict(1, 9, same_cartoon_style=False), verdict(2, 9, bodies_right=False), verdict(3, 6)]))
+    assert p is None and len(v) == 3
+
+
+def test_no_verdict_is_not_a_pass(fake, shot):
+    with pytest.raises(P.NotChecked):
+        P.best(shot, run=fake[1], ask=lambda _: dict(pictures=[verdict(1)]))
+    short = verdict(1)
+    short["characters"][0]["checks"].pop()
+    assert not P.passed(short, ["dog"])
+
+
+def test_a_second_tail_fails_even_with_a_kind_judge():
+    v = verdict(1, 10)
+    assert P.passed(v, ["dog"])
+    v["characters"][0]["counts"]["tails"] = 2
+    assert not P.passed(v, ["dog"])
+    v["characters"][0]["counts"] = {}
+    assert not P.passed(v, ["dog"])

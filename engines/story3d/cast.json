@@ -1,108 +1,426 @@
 {
- "style": "Polished 3D animated feature film still, soft detailed fur, real animal anatomy, no clothes, warm natural light, gentle depth of field, no text.",
+ "style": "Keep the exact cartoon design of the reference pictures: a stylised 3D animated film character with big round eyes, a simple smooth face and soft groomed fur, never a realistic animal. Real animal body on four legs, no clothes. Warm natural light, gentle depth of field, no text.",
  "characters": {
   "dog": {
    "label": "dog",
-   "look": "orange-brown and cream Indian street dog, his one upright ear has a torn notch, his other ear folds over, curled bushy tail with a pale tip, white stripe between brown eyes, exactly four legs",
-   "refs": [
-    {
-     "image": "data/characters/dog.png",
-     "crop": [
-      478,
-      0,
-      240,
-      332
-     ]
-    },
-    {
-     "image": "data/characters/dog.png",
-     "crop": [
-      340,
-      335,
-      230,
-      268
-     ]
-    }
-   ]
+   "look": "orange-brown and cream street dog; one ear stands straight up, tall, pink inside, with a small notch torn out of its outer edge; the other ear is folded over in the middle so its tip hangs down; big round eyes with white around brown irises, dark eyebrows, white stripe on the forehead, black nose, one short curled bushy tail with a cream tip",
+   "must": [
+    "one ear stands up and has a torn notch; that same ear is the standing one",
+    "the other ear is folded over with its tip hanging",
+    "one curled bushy tail, pale at the tip (skip if the tail cannot be seen)",
+    "orange-brown and cream coat with a white stripe on the forehead"
+   ],
+   "sheet": "data/characters/dog.png",
+   "body": {
+    "quarter": [
+     478,
+     0,
+     240,
+     332
+    ],
+    "side": [
+     808,
+     0,
+     335,
+     332
+    ],
+    "back": [
+     1275,
+     0,
+     160,
+     332
+    ],
+    "front": [
+     232,
+     0,
+     145,
+     332
+    ],
+    "angry": [
+     60,
+     608,
+     385,
+     320
+    ],
+    "run": [
+     540,
+     622,
+     440,
+     300
+    ],
+    "sleep": [
+     1110,
+     680,
+     500,
+     240
+    ]
+   },
+   "face": {
+    "proud": [
+     85,
+     340,
+     215,
+     260
+    ],
+    "happy": [
+     345,
+     335,
+     225,
+     265
+    ],
+    "surprised": [
+     612,
+     340,
+     212,
+     260
+    ],
+    "nervous": [
+     885,
+     340,
+     222,
+     260
+    ],
+    "sad": [
+     1125,
+     350,
+     225,
+     250
+    ],
+    "crying": [
+     1388,
+     345,
+     238,
+     255
+    ]
+   },
+   "counts": {
+    "tails": 1,
+    "legs": 4,
+    "ears": 2,
+    "horns": 0,
+    "eyes": 2
+   }
   },
   "cat": {
    "label": "cat",
-   "look": "chubby calico cat, dark grey patch over one eye and orange patch over the other with white between, grey and orange patches on a white body, green eyes, pink nose, thick dark grey tail with orange at its base, exactly four legs",
-   "refs": [
-    {
-     "image": "data/characters/cat.png",
-     "crop": [
-      405,
-      0,
-      340,
-      326
-     ]
-    },
-    {
-     "image": "data/characters/cat.png",
-     "crop": [
-      40,
-      345,
-      275,
-      242
-     ]
-    }
-   ]
+   "look": "chubby calico cat with a wide round face; dark grey patch over her right eye and ear, orange patch over her left eye and ear, white stripe between them; big green eyes, tiny pink nose; white body with grey and orange patches; one thick dark grey tail, orange only at its base, grey at the tip",
+   "must": [
+    "dark grey patch over one eye and orange over the other with white between, on the same sides as the sheet (her right eye grey, her left eye orange)",
+    "green eyes (skip if closed)",
+    "one single tail, dark grey to the tip, orange only at its base (skip if not seen)"
+   ],
+   "sheet": "data/characters/cat.png",
+   "body": {
+    "front": [
+     80,
+     5,
+     260,
+     320
+    ],
+    "quarter": [
+     405,
+     5,
+     340,
+     320
+    ],
+    "side": [
+     805,
+     0,
+     440,
+     322
+    ],
+    "back": [
+     1330,
+     5,
+     260,
+     320
+    ],
+    "stretch": [
+     55,
+     600,
+     410,
+     330
+    ],
+    "walk": [
+     565,
+     598,
+     455,
+     325
+    ],
+    "roll": [
+     1060,
+     698,
+     585,
+     220
+    ]
+   },
+   "face": {
+    "bored": [
+     18,
+     350,
+     292,
+     235
+    ],
+    "smug": [
+     325,
+     335,
+     250,
+     250
+    ],
+    "curious": [
+     590,
+     345,
+     255,
+     240
+    ],
+    "angry": [
+     868,
+     360,
+     247,
+     225
+    ],
+    "shocked": [
+     1138,
+     355,
+     234,
+     230
+    ],
+    "happy": [
+     1405,
+     350,
+     260,
+     235
+    ]
+   },
+   "counts": {
+    "tails": 1,
+    "legs": 4,
+    "ears": 2,
+    "horns": 0,
+    "eyes": 2
+   }
   },
   "cow": {
    "label": "cow",
-   "look": "cream white Indian cow with a shoulder hump, two short dark curved horns, long drooping ears pink inside, pink muzzle, one brass bell on a brown rope around the neck, dark tail tip, exactly four legs",
-   "refs": [
-    {
-     "image": "data/characters/cow_and_buffalo.png",
-     "crop": [
-      152,
-      14,
-      214,
-      296
-     ]
-    },
-    {
-     "image": "data/characters/cow_and_buffalo.png",
-     "crop": [
-      292,
-      362,
-      128,
-      178
-     ]
-    }
-   ]
+   "look": "cream white cow with a hump on her back; two short dark brown horns curving up; long ears that hang down, pink inside; big round brown eyes with lashes and dark eyebrows; wide pink muzzle; one brass bell on a brown rope around her neck",
+   "must": [
+    "two short dark horns curving up",
+    "long drooping ears, pink inside",
+    "one brass bell on a brown rope around the neck (skip if the neck is not in the picture)",
+    "cream white coat, pink muzzle"
+   ],
+   "sheet": "data/characters/cow_and_buffalo.png",
+   "body": {
+    "front": [
+     15,
+     15,
+     142,
+     295
+    ],
+    "quarter": [
+     155,
+     14,
+     208,
+     296
+    ],
+    "side": [
+     385,
+     20,
+     285,
+     290
+    ],
+    "back": [
+     670,
+     20,
+     150,
+     290
+    ],
+    "sit": [
+     250,
+     598,
+     255,
+     295
+    ],
+    "eat": [
+     525,
+     620,
+     288,
+     270
+    ],
+    "stand": [
+     25,
+     580,
+     240,
+     310
+    ]
+   },
+   "face": {
+    "content": [
+     5,
+     362,
+     142,
+     178
+    ],
+    "worried": [
+     150,
+     365,
+     138,
+     175
+    ],
+    "hopeful": [
+     291,
+     365,
+     130,
+     175
+    ],
+    "surprised": [
+     425,
+     365,
+     130,
+     175
+    ],
+    "laughing": [
+     560,
+     365,
+     128,
+     175
+    ],
+    "sad": [
+     698,
+     370,
+     130,
+     170
+    ]
+   },
+   "counts": {
+    "tails": 1,
+    "legs": 4,
+    "ears": 2,
+    "horns": 2,
+    "eyes": 2
+   }
   },
   "buffalo": {
    "label": "buffalo",
-   "look": "big round dark grey water buffalo, two wide brown horns curling up at the tips, brown tuft of hair between the horns, sleepy eyes, a few blades of green grass in the mouth, muddy lower legs, no bell, exactly four legs",
-   "refs": [
-    {
-     "image": "data/characters/cow_and_buffalo.png",
-     "crop": [
-      1022,
-      42,
-      216,
-      255
-     ]
-    },
-    {
-     "image": "data/characters/cow_and_buffalo.png",
-     "crop": [
-      985,
-      372,
-      132,
-      158
-     ]
-    }
-   ]
+   "look": "big round dark grey buffalo; two wide light brown horns that go out sideways and curl up at the tips; brown tuft of hair between the horns; heavy eyelids over brown eyes; wide dull pink nose; a few blades of green grass hanging from the mouth; no bell",
+   "must": [
+    "two wide horns going out sideways and curling up at the tips",
+    "brown tuft of hair between the horns",
+    "grass in the mouth, and no bell",
+    "dark grey skin, round heavy body"
+   ],
+   "sheet": "data/characters/cow_and_buffalo.png",
+   "body": {
+    "front": [
+     845,
+     42,
+     185,
+     255
+    ],
+    "quarter": [
+     1025,
+     50,
+     205,
+     245
+    ],
+    "side": [
+     1232,
+     60,
+     280,
+     235
+    ],
+    "back": [
+     1508,
+     45,
+     155,
+     255
+    ],
+    "stand": [
+     845,
+     595,
+     260,
+     290
+    ],
+    "mud": [
+     1055,
+     655,
+     370,
+     235
+    ],
+    "sleep": [
+     1390,
+     690,
+     280,
+     175
+    ]
+   },
+   "face": {
+    "calm": [
+     843,
+     375,
+     133,
+     155
+    ],
+    "content": [
+     985,
+     375,
+     128,
+     155
+    ],
+    "surprised": [
+     1121,
+     375,
+     126,
+     155
+    ],
+    "sleeping": [
+     1255,
+     375,
+     130,
+     155
+    ],
+    "annoyed": [
+     1391,
+     375,
+     129,
+     155
+    ],
+    "laughing": [
+     1528,
+     370,
+     137,
+     160
+    ]
+   },
+   "counts": {
+    "tails": 1,
+    "legs": 4,
+    "ears": 2,
+    "horns": 2,
+    "eyes": 2
+   }
   },
   "potta_man": {
    "label": "man",
    "look": "the same adult man with deep warm brown Indian skin (#B06F3E) on face, ears and hands, big round belly, swept-back dark hair, full dark beard and moustache, gold sunglasses with one single thin bridge and dark lenses, marigold orange-yellow hoodie (#F2A72E) with the words POTTA TIFFIN CLUB in dark red, black and red headphones around his neck, dark teal lungi (#1D6F8A) with cream checks (#F6E9C4), red and white sneakers, black smartwatch",
    "refs": [
     "data/characters/potta_man/ChillBro_view_front.png"
-   ]
+   ],
+   "must": [
+    "deep warm brown skin, close to the kit, on face and hands",
+    "marigold orange-yellow hoodie with POTTA TIFFIN CLUB spelled right (skip the words if the front is not seen)",
+    "dark teal lungi with cream checks",
+    "gold sunglasses with one single bridge",
+    "full dark beard, moustache, swept-back hair",
+    "big round belly",
+    "black and red headphones around the neck"
+   ],
+   "counts": {
+    "legs": 2,
+    "hands": 2,
+    "ears": 2,
+    "eyes": 2
+   }
   }
  },
  "places": {
