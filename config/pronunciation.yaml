@@ -5,7 +5,7 @@ te:
   - {write: "LUXE", say: "లక్స్"}
   - {write: "RSM", say: "ఆర్ ఎస్ ఎం"}
 en:
-  - {write: "Srivijaya", say: "Sree-vijaya"}
+  - {write: "Srivijaya", say: "Shree-vijaya"}
   - {write: "Thanjavur", say: "Tanjaavoor"}
   - {write: "Rajendra", say: "Raajendra"}
   - {write: "Chola", say: "Chohla", endings: true}
