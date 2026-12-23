@@ -11,7 +11,7 @@ Every episode:
 - Real people died over 100 years ago, so they may be shown. Their exact words are only quoted if the facts have them.
 
 The ten episodes. The research decides what is true. If it contradicts this plan, the truth wins:
-1. The turban. Delhi, 1739. An emperor hides the stone in his turban. The conqueror smiles and offers a brotherly gift: let us exchange turbans. Next: that conqueror's own guards at night.
+1. The turban. Delhi, 1739. An emperor hides the stone in his turban. The conqueror smiles and offers a brotherly gift: let us exchange turbans. Next: a woman's closed fist in river mud, far in the south, long before all this. (The night in the tent belongs to episode 4.)
 2. The river. Back to the start: a miner in the river mud of Kollur, in Telugu land, finds something that is not a pebble. Nobody knows for certain that it was this stone. Next: a throne worth more than a great tomb.
 3. The peacock throne. The man who set the stone in it ends as his own son's prisoner. Next: a tent, a sword, midnight.
 4. The night in the tent. Nader Shah trusts nobody any more, and his own men come. One guard rides away with the stone. Next: the guard is now a king.
