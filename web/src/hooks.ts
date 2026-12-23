@@ -66,6 +66,13 @@ export function useRoute(): string[] {
   const hash = useSyncExternalStore(onHash, () => location.hash)
   return hash.replace(/^#\/?/, '').split('/').filter(Boolean)
 }
+const wide = '(min-width: 1000px)'
+/** Wide enough to put the stages beside what they made. */
+export const useWide = () => useSyncExternalStore(f => {
+  const m = window.matchMedia?.(wide)
+  m?.addEventListener('change', f)
+  return () => m?.removeEventListener('change', f)
+}, () => window.matchMedia?.(wide).matches ?? true)
 export const go = (path: string) => { location.hash = '#/' + path }
 
 // One short message at the bottom after a button press.

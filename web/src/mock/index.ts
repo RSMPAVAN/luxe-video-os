@@ -1,6 +1,7 @@
 // A small studio in memory with the same answers as docs/API.md. Used only when VITE_MOCK=1.
 // Everything here is invented sample content. The sources and outlets are not real.
 import type { CalendarRow, CheckedRow, Crew, DecisionBody, Film, Health, Home, Item, Library, LineEdit, News, Settings, Shows, Version } from '../types'
+import { journeyOf } from './journey'
 import bulletinJpg from './media/bulletin.jpg'
 import bulletinMp4 from './media/bulletin.mp4'
 import postJpg from './media/post.jpg'
@@ -53,7 +54,7 @@ const final = (id: number, number: number, path: string, change_plan = '', made 
 const steps = (names: [string, string, 'agent' | 'work'][], done: number, round = 1): Film['steps'] =>
   names.map(([name, agent, kind], i) => ({ name, agent, kind, round, error: '', status: i < done ? 'done' : i === done ? 'running' : 'queued', started: i <= done ? T0 - 8 * H + i * 700 : null, ended: i < done ? T0 - 8 * H + i * 700 + 420 : null }))
 const PRODUCTION: [string, string, 'agent' | 'work'][] = [['voice', 'Dubbing Artist', 'work'], ['shots', 'Animation Director', 'work'], ['edit', 'Editor', 'work'], ['checks', 'Script Supervisor', 'work'], ['score', 'Script Supervisor', 'agent']]
-const WRITING: [string, string, 'agent' | 'work'][] = [['research', 'Researcher', 'agent'], ['script', 'Dialogue Writer', 'agent'], ['fact_check', 'Script Supervisor', 'agent']]
+const WRITING: [string, string, 'agent' | 'work'][] = [['research', 'Researcher', 'agent'], ['ideas', 'Story Writer', 'agent'], ['script', 'Dialogue Writer', 'agent'], ['check', 'Script Supervisor', 'agent']]
 
 const film = (i: Item, versions: Version[], more: Partial<Film> = {}): Film => ({
   item: i, versions, script: versions.find(v => v.kind === 'script') ?? null, final: versions.find(v => v.kind === 'final') ?? null, steps: [], comments: [],
@@ -62,21 +63,25 @@ const film = (i: Item, versions: Version[], more: Partial<Film> = {}): Film => (
 })
 const nine = `${iso(new Date().getHours() < 21 ? 0 : 1)} 21:00`
 const films: Film[] = [
-  film(item({ id: 1, kind: 'post', show: 'news', show_name: 'News Desk', title: 'Rain on the coast tonight, sample story', status: 'final_wait', since: T0 - 0.7 * H, due: null, cover: postJpg }), [final(11, 1, postJpg, '', T0 - 0.7 * H)], { usage: { steps: 1, tokens: 6100, five_hour: 0.008, week: 0.001 } }),
-  film(item({ id: 2, kind: 'bulletin', show: 'news', show_name: 'News Desk', title: '9 pm bulletin', status: 'final_wait', since: T0 - 0.4 * H, due: nine, cover: bulletinJpg, video: bulletinMp4, seconds: 20, careful: 'One story is about a court case.' }), [final(21, 1, bulletinMp4, '', T0 - 0.4 * H), script(20, 1, potta, [])], { steps: steps(PRODUCTION, 5) }),
+  film(item({ id: 1, kind: 'post', show: 'news', show_name: 'News Desk', title: 'Rain on the coast tonight, sample story', status: 'in_reserve', since: T0 - 0.7 * H, due: null, cover: postJpg }), [final(11, 1, postJpg, '', T0 - 0.7 * H)], { usage: { steps: 1, tokens: 6100, five_hour: 0.008, week: 0.001 } }),
+  film(item({ id: 2, kind: 'bulletin', show: 'news', show_name: 'News Desk', title: '9 pm bulletin', status: 'in_reserve', since: T0 - 0.4 * H, due: nine, cover: bulletinJpg, video: bulletinMp4, seconds: 20 }), [final(21, 1, bulletinMp4, '', T0 - 0.4 * H), script(20, 1, potta, [])], { steps: steps(PRODUCTION, 5) }),
   film(item({ id: 3, title: 'The king who crossed the sea', status: 'final_wait', since: T0 - 30 * H, due: iso(2), cover: shipJpg, video: shipNew, seconds: 24 }),
     [final(33, 2, shipNew, 'The ship in the third shot is bigger. Voice, music and all other shots stay the same.', T0 - 30 * H), final(32, 1, shipOld, '', T0 - 52 * H), script(31, 1, lines, sources)],
-    { steps: [...steps(PRODUCTION, 5), ...steps(PRODUCTION, 5, 2)], comments: [{ id: 1, version_id: 32, t: 12, text: 'Make the ship bigger', status: 'done', change_made: 'Shot 3 was made again' }], usage: { steps: 7, tokens: 131000, five_hour: 0.14, week: 0.02 } }),
-  film(item({ id: 4, title: 'Why did we forget the Chola navy?', status: 'script_wait', since: T0 - 26 * H, due: iso(4) }), [script(41, 1, lines, sources)], { steps: steps(WRITING, 3) }),
+    { steps: [...steps(WRITING, 4), ...steps(PRODUCTION, 5), ...steps(PRODUCTION, 5, 2)], comments: [{ id: 1, version_id: 32, t: 12, text: 'Make the ship bigger', status: 'done', change_made: 'Shot 3 was made again' }], usage: { steps: 7, tokens: 131000, five_hour: 0.14, week: 0.02 } }),
+  film(item({ id: 4, title: 'Why did we forget the Chola navy?', status: 'script_wait', since: T0 - 26 * H, due: iso(4) }), [script(41, 1, lines, sources)], { steps: steps(WRITING, 4) }),
   film(item({ id: 5, show: 'potta', show_name: 'POTTA MAN', title: 'POTTA MAN and the queue that never moves', status: 'script_wait', since: T0 - 4 * H, due: iso(6), careful: 'Satire. Check that it laughs at the system and not at people.' }),
-    [script(52, 2, queue, [], 'The last line is new. The first three lines are the same.'), script(51, 1, [...potta.slice(0, 3), { ...potta[3]!, te: 'Sare, repu vaddam.', te_script: 'సరే, రేపు వద్దాం.', en: 'Fine, let us come tomorrow.' }], [], '', T0 - 20 * H)], { steps: steps(WRITING, 3), comments: [{ id: 2, version_id: 51, t: null, text: 'The ending is too soft', status: 'done', change_made: '' }] }),
-  film(item({ id: 6, title: 'The iron pillar that does not rust', status: 'producing', step: 'shots', steps_done: 1, steps_total: 5, due: iso(5) }), [script(61, 1, lines.slice(0, 4), sources)], { steps: steps(PRODUCTION, 1) }),
-  film(item({ id: 7, title: 'A library that burned for months', status: 'writing', step: 'fact_check', steps_done: 2, steps_total: 3, due: iso(7) }), [], { steps: steps(WRITING, 2) }),
-  film(item({ id: 12, title: 'The post that ran on horses', status: 'producing', due: iso(9) }), [script(121, 1, lines, sources)], { steps: steps(WRITING, 3) }),
+    [script(52, 2, queue, [], 'The last line is new. The first three lines are the same.'), script(51, 1, [...potta.slice(0, 3), { ...potta[3]!, te: 'Sare, repu vaddam.', te_script: 'సరే, రేపు వద్దాం.', en: 'Fine, let us come tomorrow.' }], [], '', T0 - 20 * H)], { steps: steps(WRITING, 4), comments: [{ id: 2, version_id: 51, t: null, text: 'The ending is too soft', status: 'done', change_made: '' }] }),
+  film(item({ id: 6, title: 'The iron pillar that does not rust', status: 'producing', step: 'shots', steps_done: 1, steps_total: 5, due: iso(5) }), [script(61, 1, lines.slice(0, 4), sources)], { steps: [...steps(WRITING, 4), ...steps(PRODUCTION, 1)] }),
+  film(item({ id: 7, title: 'A library that burned for months', status: 'writing', step: 'ideas', steps_done: 1, steps_total: 4, due: iso(7) }), [], { steps: steps(WRITING, 1) }),
+  film(item({ id: 12, title: 'The post that ran on horses', status: 'producing', due: iso(9) }), [script(121, 1, lines, sources)], { steps: steps(WRITING, 4) }),
   film(item({ id: 8, title: 'The city under the sand', status: 'blocked', blocked_why: 'Two sources give different dates, and no third source was found.', due: iso(8) }), [], { steps: steps(WRITING, 1).map((s, i) => (i === 1 ? { ...s, status: 'failed' as const, error: 'No third source was found' } : s)) }),
   film(item({ id: 9, title: 'The first zero', status: 'in_reserve', due: iso(1), cover: shipJpg, video: shipNew, seconds: 24 }), [final(91, 1, shipNew)], { steps: steps(PRODUCTION, 5) }),
   film(item({ id: 10, title: 'The first zero', language: 'en', status: 'in_reserve', due: iso(1), cover: shipJpg, video: shipNew, seconds: 24 }), [final(92, 1, shipNew)], { steps: steps(PRODUCTION, 5) }),
 ]
+films.push(
+  film(item({ id: 13, kind: 'post', show: 'news', show_name: 'News Desk', title: 'A new metro line opens, sample story', status: 'writing', due: null, step: 'write' }), []),
+  film(item({ id: 14, kind: 'post', show: 'news', show_name: 'News Desk', title: 'A school wins a science prize, sample story', status: 'script_wait', due: null, since: T0 - H }), [script(141, 1, potta.slice(0, 2), [])]),
+)
 let sample = true
 let paused = false
 const rows: CalendarRow[] = films.filter(f => f.item.kind === 'film' && f.item.id !== 10).map(f => ({ id: f.item.id, date: String(f.item.due), show: f.item.show, show_name: f.item.show_name, topic: f.item.title, languages: 'Telugu+English', platforms: 'Instagram+YouTube', notes: '', sample: true, item: f.item }))
@@ -99,7 +104,7 @@ const news = (): News => {
   return {
     clock: { next, script_by: next - H, final_by: next - 300 }, drafts: films.map(f => f.item).filter(i => i.kind !== 'film' && i.status === 'final_wait'),
     stories: [
-      { id: 1, title: 'Sample: rain expected on the coast tonight', area: 'Andhra Pradesh', status: 'waiting', updated: T0 - H, sources: [src('weather office', 'Rain warning for coastal districts', 3, true), src('paper one', 'Heavy rain likely tonight', 2), src('paper two', 'Coast prepares for rain', 1)] },
+      { id: 1, title: 'Sample: rain expected on the coast tonight', area: 'Andhra Pradesh', status: 'verified', updated: T0 - H, sources: [src('weather office', 'Rain warning for coastal districts', 3, true), src('paper one', 'Heavy rain likely tonight', 2), src('paper two', 'Coast prepares for rain', 1)] },
       { id: 2, title: 'Sample: a new metro line opens to the public', area: 'Telangana', status: 'verified', updated: T0 - 2 * H, sources: [src('paper one', 'Metro line opens', 4), src('paper three', 'First trains run on the new line', 3)] },
       { id: 3, title: 'Sample: a school wins a science prize', area: 'India', status: 'watching', updated: T0 - 2 * H, sources: [src('paper two', 'School wins prize', 2)] },
       { id: 4, title: 'Sample: a claim about a road closure', area: 'Telangana', status: 'blocked', updated: T0 - 5 * H, sources: [src('paper three', 'Road may close', 6)] },
@@ -129,7 +134,7 @@ function parse(text: string): string[][] {
 }
 
 function home(): Home {
-  const is = (...s: string[]) => films.map(f => f.item).filter(i => s.includes(i.status))
+  const is = (...s: string[]) => films.filter(f => s.includes(f.item.status)).map(f => ({ ...f.item, journey: (({ here, sentence, stages }) => ({ here, sentence, stages }))(journeyOf(f)) }))
   const order = (a: Item, b: Item) => Number(a.kind === 'film') - Number(b.kind === 'film') || a.since - b.since
   return {
     waiting: is('script_wait', 'final_wait').sort(order), working: is('planned', 'writing', 'producing'), blocked: is('blocked'), ready: is('in_reserve'),
@@ -157,6 +162,8 @@ async function answer(method: string, path: string, body?: unknown): Promise<unk
     const f = films.find(x => x.item.id === Number(m[1]))
     if (!f) throw new MockRefused('There is no such item.')
     if (!m[2]) return f
+    if (m[2] === 'journey') return journeyOf(f)
+    if (m[2] === 'pull_back') { change(f, { status: 'rejected' }); return f.item }
     if (m[2] === 'posted') { change(f, { status: 'released' }); return f.item }
     if (m[2] === 'lines') {
       const b = body as { lines: LineEdit[] }, old = f.script!

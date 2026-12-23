@@ -40,7 +40,7 @@ export function WaitingRow({ item, first = false }: { item: Item; first?: boolea
         <h3><a href={`#/film/${item.id}`}>{item.title}</a> <Sample on={item.sample} /></h3>
         <p className="muted">{describe(item)}</p>
         <p className="muted">Waiting {span(now - item.since)}{item.due ? `, planned for ${when(item.due)}` : ''}</p>
-        {item.careful && <p className="careful"><strong>Read carefully.</strong> {item.careful}</p>}
+        {item.careful && <p className="careful clamp"><strong>Read carefully.</strong> {item.careful}</p>}
         {!mode && comments.length > 0 && <p className="unsent">{count(comments.length, 'comment')} not sent yet</p>}
       </div>
       <div className="waiting-actions">

@@ -62,6 +62,7 @@ export const statusText = (s: Status) => STATUS[s] ?? words(s)
 /** Approved, but no step exists yet to make the pictures. */
 export const waitsForPictures = (i: Item) => i.status === 'producing' && i.steps_total === 0
 export const itemStatus = (i: Item) => (waitsForPictures(i) ? 'Approved. Waiting for the picture engine' : statusText(i.status))
+export const isNews = (i: Pick<Item, 'kind'>) => i.kind !== 'film'
 export const isWaiting = (s: Status) => s.endsWith('_wait')
 
 export const kindWord = (i: Item) => (i.kind === 'post' ? 'News post' : i.kind === 'bulletin' ? 'Bulletin' : 'Film')

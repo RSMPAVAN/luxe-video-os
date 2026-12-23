@@ -42,9 +42,9 @@ export function ScriptReader({ version, edits }: { version: Version; edits?: Ret
   const { lines = [], sources = [] } = version.script ?? {}
   if (!lines.length) return <p className="muted">The script text is not available.</p>
   return (
-    <section className="script" aria-label="Script">
+    <section className="script" aria-label="Lines of the script">
       <div className="script-top">
-        <h2>Telugu and its meaning</h2>
+        <h3>Telugu and its meaning</h3>
         <Choice label="Letters" value={letters} onChange={setLetters} options={[['latin', 'English letters'], ['telugu', 'తెలుగు']]} />
       </div>
       <ol className="plain">

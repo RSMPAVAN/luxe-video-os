@@ -1,6 +1,7 @@
 // Starts the app with sample content and saves a picture of every screen. Usage: pnpm shots
 import { chromium } from '@playwright/test'
 import { spawn } from 'node:child_process'
+import { createRequire } from 'node:module'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
@@ -14,6 +15,7 @@ const server = spawn('node_modules/.bin/vite', ['--port', '5199', '--strictPort'
 const csv = join(tmpdir(), 'luxe-sample-calendar.csv')
 writeFileSync(csv, 'date,show,topic,language,platforms,notes\n2027-06-15,History of India,Sample: the ship that carried a temple,Telugu+English,Instagram+YouTube,\n2027-06-15,History of India,Sample: the forgotten port,Telugu,Instagram+YouTube,\n2027-06-17,POTTA MAN,Sample: the big form,Telugu,Instagram,\n17/06/2027,Histry of India,Sample: the glass road,Telugu,YouTube,\n2027-06-19,History of India,Sample: the first railway,Telugu,YouTube,\n')
 
+const axe = createRequire(import.meta.url).resolve('axe-core/axe.min.js')
 const SCREENS = [
   ['tonight', '#/tonight'],
   ['tonight-rework-open', '#/tonight', async p => { const li = p.locator('.waiting').nth(2); await li.getByRole('button', { name: 'Rework with my comments' }).click(); await li.getByRole('textbox').fill('The start is slow. Show the ship in the first second.') }],
@@ -26,7 +28,13 @@ const SCREENS = [
   ['film-final', '#/film/3', async p => {
     await p.waitForTimeout(500); await p.getByRole('slider').fill('6'); await p.getByRole('button', { name: 'Pause and comment here' }).click(); await p.getByLabel('Comment at 0:06').fill('Hold this picture a little longer'); await p.getByRole('button', { name: 'Keep this comment' }).click()
     await p.getByRole('slider').fill('12.4'); await p.getByRole('button', { name: 'Pause and comment here' }).click(); await p.getByLabel('Comment at 0:12').fill('Say the name of the king here'); await p.getByLabel('This changes the spoken words').first().check(); await p.waitForTimeout(400) }],
-  ['film-versions', '#/film/3', async p => { await p.getByRole('button', { name: 'YouTube' }).click(); for (const t of ['Versions', 'Checks', 'How it was made']) await p.locator('summary', { hasText: t }).click(); await p.waitForTimeout(500) }],
+  ['film-versions', '#/film/3', async p => { await p.getByRole('button', { name: 'YouTube' }).click(); for (const t of ['Compare versions', 'Cost and Claude use', 'Everything that happened']) await p.locator('summary', { hasText: t }).click(); await p.waitForTimeout(500) }],
+  ...['idea', 'research', 'story', 'script', 'yes_script', 'places', 'shots', 'checks'].map(s => [`journey-${s}`, `#/film/3/${s}`]),
+  ['journey-later', '#/film/6/edit'],
+  ['journey-now', '#/film/6'],
+  ['journey-stopped', '#/film/8'],
+  ['journey-ready', '#/film/9'],
+  ['journey-news-written', '#/film/1/written'],
   ['film-bulletin', '#/film/2', p => p.waitForTimeout(600)],
   ['film-post', '#/film/1'],
   ['calendar', '#/calendar'],
@@ -60,7 +68,13 @@ try {
         for (const e of document.querySelectorAll('.problem')) r.push('message on screen: ' + e.textContent)
         return r
       })
-      for (const x of [...found, ...errors]) { bad++; console.log(`${name} ${w}: ${x}`) }
+      for (const x of [...found.splice(0), ...errors]) { bad++; console.log(`${name} ${w}: ${x}`) }
+      await page.addScriptTag({ path: axe })
+      const ax = await page.evaluate(() => { const st = document.createElement('style'); st.textContent = '.decision, .journey > nav { position: static !important; max-height: none !important; overflow: visible !important }'; document.head.append(st)
+        return window.axe.run({ exclude: ['.phone-buttons'] }, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'] }).finally(() => st.remove()) })
+      for (const v of ax.violations) found.push(`axe ${v.id}: ${v.nodes.length}x ${v.nodes[0].target} ${v.nodes[0].any[0]?.message ?? ''}`)
+      for (const v of ax.incomplete.filter(v => v.id === 'color-contrast')) found.push(`axe could not measure contrast: ${v.nodes.map(n => n.target).slice(0, 4)}`)
+      for (const x of found.splice(0)) { bad++; console.log(`${name} ${w}: ${x}`) }
       await page.screenshot({ path: join(out, `${name}-${w}.png`), fullPage: false })
       await page.screenshot({ path: join(process.env.FULL_DIR ?? out, `${name}-${w}${process.env.FULL_DIR ? '' : '-full'}.png`), fullPage: true })
       await page.close()

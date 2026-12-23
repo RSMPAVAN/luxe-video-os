@@ -24,7 +24,7 @@ export function CommentPanel({ item, decide, generalRef, timed, player }: {
 
   return (
     <section className="comments" aria-labelledby="comments">
-      <h2 id="comments">Your comments</h2>
+      <h3 id="comments">Your comments</h3>
       {timed && <>
         {draft.saved.length > 0 && <ul className="plain rows">{draft.saved.map((c, i) => (
           <li key={i} className="saved">

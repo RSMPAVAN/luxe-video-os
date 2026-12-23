@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { App } from '../App'
 import { refreshAll } from '../hooks'
-import type { DecisionBody, Film, Home, Item } from '../types'
+import type { DecisionBody, Film, Home, Item, Journey, Loop, Made, Stage } from '../types'
 
 const base: Item = {
   id: 1, kind: 'film', show: 'h', show_name: 'History of India', title: 'The sea king', language: 'te', status: 'final_wait', due: null, since: 1000, sample: true,
@@ -15,19 +15,33 @@ let sent: { url: string; body: DecisionBody }[]
 let refuse: string
 let version: number
 let extra: object
+let loops: Loop[]
+let decisions: Record<string, Stage['decisions']>
+let made: Record<string, Made>
 
 const detail = (i: Item): Film => ({
   item: i, script: { id: 90 + i.id, kind: 'script', number: 1, path: 's.json', change_plan: '', checks: [], made_at: 1, script: { lines: [{ id: 1, te: 'Namaste', te_script: 'నమస్తే', en: 'Hello', factual: true, sources: [1], ...extra }], sources: [{ number: 1, title: 'A book', link: 'https://example.com/book', claim: 'It is so.', confidence: 'High' }] } },
   final: i.status === 'final_wait' ? { id: version, kind: 'final', number: 1, path: 'films/1/v1.mp4', change_plan: '', checks: [{ check: 'outro', ok: true, value: 1 }], made_at: 1 } : null,
   versions: [], steps: [], comments: [], events: [], cost: 0, usage: { steps: 0, tokens: 0, five_hour: null, week: null },
 })
+const NAMES = ['Idea', 'Research', 'Story', 'Script', 'Your yes to the script', 'Characters and places', 'Shots', 'Voice and sound', 'Edit', 'Checks', 'Your yes to the film', 'Ready to post', 'Posted']
+const IDS = ['idea', 'research', 'story', 'script', 'yes_script', 'places', 'shots', 'sound', 'edit', 'checks', 'yes_final', 'ready', 'posted']
+const journey = (i: Item): Journey => {
+  const here = i.status === 'final_wait' ? 'yes_final' : i.status === 'script_wait' ? 'yes_script' : i.status === 'in_reserve' ? 'ready' : 'places', h = IDS.indexOf(here)
+  return {
+    kind: i.kind, here, sentence: i.status === 'producing' ? 'Approved. Waiting for the picture engine.' : i.status === 'in_reserve' ? 'Ready. Post it by hand.' : `Waiting for you: ${h > 5 ? 'watch the film' : 'read the script'}.`, loops,
+    stages: IDS.map((id, k) => ({ id, name: NAMES[k]!, state: k < h ? 'done' : k === h ? (i.status.endsWith('_wait') ? 'waiting' : i.status === 'in_reserve' ? 'ready' : 'next') : 'later', who: ['Someone'], what: `What happens in ${NAMES[k]}.`, started: null, ended: null, from_other: false,
+      steps: [], decisions: decisions[id] ?? [], back: loops.filter(l => l.to === id), made: made[id] ?? {} })),
+  }
+}
+const withLine = (i: Item): Item => ({ ...i, journey: (({ here, sentence, stages }) => ({ here, sentence, stages }))(journey(i)) })
 const home = (): Home => ({
-  waiting: items.filter(i => i.status.endsWith('_wait')), working: items.filter(i => i.status === 'producing'), blocked: [], ready: [], reserve: { ready: 2, target: 7, warning: true }, warnings: [], next_bulletin: null,
+  waiting: items.filter(i => i.status.endsWith('_wait')).map(withLine), working: items.filter(i => i.status === 'producing').map(withLine), blocked: [], ready: items.filter(i => i.status === 'in_reserve').map(withLine), reserve: { ready: 2, target: 7, warning: true }, warnings: [], next_bulletin: null,
   claude: { paused: false, kind: null, resets_at: null, continues_at: null, five: null, week: null, five_resets: null, week_resets: null },
 })
 
 beforeEach(() => {
-  items = [base, other]; sent = []; refuse = ''; version = 50; extra = {}
+  items = [base, other]; sent = []; refuse = ''; version = 50; extra = {}; loops = []; decisions = {}; made = {}
   vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
     const json = (x: unknown, status = 200) => new Response(JSON.stringify(x), { status })
     if (init?.method === 'POST') {
@@ -38,6 +52,9 @@ beforeEach(() => {
       return json(items.find(i => i.id === id))
     }
     if (url === '/api/home') return json(home())
+    if (url === '/api/news') return json({ clock: { next: 1, script_by: 1, final_by: 1 }, drafts: [], stories: [], feeds: [] })
+    const j = /^\/api\/films\/(\d+)\/journey$/.exec(url)
+    if (j) return json(journey(items.find(i => i.id === Number(j[1]))!))
     const m = /^\/api\/films\/(\d+)$/.exec(url)
     if (m) return json(detail(items.find(i => i.id === Number(m[1]))!))
     return json({ detail: 'Unknown address.' }, 404)
@@ -46,7 +63,7 @@ beforeEach(() => {
 afterEach(() => { vi.unstubAllGlobals() })
 
 const row = (title: string) => waitFor(() => {
-  const li = screen.getByRole('heading', { name: new RegExp(title) }).closest('li')
+  const li = screen.getAllByRole('heading', { name: new RegExp(title) })[0]!.closest('li')
   if (!li) throw new Error('the list is not on the screen yet')
   return li
 })
@@ -178,6 +195,67 @@ test('a script shows who speaks, how, and what we see, and older scripts still o
 test('an approved script without steps says it waits for the picture engine', async () => {
   items = [{ ...other, status: 'producing' }]
   render(<App />)
-  expect(await screen.findByText('Approved. Waiting for the picture engine')).toBeTruthy()
-  expect(document.querySelector('.bar')).toBeNull()
+  expect(await screen.findByText('Approved. Waiting for the picture engine.')).toBeTruthy()
+})
+
+test('Tonight says the stage of every film in words, and marks each state with its own shape', async () => {
+  render(<App />)
+  expect(await screen.findByRole('img', { name: 'Stage 11 of 13: Your yes to the film, needs you.' })).toBeTruthy()
+  expect(screen.getByRole('img', { name: /^Stage 5 of 13: Your yes to the script/ })).toBeTruthy()
+  const shape = (s: string) => document.querySelector(`.line-of .marker.is-${s}`)!.innerHTML
+  expect(new Set(['done', 'waiting', 'later'].map(shape)).size).toBe(3)
+})
+
+test('the film opens at the stage that needs him, and other stages show what they made', async () => {
+  const user = userEvent.setup()
+  made = { research: { facts: [{ number: 1, claim: 'The river starts here.', title: 'A map', link: 'https://example.com/map', confidence: 'certain' }] } }
+  loops = [{ from: 'yes_script', to: 'script', at: 1000, version: 1, words: '', comments: [{ t: null, text: 'Too slow', status: 'done', change_made: '' }] }]
+  decisions = { yes_script: [{ decision: 'approve', at: 1000, words: '', by: 'owner', version: 2 }] }
+  location.hash = '#/film/1'
+  render(<App />)
+  expect(await screen.findByRole('heading', { level: 2, name: 'Your yes to the film' })).toBeTruthy()
+  const nav = screen.getByRole('navigation', { name: 'Stages of this film' })
+  expect(within(nav).getAllByRole('listitem')).toHaveLength(13)
+  expect(within(nav).getByRole('link', { name: /Your yes to the film/ }).getAttribute('aria-current')).toBe('step')
+  await user.click(within(nav).getByRole('link', { name: /^Research/ }))
+  const h = await screen.findByRole('heading', { level: 2, name: 'Research' })
+  expect(document.activeElement).toBe(h)
+  expect(screen.getByRole('link', { name: /A map/ }).getAttribute('href')).toBe('https://example.com/map')
+  expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull()                      // he approves only what he sees
+  await user.click(within(nav).getByRole('link', { name: /^Script/ }))
+  expect(await screen.findByText('You sent it back here')).toBeTruthy()
+  expect(screen.getByText('“Too slow”', { exact: false })).toBeTruthy()
+  await user.click(within(nav).getByRole('link', { name: /Your yes to the script/ }))
+  expect((await screen.findByText('You approved version 2')).closest('p')!.textContent).toMatch(/1970/)
+  await user.click(within(nav).getByRole('link', { name: /^Posted/ }))
+  expect(await screen.findByText('What happens in Posted.')).toBeTruthy()
+  await user.click(screen.getByRole('button', { name: 'Go to it' }))
+  expect(await screen.findByRole('button', { name: 'Approve' })).toBeTruthy()
+})
+
+test('opening another stage does not count as seeing the film', async () => {
+  const user = userEvent.setup()
+  location.hash = '#/film/1/research'
+  render(<App />)
+  await screen.findByRole('heading', { level: 2, name: 'Research' })
+  act(() => { location.hash = '#/tonight' })
+  await user.click(within(await row('The sea king')).getByRole('button', { name: 'Approve' }))
+  expect(location.hash).toBe('#/film/1')
+  expect(sent).toHaveLength(0)
+})
+
+test('news is not in the approval list; it is ready in the News Desk and can be pulled back', async () => {
+  const user = userEvent.setup()
+  items = [{ ...base, kind: 'post', title: 'Rain tonight', status: 'in_reserve' }]
+  render(<App />)
+  expect(await screen.findByRole('heading', { name: 'Nothing needs you now' })).toBeTruthy()
+  expect(screen.queryByText('Rain tonight')).toBeNull()
+  act(() => { location.hash = '#/news' })
+  const li = await row('Rain tonight')
+  expect(within(li).getByText('Checked automatically')).toBeTruthy()
+  expect(screen.queryByText(/approved by you|you approved/i)).toBeNull()
+  await user.click(within(li).getByRole('button', { name: 'Pull it back' }))
+  expect(sent).toHaveLength(0)
+  await user.click(within(li).getByRole('button', { name: 'Yes, pull it back' }))
+  await waitFor(() => expect(sent[0]?.url).toBe('/api/films/1/pull_back'))
 })

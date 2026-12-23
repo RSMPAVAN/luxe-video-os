@@ -10,6 +10,7 @@ export interface Item {
   status: Status; due: When; since: number; sample: boolean; careful: string; blocked_why: string
   step: string | null; steps_done: number; steps_total: number
   cover: string | null; video: string | null; seconds: number | null
+  journey?: ShortJourney                                     // only in /home
 }
 export interface Claude {
   paused: boolean; kind: 'five_hour' | 'seven_day' | null; resets_at: number | null; continues_at: number | null
@@ -73,3 +74,33 @@ export interface Settings {
   limits: Record<string, unknown>; prices: Record<string, unknown>; backups: { name: string; at: number; mb: number }[]
   sample: boolean; start_at_login: boolean; data_folder: string
 }
+
+// The journey: the same named stages for every film.
+export type StageState = 'done' | 'now' | 'queued' | 'next' | 'waiting' | 'ready' | 'later' | 'skipped' | 'blocked' | 'ended'
+export interface ShortJourney { here: string; sentence: string; stages: { id: string; name: string; state: StageState }[] }
+export interface Loop { from: string; to: string | null; at: number; version: number | null; words: string; comments: { t: number | null; text: string; status: string; change_made: string }[] }
+export interface MadeFile {
+  path: string; kind: 'image' | 'video' | 'sound'; label: string; name?: string | number; note?: string; shot?: number | string; line?: number | string
+  t0?: number; t1?: number; seconds?: number; text?: { te: string; te_script: string; en: string; speaker: string }
+}
+export interface Made {
+  plan?: { date: string; show: string; topic: string; languages: string; platforms: string; notes: string }
+  facts?: { number: number; claim: string; title: string; link: string; confidence: string }[]
+  careful?: string
+  ideas?: { hook: string; story: string; why_it_holds: string; risk: string; picked: boolean }[]
+  why?: string; changed?: string[]
+  versions?: { id: number; number: number; made_at: number; change_plan: string }[]
+  files?: MadeFile[]; checks?: Check[]; score?: Record<string, unknown>
+  other?: { name: string; files: MadeFile[]; text: string[] }[]
+  reports?: { outlet: string; official: boolean; title: string; link: string; at: number | null; story: string }[]
+  claims?: { number: number; claim: string; links: { outlet: string; link: string }[] }[]
+  words?: { headline: string; headline_en: string; facts: string[]; caption: string }
+  sent_back?: { by: string; at: number | null; problems: string[] }[]
+}
+export interface Stage {
+  id: string; name: string; state: StageState; who: string[]; what: string; started: number | null; ended: number | null; from_other: boolean
+  steps: (Omit<Step, 'kind'> & { known: boolean })[]
+  decisions: { decision: Decision; at: number; words: string; by: 'owner' | 'checks'; version: number | null }[]
+  back: Loop[]; made: Made
+}
+export interface Journey { kind: Kind; here: string; sentence: string; posted_at?: number; stages: Stage[]; loops: Loop[] }

@@ -1,54 +1,61 @@
-import { useState } from 'react'
-import { markPosted } from '../api'
-import { count, describe, itemStatus, language, statusText, when, words } from '../format'
-import { refreshAll, say, type Polled } from '../hooks'
-import { Empty, Loading, Preview, Problem, Sample } from '../parts'
+import { count, describe, isNews, language, when } from '../format'
+import type { Polled } from '../hooks'
+import { OnTheWay } from '../journey/Line'
+import { Empty, Loading, Preview, Sample } from '../parts'
 import type { Claude, Home, Item } from '../types'
 import { WaitingRow } from '../Waiting'
+import { PostButtons } from './Film'
+
+const film = (i: Item) => !isNews(i)
+const byDate = (a: Item, b: Item) => String(a.due ?? '9').localeCompare(String(b.due ?? '9')) || a.id - b.id
 
 export function Tonight({ home }: { home: Polled<Home> }) {
   const h = home.data
-  if (!h) return <Loading error={home.error} has={false} />
-  const n = h.waiting.length
+  if (!h) return <><h1>Tonight</h1><Loading error={home.error} has={false} /></>
+  const waiting = h.waiting.filter(film), ready = h.ready.filter(film)
+  const way = [...waiting, ...h.working.filter(film), ...h.blocked.filter(film)].sort(byDate)
+  const n = waiting.length
   return (
     <>
       <Loading error={home.error} has />
       {h.claude.paused && <Paused claude={h.claude} />}
-      <header className="page-head">
-        <div>
-          <h1>{n ? `${count(n, 'thing')} ${n === 1 ? 'is' : 'are'} waiting for you` : 'Nothing is waiting for you'}</h1>
-          {h.next_bulletin && <p className="lead">Next bulletin: {when(h.next_bulletin.due)}. {h.next_bulletin.status.endsWith('_wait') ? 'It needs your approval.' : `${statusText(h.next_bulletin.status)}.`}</p>}
-        </div>
-      </header>
+      <header className="page-head"><div>
+        <h1>{n ? `${count(n, 'film')} ${n === 1 ? 'needs' : 'need'} your yes` : 'Nothing needs you now'}</h1>
+        <News home={h} />
+      </div></header>
       <div className="tonight">
-        <div>
-          {n ? <ul className="plain waiting-list">{h.waiting.map((i, k) => <WaitingRow key={`${i.id}:${i.since}`} item={i} first={k === 0} />)}</ul>
-            : <Empty title="You are done for tonight">The crew keeps working from the calendar. New scripts and films will appear here.</Empty>}
-          {h.ready.length > 0 && (
-            <section className="block" aria-labelledby="ready">
-              <h2 id="ready">Ready to post</h2>
-              <p className="muted">Approved and in the release folder. Post them by hand, then tell the app.</p>
-              <ul className="plain rows">{h.ready.map(i => <Ready key={i.id} item={i} />)}</ul>
-            </section>
-          )}
-        </div>
-        <aside>
+        <section aria-labelledby="needs">
+          <h2 id="needs" className="sr">Needs you</h2>
+          {n ? <ul className="plain waiting-list">{waiting.map((i, k) => <WaitingRow key={`${i.id}:${i.since}`} item={i} first={k === 0} />)}</ul>
+            : <Empty title="You are done for tonight">The crew keeps working from the calendar. Scripts and films come here when they need your yes.</Empty>}
+        </section>
+        <aside aria-label="Reserve and warnings">
           <Reserve {...h.reserve} />
-          {h.warnings.length > 0 && <section aria-label="Warnings"><ul className="plain warnings">{h.warnings.map(w => <li key={w}>{w}</li>)}</ul></section>}
-          {h.blocked.length > 0 && (
-            <section aria-labelledby="blocked">
-              <h2 id="blocked">Blocked</h2>
-              <ul className="plain rows">{h.blocked.map(i => <li key={i.id} className="stack"><a href={`#/film/${i.id}`}>{i.title}</a> <Sample on={i.sample} /><p className="problem-text">{i.blocked_why}</p></li>)}</ul>
-            </section>
-          )}
-          <section aria-labelledby="working">
-            <h2 id="working">The crew is working on</h2>
-            {h.working.length ? <ul className="plain rows">{h.working.map(i => <Working key={i.id} item={i} paused={h.claude.paused} />)}</ul>
-              : <p className="muted">Nothing right now. Add films in the <a href="#/calendar">calendar</a>.</p>}
-          </section>
+          {h.warnings.length > 0 && <ul className="plain warnings" aria-label="Warnings">{h.warnings.map(w => <li key={w}>{w}</li>)}</ul>}
         </aside>
       </div>
+      <section className="block" aria-labelledby="way">
+        <h2 id="way">On the way</h2>
+        {way.length ? <><p className="muted">Every film goes through the same stages, from left to right.</p><OnTheWay items={way} /></>
+          : <p className="muted">No film is being made. Add films in the <a href="#/calendar">calendar</a>.</p>}
+      </section>
+      {ready.length > 0 && (
+        <section className="block" aria-labelledby="ready">
+          <h2 id="ready">Ready to post</h2>
+          <p className="muted">You approved these. They are in the release folder. Post them by hand, then tell the app.</p>
+          <ul className="plain rows">{ready.map(i => <ReadyRow key={i.id} item={i} />)}</ul>
+        </section>
+      )}
     </>
+  )
+}
+
+function News({ home }: { home: Home }) {
+  const ready = home.ready.filter(isNews).length, stuck = home.waiting.filter(isNews).length + home.blocked.filter(isNews).length
+  const next = home.next_bulletin ? `Next bulletin: ${when(home.next_bulletin.due)}. ` : ''
+  return (
+    <p className="lead">News runs by itself. {next}{ready > 0 && `${count(ready, 'news item')} ready to post. `}
+      {stuck > 0 && `${count(stuck, 'news item')} did not pass the checks. `}<a href="#/news">Open the News Desk</a></p>
   )
 }
 
@@ -65,37 +72,22 @@ function Paused({ claude }: { claude: Claude }) {
 /** Seven films in reserve, drawn as the pill inside the U of the logo. */
 function Reserve({ ready, target, warning }: Home['reserve']) {
   return (
-    <section className="reserve" aria-labelledby="reserve">
-      <h2 id="reserve">{ready} of {target} films in reserve</h2>
+    <div className="reserve">
+      <h2>{ready} of {target} films in reserve</h2>
       <div className="pills" aria-hidden="true">{Array.from({ length: target }, (_, i) => <i key={i} className={i < ready ? 'full' : ''} />)}</div>
       <p className="muted">{typeof warning === 'string' && warning ? warning : ready >= target ? 'Daily posting can start.' : warning ? `The reserve is low. Daily posting starts at ${target}.` : `Daily posting starts at ${target}.`}</p>
-    </section>
+    </div>
   )
 }
 
-function Working({ item: i, paused }: { item: Item; paused: boolean }) {
-  return (
-    <li className="stack">
-      <a href={`#/film/${i.id}`}>{i.title}</a> <Sample on={i.sample} />
-      <p className="muted">{i.step ? words(i.step) : itemStatus(i)}{i.steps_total > 0 ? `, ${i.steps_done} of ${i.steps_total} steps done` : ''}{paused && i.status === 'writing' ? '. Waits for Claude' : ''}</p>
-      {i.steps_total > 0 && <span className="bar" aria-hidden="true"><i style={{ width: `${(i.steps_done / i.steps_total) * 100}%` }} /></span>}
-    </li>
-  )
-}
-
-function Ready({ item: i }: { item: Item }) {
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
-  async function posted() {
-    setBusy(true)
-    try { await markPosted(i.id); say(`"${i.title}" is marked as posted.`); refreshAll() }
-    catch (e) { setError((e as Error).message) } finally { setBusy(false) }
-  }
+export function ReadyRow({ item: i }: { item: Item }) {
   return (
     <li className="ready">
       <Preview item={i} />
-      <div><a href={`#/film/${i.id}`}>{i.title}</a> <Sample on={i.sample} /><p className="muted">{i.due ? `Planned for ${when(i.due)}, in ${language(i.language)}` : describe(i)}</p><Problem>{error}</Problem></div>
-      <button className="btn" disabled={busy} onClick={() => void posted()}>I posted it</button>
+      <div><h3><a href={`#/film/${i.id}`}>{i.title}</a> <Sample on={i.sample} /></h3>
+        {isNews(i) && <p className="good-text">Checked automatically</p>}
+        <p className="muted">{i.due ? `Planned for ${when(i.due)}, in ${language(i.language)}` : describe(i)}</p></div>
+      <PostButtons id={i.id} title={i.title} news={isNews(i)} />
     </li>
   )
 }
