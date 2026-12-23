@@ -1,0 +1,13 @@
+# How to say names that voices get wrong. It grows with every correction.
+# write: as in the script. say: what the voice reads. A rule also covers the word with an ending (తంజావూరులో).
+# Set endings: false when only the exact word should change.
+te:
+  - {write: "LUXE", say: "లక్స్"}
+  - {write: "RSM", say: "ఆర్ ఎస్ ఎం"}
+en:
+  - {write: "Srivijaya", say: "Sree-vijaya"}
+  - {write: "Thanjavur", say: "Tanjaavoor"}
+  - {write: "Rajendra", say: "Raajendra"}
+  - {write: "Chola", say: "Chohla", endings: true}
+  - {write: "Vidyadhara", say: "Vidyaadhara"}
+  - {write: "Torana", say: "Tohrana"}

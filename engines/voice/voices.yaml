@@ -1,0 +1,59 @@
+# Every voice the app can use. `licence` was read on the model's own page on 24 December 2026.
+# size: below 1 makes the voice deeper and the speaker bigger, above 1 smaller. pace: above 1 talks faster.
+# pitch: below 1 the tune is lower while the body of the voice stays. Only bhava and kokoro.
+# lively: above 1 the voice rises and falls more, below 1 it is flatter. Only bhava and kokoro.
+# blend: mixes several stock timbres, so the result is a designed voice that belongs to no single person.
+te_story_tiny:
+  {lang: te, engine: tiny, model: tiny-te, voice: male, size: 0.88, pace: 0.96, role: storyteller,
+   licence: "CC-BY-4.0, commercial use allowed with credit; vocoder MIT", credit: "Indic Tiny TTS Telugu (Sulabh Katiyar), Rasa dataset (AI4Bharat)"}
+te_story_piper:
+  {lang: te, engine: piper, model: piper/te/te_IN/venkatesh/medium/te_IN-venkatesh-medium.onnx, size: 0.9, pace: 0.96, role: storyteller,
+   licence: "Voices repository MIT, training data CC-BY-4.0, commercial use allowed with credit", credit: "Piper venkatesh (PravalX), IndicVoices-R (AI4Bharat)"}
+te_story_bhava:
+  {lang: te, engine: bhava, model: bhava, voice: syspin_te_m, size: 0.96, pitch: 0.92, pace: 0.95, role: storyteller,
+   licence: "CC-BY-SA-4.0, commercial use allowed with credit; changed copies of the model must keep this licence", credit: "Vachik Bhava Indic 82M, SYSPIN (IISc), Kokoro (hexgrad)"}
+te_story_original:
+  {lang: te, engine: bhava, model: bhava, voice: syspin_te_m, blend: {syspin_te_m: 0.55, hi_psi_m: 0.45}, size: 0.92, pitch: 0.88, pace: 0.94, lively: 1.15, role: storyteller,
+   licence: "CC-BY-SA-4.0, commercial use allowed with credit; changed copies of the model must keep this licence", credit: "Vachik Bhava Indic 82M, SYSPIN (IISc), Kokoro (hexgrad)"}
+te_news_tiny:
+  {lang: te, engine: tiny, model: tiny-te, voice: female, size: 1.0, pace: 1.0, role: news anchor,
+   licence: "CC-BY-4.0, commercial use allowed with credit; vocoder MIT", credit: "Indic Tiny TTS Telugu (Sulabh Katiyar), Rasa dataset (AI4Bharat)"}
+te_news_piper:
+  {lang: te, engine: piper, model: piper/te/te_IN/padmavathi/medium/te_IN-padmavathi-medium.onnx, size: 1.0, pace: 1.0, role: news anchor,
+   licence: "Voices repository MIT, training data CC-BY-4.0, commercial use allowed with credit", credit: "Piper padmavathi (PravalX), IndicVoices-R (AI4Bharat)"}
+te_news_spanda:
+  {lang: te, engine: spanda, model: spanda-te, size: 1.0, pace: 1.0, role: news anchor,
+   licence: "CC-BY-4.0, commercial use allowed with credit; the voice was designed from a description and belongs to no real person", credit: "Vachik Spanda Telugu 5M, Indic Parler-TTS and IndicF5 (AI4Bharat), SYSPIN (IISc)"}
+te_news_original:
+  {lang: te, engine: bhava, model: bhava, voice: te_ccF, blend: {syspin_te_f: 0.6, hi_alpha_f: 0.4}, size: 0.98, pace: 1.0, role: news anchor,
+   licence: "CC-BY-SA-4.0, commercial use allowed with credit; changed copies of the model must keep this licence", credit: "Vachik Bhava Indic 82M, SYSPIN (IISc), Kokoro (hexgrad)"}
+te_potta_a:
+  {lang: te, engine: bhava, model: bhava, voice: syspin_te_m, blend: {syspin_te_m: 0.5, syspin_kn_m: 0.5}, size: 0.95, pitch: 0.87, pace: 1.06, lively: 1.45, role: POTTA MAN,
+   licence: "CC-BY-SA-4.0, commercial use allowed with credit; changed copies of the model must keep this licence", credit: "Vachik Bhava Indic 82M, SYSPIN (IISc), Kokoro (hexgrad)"}
+te_potta_b:
+  {lang: te, engine: tiny, model: tiny-te, voice: male, size: 0.88, pace: 1.1, role: POTTA MAN,
+   licence: "CC-BY-4.0, commercial use allowed with credit; vocoder MIT", credit: "Indic Tiny TTS Telugu (Sulabh Katiyar), Rasa dataset (AI4Bharat)"}
+en_story_tiny:
+  {lang: en, engine: tiny, model: tiny-en, voice: male, size: 0.96, pace: 0.97, role: storyteller,
+   licence: "CC-BY-4.0, commercial use allowed with credit; the maker says speaker consent for voice models is not documented", credit: "Indic Tiny TTS English (Sulabh Katiyar), LIMMITS and SYSPIN (IISc)"}
+en_story_bhava:
+  {lang: en, engine: bhava, model: bhava, voice: en_omega_m, size: 0.96, pace: 0.84, role: storyteller,
+   licence: "CC-BY-SA-4.0, commercial use allowed with credit; changed copies of the model must keep this licence", credit: "Vachik Bhava Indic 82M, Kokoro (hexgrad)"}
+en_story_kokoro:
+  {lang: en, engine: kokoro, model: kokoro, voice: am_michael, blend: {am_michael: 0.6, bm_george: 0.4}, size: 0.95, pace: 0.95, role: storyteller,
+   licence: "Apache-2.0, commercial use allowed", credit: "Kokoro-82M (hexgrad)"}
+en_story_kokoro_indian:
+  {lang: en, engine: kokoro, model: kokoro, voice: hm_omega, blend: {hm_omega: 0.6, am_michael: 0.4}, size: 0.96, pace: 0.95, role: storyteller,
+   licence: "Apache-2.0, commercial use allowed", credit: "Kokoro-82M (hexgrad)"}
+en_news_bhava:
+  {lang: en, engine: bhava, model: bhava, voice: en_alpha_f, size: 1.0, pace: 0.86, role: news anchor,
+   licence: "CC-BY-SA-4.0, commercial use allowed with credit; changed copies of the model must keep this licence", credit: "Vachik Bhava Indic 82M, Kokoro (hexgrad)"}
+# Extra people for the character journeys
+te_char_king:
+  {lang: te, engine: tiny, model: tiny-te, voice: male, size: 0.88, pace: 0.88, role: character, licence: "CC-BY-4.0, commercial use allowed with credit; vocoder MIT", credit: "Indic Tiny TTS Telugu (Sulabh Katiyar), Rasa dataset (AI4Bharat)"}
+te_char_young_man:
+  {lang: te, engine: bhava, model: bhava, voice: syspin_te_m, blend: {syspin_te_m: 0.4, syspin_kn_m: 0.6}, size: 1.05, pace: 1.05, lively: 1.2, role: character, licence: "CC-BY-SA-4.0, commercial use allowed with credit; changed copies of the model must keep this licence", credit: "Vachik Bhava Indic 82M, SYSPIN (IISc), Kokoro (hexgrad)"}
+te_char_queen:
+  {lang: te, engine: bhava, model: bhava, voice: syspin_te_f, blend: {syspin_te_f: 0.5, syspin_kn_f: 0.5}, size: 0.93, pace: 0.92, role: character, licence: "CC-BY-SA-4.0, commercial use allowed with credit; changed copies of the model must keep this licence", credit: "Vachik Bhava Indic 82M, SYSPIN (IISc), Kokoro (hexgrad)"}
+te_char_young_woman:
+  {lang: te, engine: tiny, model: tiny-te, voice: female, size: 1.05, pace: 1.04, role: character, licence: "CC-BY-4.0, commercial use allowed with credit; vocoder MIT", credit: "Indic Tiny TTS Telugu (Sulabh Katiyar), Rasa dataset (AI4Bharat)"}

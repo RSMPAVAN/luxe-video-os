@@ -1,0 +1,23 @@
+# One spelling guide for Telugu in English letters. The same word is always spelled the same way.
+# Words in the list win. Every other word follows the letter rules in engines/voice/spelling.py:
+#   long vowels: aa, ee, oo inside a word, short at its end (raaju -> raju is listed, nenu, kaadu)
+#   త and ట = t, థ and ఠ = th, ద and డ = d, చ = ch, శ and ష = sh, ం = n before k g ch j t d n, else m
+# A listed word also covers the same word with an ending (తంజావూరులో -> Thanjavurlo).
+words:
+  శ్రీవిజయ: Srivijaya
+  తంజావూరు: Thanjavuru
+  తంజావూర్: Thanjavur
+  రాజేంద్ర: Rajendra
+  రాజరాజ: Rajaraja
+  రాజ్యం: rajyam
+  రాజు: raju
+  చోళ: Chola
+  విద్యాధర: Vidyadhara
+  తోరణ: torana
+  భారత: Bharata
+  తెలుగు: Telugu
+  ఆంధ్ర: Andhra
+  తెలంగాణ: Telangana
+  హైదరాబాద్: Hyderabad
+  పొట్టా: Potta
+  లక్స్: LUXE
