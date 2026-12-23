@@ -1,0 +1,5 @@
+{
+  "permissions": {
+    "deny": ["Bash(git push)", "Bash(git push *)", "Bash(git -C * push*)", "Bash(gh repo sync*)", "Read(./.env)", "Read(./.env.*)"]
+  }
+}

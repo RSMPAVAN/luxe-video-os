@@ -1,0 +1,3 @@
+# US dollars for one unit. A service that is not here, or has no price, is refused.
+# Nothing is switched on yet: the owner chooses paid services after hearing or seeing the free ones.
+services: {}

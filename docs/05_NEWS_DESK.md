@@ -1,0 +1,212 @@
+# News Desk
+
+A separate space with ten agents. It watches the news all day, makes picture posts, and produces a five-minute bulletin with an anchor at 9 am and 9 pm. It shares the app's core (approvals, budget, voice, library, release) but runs on the clock, not on the 30-day calendar.
+
+**Covers:** world politics, Indian politics, central government, Andhra Pradesh, Telangana, and major incidents and events.
+
+## 1. The ten agents
+
+| # | Agent | Job | Never |
+|---|---|---|---|
+| 1 | **News Editor** | Runs the desk. Decides what matters and in what order | Picks a story because it is loud |
+| 2 | **World Watcher** | Geopolitics, and what it means for India | Predicts wars or outcomes |
+| 3 | **India Watcher** | National politics and central government | Repeats a party's words as fact |
+| 4 | **Andhra Pradesh Watcher** | AP government, districts, incidents | Uses one paper only for a political story |
+| 5 | **Telangana Watcher** | Telangana government, districts, incidents | Same |
+| 6 | **Verifier** | Compares sources, checks names, numbers, dates and places. Can block any story | Passes a story to save time |
+| 7 | **Telugu News Writer** | Fresh wording in clear spoken Telugu | Copies or lightly rewrites a newspaper's sentences |
+| 8 | **Visual Editor** | The post design, maps, charts and pictures | Makes a realistic AI picture of a real event or real person |
+| 9 | **Bulletin Producer** | Order of stories, anchor script, graphics, final video | Fills time with weak stories |
+| 10 | **Standards Editor** | Fairness, sensitive topics, labels, corrections | Lets a correction wait |
+
+Build their files the same way as the rest of the crew, from research on how real news desks work.
+
+## 2. How it collects
+
+```mermaid
+flowchart LR
+  F[Feeds, every 10 minutes] --> N[Clean and store]
+  N --> G[Group the same story]
+  G --> S[Score importance]
+  S -->|important| V[Verifier]
+  S -->|minor| D[Kept, not used]
+  V -->|two sources or official| W[Write in Telugu]
+  V -->|not enough| H[Hold and keep watching]
+  W --> E[Standards Editor]
+  E --> P[Picture post]
+  E --> B[Bulletin list for 9 am and 9 pm]
+  P --> O{Owner}
+  B --> O
+```
+
+**Collecting uses plain code, not AI.** Claude is called only when a story is new and important. Without this rule, all-day watching would use up the owner's Claude limit.
+
+### Sources
+
+| Group | Examples | Used for |
+|---|---|---|
+| Official | Press Information Bureau, AP and Telangana government releases, Election Commission, courts, weather and disaster offices, police statements | Decisions, orders, alerts, numbers |
+| National and world | The Hindu, other national papers, BBC, wire reports | Main facts |
+| Telugu | Eenadu, Sakshi, Andhra Jyothy, Namasthe Telangana, BBC Telugu | Local detail and first alerts |
+
+### What was checked on 24 December 2026
+
+| Source | Result |
+|---|---|
+| Press Information Bureau | Has an RSS page. An outside directory reported its feed as working |
+| The Hindu | Feed page could not be opened from the planning chat. Test on the Mac |
+| Eenadu, Sakshi | Listed in feed directories. **No working official feed address was confirmed.** Test on the Mac |
+| Andhra Jyothy, BBC Telugu | Listed in feed directories. Test on the Mac |
+
+**First job for Claude Code:** build a feed tester that opens each address from the Mac and records whether it works, how often it updates, and what its terms allow. Only feeds that pass go live. If a paper offers no feed, use another source. Do not go around a paywall or a site's block.
+
+### Rules for collecting
+- Store title, link, time, source and short summary. Do not store full articles.
+- The same event from several papers becomes **one story** with several sources.
+- **Two independent sources, or one official source**, before anything is written. Two papers repeating the same agency report count as one.
+- For political stories, the two sources must belong to **different media groups**. Several Telugu outlets are widely seen as close to one party or another.
+- Every number, name and quote keeps a link to where it came from.
+- A story that changes later is updated. The old version is kept.
+
+## 3. The picture post
+
+Size 1080 x 1350.
+
+| Area | Holds |
+|---|---|
+| Top | Category and place, then the headline in Telugu, two lines at most |
+| **Centre** | The picture |
+| Below | Three short facts: what happened, who and where, what next |
+| Bottom line | Source names, date and time, LUXE mark |
+| Caption | Fuller description, sources, tags |
+
+**Where the picture comes from, in this order**
+1. Our own map, chart or illustration
+2. Official photos released for media use
+3. Pictures with a licence that allows this use, with credit
+4. A clean text design with no photo
+
+Never take a photo from a newspaper's site or feed. One copyright complaint can take down posts, and several can take down the account. Never use AI to make a realistic picture of a real incident or politician.
+
+## 4. The five-minute bulletin
+
+| Part | Length | On screen |
+|---|---|---|
+| Opening and headlines | 25 s | Anchor, then three headline cards |
+| Main story | 70 s | Anchor for the first line, then maps and graphics |
+| Andhra Pradesh | 55 s | Graphics with voice |
+| Telangana | 55 s | Graphics with voice |
+| India | 45 s | Graphics with voice |
+| World | 35 s | Map |
+| What to watch next, close, outro | 15 s | Anchor, LUXE outro |
+
+- **The anchor appears for about 60 to 90 seconds, not five minutes.** This is how real bulletins work, and it keeps cost and time down.
+- Shape: horizontal for YouTube. Two or three stories are also cut as vertical clips.
+- Voice: one fixed news voice in Telugu, calm and clear, different from the storytelling voice.
+- Anchor: made only from the owner's assets. Same face, desk, light and framing every day.
+- A clear "AI anchor" label stays on screen.
+
+### Clock
+
+| Step | 9 am and 9 pm, every day |
+|---|---|
+| Story list closes | 7:15 |
+| Script ready, enters the approval list | 7:35 |
+| Script approval | Owner, planned by 8:00 |
+| Video made | 45 to 60 minutes after the script is approved |
+| Final approval | Owner, planned by 8:55 |
+| Publish | At 9:00, or as soon as he approves if that is later |
+
+- Graphics for likely stories are prepared before approval. Anchor lips and voice are made only after it.
+- Making the video in 45 to 60 minutes on the Mac is a **target that has not been tested**.
+- If a big story breaks after approval, the owner is offered two choices: keep the bulletin, or replace one story.
+- News is never held in the seven-film reserve, because it goes stale.
+
+### Late approvals and expiry
+
+- There is no automatic approval. Both bulletins wait in the website until the owner approves them.
+- A bulletin approved after its planned time is posted when he approves it.
+- When a newer bulletin is ready, an older one that was never approved is marked **expired** and is not posted.
+- **Always marked "read carefully" in the list:** accusations against a person, religion, caste or communal tension, sexual crimes, minors, suicide, unconfirmed deaths, court matters still being heard, and election claims.
+- A second, separate session reads the finished script against the sources before the owner sees it.
+
+## 5. Safety rules
+
+| Situation | What the desk does |
+|---|---|
+| Death, accident, crime | Official confirmation only. No names of victims before families are likely to know. No graphic detail |
+| Minors and victims of sexual crimes | Never named or made identifiable |
+| Religion, caste, communal tension | Always waits for the owner. Plain facts only |
+| Accusation against a person | "Accused of", who says so, and the person's reply or the note that none was found |
+| Elections | Equal treatment, official results only. No predictions and no opinion on who should win |
+| Suicide | Follow the usual media guidance: no method, include a helpline |
+| War and military | Official sources, no troop details |
+| We were wrong | Correct the post, add a visible note, mention it in the next bulletin |
+
+**Fairness report, weekly:** how many stories were about each party and government, and their tone. The owner sees it in one chart.
+
+News and POTTA MAN share one channel for now, so they must look clearly different: separate design, voice, thumbnail style and playlist. Never post satire on the same subject on the same day as a news story about it. Satire next to news makes people doubt both.
+
+## 6. Making it for free, on the Mac
+
+**The news budget is $0.** The app refuses every paid call from the News Desk.
+
+| Part | Free way | Licence found | Not yet known |
+|---|---|---|---|
+| Collecting | Our own code | | Which feeds work |
+| Thinking | The owner's Claude plan | | Whether Pro is enough |
+| **Telugu voice** | Indic Parler-TTS: ready voices. IndicF5: keeps one voice from a short reference recording | Apache 2.0 and MIT, as reported | Sound quality and speed on this Mac |
+| **Anchor's lips** | MuseTalk 1.5, in a version converted for Apple chips | MIT, commercial use reported as allowed | Speed, and quality with Telugu |
+| Maps and graphics | Our own code | | |
+| Final video | ffmpeg | | |
+
+### The anchor trick that keeps it light
+1. The owner's assets become **eight to ten short clips of the anchor**, 10 to 20 seconds each, made once: looking at camera, small nods, hands on the desk, turning to a graphic.
+2. Every day the app picks clips and **changes only the lips** to match the new voice. It never generates the whole person again.
+3. The lip tool works on a face area of 256 x 256 pixels. So the anchor sits at a normal news distance, waist up, with the face about that size in the 1080p picture. No close-ups.
+4. Cut to graphics every 10 to 15 seconds of anchor. Viewers stay interested and repeated clips are not noticed.
+
+The clips can be made once in Google Flow with credits the owner already has, or from his own assets.
+
+### If the Mac is too slow
+Try these in order. All are free.
+1. Reduce the anchor to 30 to 40 seconds: opening, one hand-over, closing.
+2. Make the picture at 25 frames a second and lower the size of the lip area.
+3. Prepare the opening and closing lines earlier in the day.
+4. Use the Google Colab units already paid for, after checking Colab's rules on this kind of video.
+
+### Things that must be true
+- The Mac stays at home, plugged in, awake and online. macOS must be told not to sleep.
+- Models are downloaded once. Some need a free Hugging Face account and acceptance of their terms. The owner does that himself.
+- Check each model's licence again on its own page before the first public video, including the smaller parts it depends on.
+
+### Posting for free
+- YouTube and Instagram have official posting access without a fee, but both need setup and approval. As far as is known, videos uploaded to YouTube by a new, unreviewed app stay private until Google reviews the app. **Check this in N1.**
+- Backup without any approval: the bulletin waits in a release folder and the owner posts it from his phone after work.
+- WhatsApp Channel posts are made by hand.
+
+## 7. Screen
+
+**News Desk:** a live list of stories with their source count and status (watching, verified, blocked, waiting for you, published). At the top, a clock to the next bulletin. A story opens to show its sources side by side, the draft post, and the buttons Approve, Comment and Reject.
+
+## 8. Data
+
+| Table | Holds |
+|---|---|
+| `feeds` | Address, group, owner of the outlet, working or not, terms |
+| `items` | One entry from one feed |
+| `stories` | Items grouped as one event, score, status |
+| `claims` | Each fact, with its sources |
+| `posts`, `bulletins` | Versions, approvals, publish time, corrections |
+
+## 9. Decisions made on 24 December 2026
+
+| Question | Decision |
+|---|---|
+| Posts while he is at work | Everything waits for his approval |
+| 9 pm bulletin | Waits for the owner in the website, posted when he approves it. No automatic approval |
+| Studio mark in news | Corner mark and outro only |
+| Channel | Same channel for now. News keeps its own design, voice and playlist |
+| Cost | $0. Everything runs on the Mac |
+
+**Review after four weeks:** news and satire on one channel. If viewers mix them up or watch time falls, move news to its own channel.
