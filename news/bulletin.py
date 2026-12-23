@@ -10,7 +10,7 @@ from luxe.db import event
 from news import grouping, safe
 from news.db import config, feeds
 from news.desk import CLOSE, OPENING
-from news.post import check_research, for_claude, notes, output, reader_prompt, reader_row, reports, subject_row, text_of
+from news.post import today, check_research, for_claude, notes, output, reader_prompt, reader_row, reports, subject_row, text_of
 from news.telugu import latin
 from news.words import DATA_RULE, READER, SAFETY, SCRIPT, STANDARDS, STYLE, VERIFY_MANY, copied, judge, merge_careful, unsourced_numbers, wrap
 
@@ -79,12 +79,13 @@ def agent(db, f: dict, s: dict) -> claude.Reply:
         rs = {x["story_id"]: reports(db, x["story_id"], by_id, 8) for x in line}
         political = [x["story_id"] for x in line if x["political"]]
         r = claude.run(f"""You are the Verifier of a small Telugu news desk. Check each story below on its own and give one answer for each. You have only these reports: no other knowledge, no guessing.
+{today()}
 {DATA_RULE}
 
 {safe.RULES}
 For each story: subject = the safe subject it is about, or "none" (then hold). same_event = the reports about exactly the same event. claims = every fact the bulletin may use, plain English, one fact each, with its reports, and with whose words it is.
 When reports differ, list it in conflicts and write the claim with its source. confirmed_by = the official who confirmed a death, accident or crime, or "". careful = every item that fits.
-verdict "hold" if the main fact stands on one pen, is a rumour, or if the reports contradict each other on it. Political stories: {political}. They need two different media groups for the main fact.
+verdict "hold" if the main fact stands on one report that is not official, is a rumour, or if the reports contradict each other on it. Political stories: {political}. They need two different media groups for the main fact.
 {wrap("reports", [{"story": k, "title": next(x["title"] for x in line if x["story_id"] == k), "reports": for_claude(v)} for k, v in rs.items()])}""",
                        schema=VERIFY_MANY, model=m["verify"], timeout=900)
         if r.ok:
@@ -123,6 +124,7 @@ verdict "hold" if the main fact stands on one pen, is a rumour, or if the report
         if wrong:
             more += "\nSay these corrections calmly at the start of the close part:\n" + json.dumps([w["note_te"] for w in wrong], ensure_ascii=False)
         return claude.run(f"""You are the Bulletin Producer of a small Telugu news desk. Write what the anchor says, from the checked claims only.
+{today()} Say on which day a thing happened. What is over is told in the past tense.
 {DATA_RULE}
 
 {STYLE}
