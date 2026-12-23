@@ -1,12 +1,14 @@
-"""The owner's first five films, given on 24 December 2026. Running it twice adds nothing twice.
+"""The owner's first films, given on 24 December 2026: a ten-part series, then the farm animals, POTTA MAN and a review. Lord Shiva and Indian Railways are on hold. Running it twice adds nothing twice.
 
 The rows go in directly, not through the upload check, because these shows are not `ready` yet: their scripts can be written, their pictures cannot be made."""
+from datetime import date, timedelta
+
 from luxe.db import DB, event
 
-SHOWS = [("explainers", "Explainers", "explainers"), ("animals", "Animal Stories", "animals"), ("potta_man", "POTTA MAN", "potta_man"), ("movie_reviews", "Movie Reviews", "movie_reviews")]
-ROWS = [
-    ("2026-12-25", "explainers", "Lord Shiva", "Tell one well-known story of Lord Shiva with full respect, as devotees know it, and name the text it comes from."),
-    ("2026-12-26", "explainers", "Indian Railways", "One person's journey, not a list of facts."),
+SHOWS = [("kohinoor", "Kohinoor", "explainers"), ("animals", "Animal Stories", "animals"), ("potta_man", "POTTA MAN", "potta_man"), ("movie_reviews", "Movie Reviews", "movie_reviews")]
+EPISODES = ["The turban", "The river", "The peacock throne", "The night in the tent", "The guard who became king", "The hole in the wall", "The guest", "The empty throne",
+            "The boy who signed", "The last owner"]
+ROWS = [((date(2026, 12, 25) + timedelta(n)).isoformat(), "kohinoor", f"Kohinoor {n + 1}: {e}", f"Episode {n + 1} of 10. Entertaining, not technical.") for n, e in enumerate(EPISODES)] + [
     ("2026-12-27", "animals", "Meet the four animals", "The first episode. Introduce the dog, cat, cow and buffalo through one small story, not one by one like a list."),
     ("2026-12-28", "potta_man", "Marriage pressure from relatives", "Satire on relatives who bully people about getting married. POTTA MAN is innocent and asks the question nobody asks."),
     ("2026-12-29", "movie_reviews", "Dada", "The 2023 Tamil film Dada with Kavin and Aparna Das, directed by Ganesh K Babu, in Telugu as Pa Pa. Never tell the ending."),

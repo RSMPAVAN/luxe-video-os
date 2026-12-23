@@ -1,6 +1,6 @@
 # LUXE Video OS: system design
 
-Version 1.3, 24 December 2026. Full volume from the start, one approval list in the website, no automatic approval
+Version 1.3, 24 December 2026. Full volume from the start, one approval list in the website, films only. News needs no approval
 
 ## 1. What it is
 
@@ -119,7 +119,7 @@ Each room is one Claude session with its own folder. Inside it, each agent has i
 - **Rework** makes a new version from the comments and puts it back in the list.
 - **Reject** closes the item. Nothing is deleted.
 - Nothing is lost if the owner misses days. Films wait. When a newer bulletin is ready, an unapproved older one becomes `expired` and is never posted.
-- There is no automatic approval anywhere.
+- There is no automatic approval of films. News is the one exception: it needs no approval, see `05_NEWS_DESK.md`.
 
 ### Script screen
 - Telugu script on the left, in English letters with a switch to Telugu script. English meaning on the right.

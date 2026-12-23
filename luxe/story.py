@@ -51,12 +51,22 @@ feeling: one or two words for the actor's voice and face. factual: true if the l
 
 def _rules(f: dict) -> str:
     p = ROOT / "packs" / f["format"] / "story_rules.md"
-    return p.read_text() if p.exists() else ""
+    series = p.parent / "series" / f"{f['show']}.md"
+    return "\n\n".join(x.read_text() for x in (p, series) if x.exists())
+
+
+def _before(db, f: dict) -> str:
+    """The episode before this one in the same series, so that names, tone and the promised glimpse fit together."""
+    if not (ROOT / "packs" / f["format"] / "series" / f"{f['show']}.md").exists():
+        return ""
+    e = db.one("SELECT id FROM films WHERE show=? AND parent_id IS NULL AND due<? AND status NOT IN('rejected') ORDER BY due DESC LIMIT 1", f["show"], f["due"])
+    v = prev(db, {"id": e["id"], "parent_id": None}, "script") if e else None
+    return f"\nThe episode before this one, already written. Keep what it promised:\n{_j(json.loads((DATA / v['path']).read_text())['lines'])}\n" if v else ""
 
 
 def _brief(db, f: dict) -> str:
     row = db.one("SELECT notes FROM calendar_rows WHERE id=?", f["row_id"]) if f["row_id"] else None
-    return f"{HOUSE}\nThe show:\n{_rules(f)}\n\nToday's film: {f['title']}\nThe owner's notes: {(row or {}).get('notes') or 'none'}\n"
+    return f"{HOUSE}\nThe show:\n{_rules(f)}\n\nToday's film: {f['title']}\nThe owner's notes: {(row or {}).get('notes') or 'none'}\n{_before(db, f)}"
 
 
 def _facts(db, f: dict) -> list[dict]:

@@ -67,6 +67,14 @@ CREATE TRIGGER IF NOT EXISTS {t}_no_{w} BEFORE {op} ON {t} BEGIN SELECT RAISE(AB
               for t in ("approvals", "ledger", "versions", "events") for w, op in (("edit", "UPDATE"), ("delete", "DELETE")))
 
 
+# 24 December 2026, the owner: news needs no approval. Only news, only when nothing is marked careful, and never written down as his own yes.
+NEWS_RULE = """
+CREATE TRIGGER IF NOT EXISTS only_news_without_owner BEFORE INSERT ON approvals WHEN NEW.decided_by<>'owner' AND NOT (
+  NEW.decided_by='checks' AND NEW.decision='approve' AND EXISTS(SELECT 1 FROM films WHERE id=NEW.film_id AND kind IN('post','bulletin') AND careful='')
+  AND (NEW.kind='script' OR (NEW.kind='final' AND EXISTS(SELECT 1 FROM versions WHERE id=NEW.version_id AND checks_ok=1))))
+ BEGIN SELECT RAISE(ABORT,'only the owner can approve this'); END;"""
+
+
 class DB:
     def __init__(self, path: Path | None = None):
         self.path = Path(path or DATA / "luxe.db")
@@ -74,6 +82,9 @@ class DB:
         c = self.connect()
         c.execute("PRAGMA journal_mode=WAL")
         c.executescript(SCHEMA)
+        if "decided_by" not in {r["name"] for r in c.execute("PRAGMA table_info(approvals)")}:
+            c.execute("ALTER TABLE approvals ADD COLUMN decided_by TEXT NOT NULL DEFAULT 'owner'")
+        c.executescript(NEWS_RULE)
         c.close()
 
     def connect(self) -> sqlite3.Connection:

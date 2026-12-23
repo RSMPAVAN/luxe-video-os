@@ -10,7 +10,7 @@ You are building a private AI video studio for one owner. Read `docs/01_SYSTEM_D
 
 ## Rules that never bend
 
-1. **No script goes to production without the owner's approval. No film is released without the owner's approval.** Enforce this in the database and the API, not only on the screen. There are no exceptions. This covers films, news posts and bulletins.
+1. **No script goes to production without the owner's approval. No film is released without the owner's approval.** Enforce this in the database and the API, not only on the screen. The only exception, by the owner on 24 December 2026, is news: see rule 9. This covers films, not news posts and bulletins.
 2. **Every film ends with the studio outro and shows the studio mark naturally inside the film.** The release step refuses a film without both. News uses the corner mark and the outro only: the mark is never placed inside a real story.
 3. **Free first.** Use what runs on the Mac. A paid service is used only after a free one was tested and the owner preferred the paid one. **Hard cost limit of $5 per film.** Check before each paid call, not after. If a price is unknown, the call is refused.
 4. **Learn from others, never copy.** No other creator's script, character, scene order or layout.
@@ -18,7 +18,7 @@ You are building a private AI video studio for one owner. Read `docs/01_SYSTEM_D
 6. **A real person's voice or face is used only when an approval file is attached to that project.** Until then use an original designed voice or character, in tests too. One exception, by the owner: a person of history who died 100 years ago or more may be shown as a stylised 3D character, made from real portraits with a free licence. Prophets are never pictured. The voice is always an invented one.
 7. **Nothing is posted, pushed or deleted without the owner's yes.**
 8. Everything lives in the project folder. Keys live only in `.env`, which is never committed.
-9. News follows `docs/05_NEWS_DESK.md`. No story without two independent sources or one official source. No newspaper photos. No realistic AI picture of a real event or person. Every post and every bulletin waits for approval in the website. The news budget is $0: refuse every paid call.
+9. News follows `docs/05_NEWS_DESK.md`. No story without two independent sources or one official source. No newspaper photos. No realistic AI picture of a real event or person. News needs no approval from the owner: only safe subjects, nothing controversial, and two checks named "Safe subject" and "Second reader" must pass. A doubtful story is dropped. It is never recorded as approved by him. The news budget is $0: refuse every paid call.
 10. Old film restoration appears as "Coming soon". Build nothing behind it.
 11. Every realistic picture of a person, place or event made with AI carries a clear AI label.
 

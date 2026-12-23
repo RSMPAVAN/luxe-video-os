@@ -70,3 +70,16 @@ def test_an_approved_script_waits_for_the_picture_engine(room):
     db, f, go, *_ = room
     _, v = go()
     assert core.decide(db, f, v["id"], "approve")["status"] == "producing"
+
+
+def test_a_series_knows_its_plan_and_the_episode_before(room):
+    db, _, go, seen, _ = room
+    with db.tx() as c:
+        c.execute("INSERT INTO shows(id,name,format) VALUES('kohinoor','Kohinoor','explainers')")
+        for d, n in (("2026-12-25", "One"), ("2026-12-26", "Two")):
+            i = core.new_film(c, kind="film", show="kohinoor", title=n, due=d)
+            core.start_round(c, i, "writing", story.WRITING, new_round=False)
+    go()
+    one, two = ([p for _, p, _ in seen if f"Today's film: {n}\n" in p] for n in ("One", "Two"))
+    assert len(one) == len(two) == 4 and all("The turban" in p for p in one + two)
+    assert not any("The episode before" in p for p in one) and all("The episode before" in p for p in two)

@@ -111,11 +111,10 @@ Never take a photo from a newspaper's site or feed. One copyright complaint can 
 | Step | 9 am and 9 pm, every day |
 |---|---|
 | Story list closes | 7:15 |
-| Script ready, enters the approval list | 7:35 |
-| Script approval | Owner, planned by 8:00 |
-| Video made | 45 to 60 minutes after the script is approved |
-| Final approval | Owner, planned by 8:55 |
-| Publish | At 9:00, or as soon as he approves if that is later |
+| Script ready and checked | 7:35 |
+| Video made | 45 to 60 minutes after the script passes its checks |
+| Final checks | Done by 8:55 |
+| Publish | At 9:00. By hand from the release folder until posting is set up |
 
 - Graphics for likely stories are prepared before approval. Anchor lips and voice are made only after it.
 - Making the video in 45 to 60 minutes on the Mac is a **target that has not been tested**.
@@ -124,9 +123,11 @@ Never take a photo from a newspaper's site or feed. One copyright complaint can 
 
 ### Late approvals and expiry
 
-- There is no automatic approval. Both bulletins wait in the website until the owner approves them.
-- A bulletin approved after its planned time is posted when he approves it.
-- When a newer bulletin is ready, an older one that was never approved is marked **expired** and is not posted.
+- News needs no approval from the owner (his decision, 24 December 2026). Only safe subjects are chosen: weather, science, space, official health advice, sport results, transport, exams and jobs, prices, culture, technology, good news, public services.
+- Never chosen: party politics, religion or caste, communal tension, crime and accused people, court cases, private deaths, sexual violence, suicide, war claims, unproven health claims, gossip, share tips. A doubtful story is dropped.
+- A second agent reads the finished text only to find a reason to stop it.
+- He can pull any item back in the News Desk before it is posted.
+- When a newer bulletin is ready, an older one that never passed its checks is marked **expired** and is not posted.
 - **Always marked "read carefully" in the list:** accusations against a person, religion, caste or communal tension, sexual crimes, minors, suicide, unconfirmed deaths, court matters still being heard, and election claims.
 - A second, separate session reads the finished script against the sources before the owner sees it.
 
@@ -203,8 +204,8 @@ Try these in order. All are free.
 
 | Question | Decision |
 |---|---|
-| Posts while he is at work | Everything waits for his approval |
-| 9 pm bulletin | Waits for the owner in the website, posted when he approves it. No automatic approval |
+| Posts while he is at work | News goes to ready to post by itself after its checks |
+| 9 pm bulletin | The same as every news item: checks, no approval |
 | Studio mark in news | Corner mark and outro only |
 | Channel | Same channel for now. News keeps its own design, voice and playlist |
 | Cost | $0. Everything runs on the Mac |

@@ -86,3 +86,37 @@ def test_money(studio):
         with pytest.raises(core.Refused):
             core.spend(s.db, film, "a", service, units, p)
     assert core.spend(s.db, i, "a", "voice", .01, p) == .01
+
+
+NEWS = [{"check": "Safe subject", "ok": True, "value": ""}, {"check": "Second reader", "ok": True, "value": ""}]
+
+
+def _post(studio, kind="post", careful="", checks=NEWS):
+    with studio.db.tx() as c:
+        i = core.new_film(c, kind=kind, show="grey", title="Rain", careful=careful)
+        c.execute("UPDATE films SET status='writing' WHERE id=?", (i,))
+        p = core.folder(i) / "post.png"
+        p.write_bytes(b"x")
+        if kind == "post":
+            c.execute("UPDATE films SET status='producing' WHERE id=?", (i,))
+        core.final_ready(c, i, p, checks, {})
+    return i
+
+
+def test_checked_news_goes_on_without_the_owner_and_says_so(studio):
+    i = _post(studio)
+    assert studio.status(i) == "in_reserve"
+    assert studio.db.one("SELECT decided_by FROM approvals WHERE film_id=?", i)["decided_by"] == "checks"
+
+
+def test_news_without_both_checks_waits_and_careful_news_is_dropped(studio):
+    assert studio.status(_post(studio, checks=NEWS[:1])) == "final_wait"
+    assert studio.status(_post(studio, careful="court case")) == "rejected"
+
+
+def test_a_film_can_never_be_approved_by_checks(studio):
+    i, _ = studio.to_final()
+    v = studio.ver(i, "final")["id"]
+    with pytest.raises(sqlite3.IntegrityError), studio.db.tx() as c:
+        c.execute("INSERT INTO approvals(film_id,kind,version_id,decision,at,decided_by) VALUES(?,'final',?,'approve',1,'checks')", (i, v))
+    assert studio.status(i) == "final_wait"

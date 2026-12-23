@@ -92,6 +92,7 @@ def script_ready(c: sqlite3.Connection, film_id: int, script: dict, change_plan:
         c.execute("INSERT INTO sources VALUES(?,?,?,?,?,?)", (film_id, s["number"], s.get("title"), s.get("link"), s.get("claim"), s.get("confidence")))
     v = add_version(c, film_id, "script", p, change_plan=change_plan)
     set_status(c, film_id, "script_wait")
+    _news_goes_on(c, film_id, v, "script", script.get("checks", []))
     return v
 
 
@@ -107,7 +108,28 @@ def final_ready(c: sqlite3.Connection, film_id: int, path: Path, checks: list[di
                            (f["due"],)).fetchall():
             set_status(c, o["id"], "expired", "A newer bulletin is ready")
             c.execute("UPDATE steps SET status='failed', error='expired' WHERE film_id=? AND status IN('queued','running')", (o["id"],))
+    _news_goes_on(c, film_id, v, "final", checks)
     return v
+
+
+NEWS_CHECKS = {"Safe subject", "Second reader"}
+
+
+def _news_goes_on(c: sqlite3.Connection, film_id: int, version_id: int, kind: str, checks: list[dict]) -> None:
+    """The owner's rule for news: no approval from him. Both news checks must be there and passed. Without them the item waits for him, and a careful subject is dropped."""
+    f = film(c, film_id)
+    if f["kind"] not in ("post", "bulletin") or not NEWS_CHECKS <= {x["check"] for x in checks if x["ok"]}:
+        return
+    if f["careful"]:
+        return set_status(c, film_id, "rejected", f"Left out, not a safe subject: {f['careful']}")
+    c.execute("INSERT INTO approvals(film_id,kind,version_id,decision,words,at,decided_by) VALUES(?,?,?,'approve','',?,'checks')", (film_id, kind, version_id, time.time()))
+    event(c, film_id, f"{kind} passed the checks, no approval needed for news")
+    if kind == "script":
+        from luxe import packs
+        start_round(c, film_id, "producing", packs.production(f))
+    else:
+        set_status(c, film_id, "approved")
+        release(c, film_id)
 
 
 def decide(db: DB, film_id: int, version_id: int, decision: str, comments: list[dict] | None = None, words: str = "") -> dict:
