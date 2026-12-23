@@ -1,5 +1,6 @@
 """The picture post, as an engine for the core: research (Verifier), words (Telugu News Writer), a separate reading (Standards Editor),
-then the picture and its checks. Every post ends in the owner's approval list."""
+then the picture, a Second Reader who only looks for a reason to stop it, and the checks. News needs no approval from the owner,
+so a post that is not clearly safe and clearly sourced is dropped here."""
 from __future__ import annotations
 
 import json
@@ -11,16 +12,17 @@ from PIL import Image
 from luxe import claude, core
 from luxe.config import DATA
 from luxe.db import event
-from news import grouping, picture
+from news import grouping, picture, safe
 from news.db import config, feeds
-from news.words import (DATA_RULE, DESIGN, POST, SAFETY, STANDARDS, STYLE, VERIFY, copied, judge, merge_careful, numbers, tidy, unsourced_numbers, wrap)
+from news.words import (DATA_RULE, DESIGN, POST, READER, SAFETY, STANDARDS, STYLE, VERIFY, copied, judge, merge_careful, numbers, tidy, unsourced_numbers, wrap)
 
 RESEARCH = [["research", "agent", "Verifier"]]
 WORDS = [["write", "agent", "Telugu News Writer"], ["standards", "agent", "Standards Editor"]]
 WRITING = RESEARCH + WORDS
-PICTURE = [["picture", "work", "Visual Editor"], ["checks", "work", "Standards Editor"]]
+PICTURE = [["picture", "work", "Visual Editor"], ["reader", "agent", "Second Reader"], ["checks", "work", "Standards Editor"]]
 PRODUCTION = [["design", "agent", "Visual Editor"]] + PICTURE     # used when the owner's comment is about the look, not the words
 AUTO_ROUNDS = 3
+DROP = {"Safe subject", "Second reader", "sources", "every fact has a source", "numbers", "own words"}     # any other failed check is a fault in the picture and stays visible
 
 
 # -- what is known ------------------------------------------------------------------------------------------
@@ -84,8 +86,8 @@ def check_research(d: dict, rs: list[dict], political: bool) -> dict:
     ok, why = grouping.allowed([known[n] for n in same], political) if same else (False, "No report is about the same event")
     if d["verdict"] == "hold":
         ok, why = False, d["reason"]
-    elif ok and "deaths, must be confirmed" in d["careful"] and not d["confirmed_by"].strip():
-        ok, why = False, "Deaths are reported, but no official has confirmed them yet"
+    elif d["subject"] == "none" or d["careful"]:
+        ok, why = False, "Not a safe subject" + (": " + ", ".join(d["careful"]) if d["careful"] else "")
     elif ok and len(claims) < 2:
         ok, why = False, "Too little could be tied to a source"
     return {**d, "claims": claims, "dropped": dropped, "same_event": same, "ok": ok, "why": why}
@@ -125,7 +127,10 @@ def verify_prompt(rs: list[dict], political: bool) -> str:
     return f"""You are the Verifier of a small Telugu news desk. You compare reports and can block any story. You have only these reports: no other knowledge, no guessing.
 {DATA_RULE}
 
+{safe.RULES}
+
 Do this:
+0. subject: the safe subject this story is about, or "none". With "none" the verdict is "hold".
 1. same_event: the numbers of the reports that are about exactly the same event. Leave out reports about a different event, even a related one.
 2. claims: every fact the desk may use, in plain English, one fact each, with the reports it comes from. Every number, date, time, place and quote must be in a claim, written as in the report. Do not make claims that are only a name. Say whose words a statement is ("The minister said ...").
    When reports differ (for example 12 or 14 dead), do not choose: list it in conflicts, and write the claim with its source ("UNI reports at least 12").
@@ -153,6 +158,9 @@ def write_prompt(db, f: dict, s: dict, research: dict, rs: list[dict]) -> str:
     places = [p for p, x in grouping.places().items() if x["area"] == area or area in ("central", "india") and x["area"] == "india" or area == "world" and x["area"] == "world"]
     return f"""You are the Telugu News Writer of a small news desk. Write one picture post from the checked claims below. Use nothing else.
 {DATA_RULE}
+
+{safe.RULES}
+Leave out any claim that touches the never list. Keep it neat, calm and useful: what changed, for whom, from when. No thanks to or praise of a leader.
 
 {STYLE}
 
@@ -184,8 +192,10 @@ The post:
 
 def standards_prompt(w: dict, research: dict, rs: list[dict], careful: str) -> str:
     used = [r for r in rs if r["number"] in research["same_event"]]
-    return f"""You are the Standards Editor of a small Telugu news desk. You did not write this post and you see it for the first time. Read it against the reports before the owner sees it.
+    return f"""You are the Standards Editor of a small Telugu news desk. You did not write this post and you see it for the first time. Read it against the reports. Nobody else will correct it after you.
 {DATA_RULE}
+
+{safe.RULES}
 
 {SAFETY}
 
@@ -194,12 +204,67 @@ Set ok to false if any of these is true, and list each problem with where, what 
 - a claim by one side is told as a fact, or the other side's answer in the reports is left out
 - the headline promises more than the reports say
 - a sentence is a newspaper's sentence with small changes
-- a safety rule is broken
+- a safety rule is broken, or it touches the never list, or it praises or blames a politician
 - the Telugu is unclear, stiff or wrong
 serious is true for all of these except small matters of language. Do not list matters of taste, and do not ask for source notes: they are kept somewhere else. careful: every item of that list that fits this post. Already marked: {careful or "none"}.
 
 {wrap("post", {"headline": w["headline"], "facts": [x["te"] for x in w["facts"]], "caption": w["caption"], "picture": {k: v for k, v in w["visual"].items() if k != "claims" and v}, "correction": w["correction_te"]})}
 {wrap("reports", for_claude(used))}"""
+
+
+def reader_prompt(finished: dict, rs: list[dict]) -> str:
+    return f"""You are the Second Reader of a small Telugu news desk. You read the finished work for the first time, a moment before it goes out. Nobody reads it after you.
+Your only task is to find a reason to stop it. You do not repair, praise or suggest. If you find one reason, or have any doubt, stop is true.
+{DATA_RULE}
+
+{safe.RULES}
+
+Stop it if:
+- it is not about a safe subject, or it touches the never list, or a reasonable reader could feel insulted or start a quarrel about it
+- a fact, number, name, date or place is not in the reports, or is said more strongly than there
+- it could frighten, mislead or harm a reader who acts on it, or it is already out of date
+- the Telugu says something other than the writer meant, or has a serious language mistake
+Then fill in names: every person, place, body, company and scheme named in the finished text, with the number of a report that has it and words: the exact words copied from that report where the name stands (at most 10 words, in the report's own language).
+subject: the safe subject it is about, or "none". never: every item of that list it touches. reason: one short English sentence, "" if you found nothing.
+
+{wrap("finished", finished)}
+{wrap("reports", for_claude(rs))}"""
+
+
+def finished(w: dict, p: dict) -> dict:
+    """The words a reader will see, without the list of links."""
+    return {"headline": w["headline"], "place": w["place_te"], "facts": [x["te"] for x in w["facts"]], "caption": w["caption"], "tags": w["tags"],
+            "picture": {k: v for k, v in p["visual"].items() if k != "claims" and v}, "correction": w["correction_te"]}
+
+
+def flat(x) -> str:
+    return " \n ".join(flat(y) for y in (x.values() if isinstance(x, dict) else x)) if isinstance(x, (dict, list)) else str(x)
+
+
+def traced(names: list[dict], rs: list[dict]) -> list[str]:
+    """The names whose words are not in the report they are said to come from."""
+    plain = lambda t: re.sub(r"[\W_]+", " ", t.replace("\u200c", "").lower()).strip()
+    have = {r["number"]: plain(f"{r['title']} {r['summary']} {r.get('outlet', '')} {r.get('agency', '')}") for r in rs}
+    return [n["name"] for n in names if not plain(n["words"]) or plain(n["words"]) not in have.get(n["report"], "")]
+
+
+def subject_row(said: list[str], stories: list[list[dict]], text: str) -> dict:
+    """Three answers must agree that the subject is safe: this code on every report we have now, the Verifier, and the Second Reader."""
+    by_id, kinds, why = {f["id"]: f for f in feeds()}, [], ""
+    for items in stories:
+        kind, bad = grouping.safe_subject(items, by_id)
+        kinds.append(kind)
+        why = why or bad
+    name, word = safe.never(text)
+    why = why or (f"The finished text touches: {name} (\"{word.strip()}\")" if name else "") or ("An agent found no safe subject" if "none" in said else "")
+    return {"check": "Safe subject", "ok": not why and bool(kinds), "value": why or ", ".join(dict.fromkeys(kinds))}
+
+
+def reader_row(read: dict, rs: list[dict]) -> dict:
+    lost = traced(read["names"], rs)
+    why = read["reason"] or "He stopped it" if read["stop"] else "Touches: " + ", ".join(read["never"]) if read["never"] else "Not a safe subject" if read["subject"] == "none" else \
+        "Names not found in a report: " + ", ".join(lost) if lost else ""
+    return {"check": "Second reader", "ok": not why, "value": why or f"Found no reason to stop it. {len(read['names'])} names traced to a report"}
 
 
 def agent(db, f: dict, s: dict) -> claude.Reply:
@@ -226,6 +291,9 @@ def agent(db, f: dict, s: dict) -> claude.Reply:
         if r.ok:
             r.data = judge(r.data)
         return r
+    if s["name"] == "reader":
+        used = [r for r in rs if r["number"] in research["same_event"]]
+        return claude.run(reader_prompt(finished(output(db, f, "write"), output(db, f, "picture")), used), schema=READER, model=m["reader"], timeout=600)
     old = output(db, f, "design") or output(db, f, "write")
     return claude.run("You are the Visual Editor of a small Telugu news desk. The owner commented on a picture post. Change only the picture in the middle, as he asks.\n"
                       "kinds: map (place must be one of: " + ", ".join(grouping.places()) + "), chart (bars from the claims only), number, text. Never a photo.\n"
@@ -261,7 +329,11 @@ def work(db, f: dict, s: dict) -> dict:
         cap = (f"సవరణ: {fix}\n\n" if fix else "") + f"{w['headline']}\n\n{w['caption']}{help_}{tail}\n\n" + " ".join("#" + t.replace(" ", "").lstrip("#") for t in w["tags"])
         return {"file": str(out.relative_to(DATA)), "measured": m, "caption": cap, "visual": visual, "sources": names}
     p = output(db, f, "picture")
-    return {"checks": checks(db, story, research, w, p, rows)}
+    now = db.all("SELECT * FROM news_items WHERE story_id=?", story["id"])     # with the reports that came in while we wrote
+    read, seen = output(db, f, "reader"), [{**r, "number": n} for n, i in enumerate(research["items"], 1) for r in now if r["id"] == i]
+    by_id = {x["id"]: x for x in feeds()}
+    seen = [{**r, "outlet": by_id.get(r["feed"], {}).get("outlet", r["feed"])} for r in seen]
+    return {"checks": checks(db, story, research, w, p, rows) + [subject_row([research["subject"], read["subject"]], [now], flat(finished(w, p))), reader_row(read, seen)]}
 
 
 def checks(db, story: dict, research: dict, w: dict, p: dict, rows: list[dict]) -> list[dict]:
@@ -292,6 +364,14 @@ def checks(db, story: dict, research: dict, w: dict, p: dict, rows: list[dict]) 
 
 
 # -- the end of a round -------------------------------------------------------------------------------------
+def drop(c, f: dict, why: str) -> None:
+    """Not good or not safe enough: it ends here, and the story does not come back. A post the owner has already seen goes to him instead."""
+    if c.execute("SELECT 1 FROM versions WHERE film_id=?", (f["id"],)).fetchone():
+        return core.set_status(c, f["id"], "blocked", why[:300])
+    c.execute("UPDATE news_stories SET status='blocked', why=?, held_with=999 WHERE film_id=?", (why[:300], f["id"]))
+    core.set_status(c, f["id"], "expired", "Left out. " + why[:300])
+
+
 def finish(c, f: dict) -> None:
     rows = {r["name"]: json.loads(r["output"]) for r in c.execute("SELECT name,output FROM steps WHERE film_id=? AND round=?", (f["id"], f["round"]))}
     out = lambda name: json.loads(c.execute("SELECT output FROM steps WHERE film_id=? AND name=? AND status='done' ORDER BY round DESC LIMIT 1", (f["id"], name)).fetchone()[0])
@@ -317,6 +397,8 @@ def finish(c, f: dict) -> None:
             return
     if "standards" in rows:
         s = rows["standards"]
+        if s["careful"]:
+            return drop(c, f, "Not a safe subject: " + ", ".join(s["careful"]))
         c.execute("UPDATE films SET careful=? WHERE id=?", (merge_careful(c.execute("SELECT careful FROM films WHERE id=?", (f["id"],)).fetchone()[0], s["careful"]), f["id"]))
         if s["ok"]:
             c.execute("UPDATE films SET title=? WHERE id=?", (rows["write"]["headline"], f["id"]))
@@ -325,7 +407,7 @@ def finish(c, f: dict) -> None:
             event(c, f["id"], "The Standards Editor sent it back: " + "; ".join(p["what"] for p in s["problems"])[:300])
             core.start_round(c, f["id"], "writing", WORDS)
         else:
-            core.set_status(c, f["id"], "blocked", "The Standards Editor did not accept it: " + "; ".join(p["what"] for p in s["problems"])[:300])
+            drop(c, f, "The Standards Editor did not accept it: " + "; ".join(p["what"] for p in s["problems"]))
         return
     if "design" in rows and rows["design"]["needs_new_words"]:
         core.start_round(c, f["id"], "writing", WORDS)
@@ -333,6 +415,8 @@ def finish(c, f: dict) -> None:
     w, p, r = out("write"), rows["picture"], out("research")
     first = not c.execute("SELECT 1 FROM versions WHERE film_id=?", (f["id"],)).fetchone()
     plan = "" if first else "Correction. " + w["correction_te"] if p["caption"].startswith("సవరణ") else rows["design"]["what_changed"] if "design" in rows else "Words changed from your comments."
+    if first and (bad := [x for x in rows["checks"]["checks"] if not x["ok"] and x["check"] in DROP]):
+        return drop(c, f, "; ".join(f"{x['check']}: {x['value']}" for x in bad))
     c.execute("DELETE FROM sources WHERE film_id=?", (f["id"],))
     for x in r["claims"]:
         item = c.execute("SELECT title,link FROM news_items WHERE id=?", (r["items"][x["reports"][0] - 1],)).fetchone()

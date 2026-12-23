@@ -6,7 +6,8 @@ from datetime import datetime, timedelta
 
 from luxe import core, packs
 from luxe.db import DB
-from news.db import config
+from news import grouping
+from news.db import config, feeds
 
 PARTS = [("main", 70), ("andhra", 55), ("telangana", 55), ("india", 45), ("world", 35)]     # seconds, from section 4 of the design
 OPENING, CLOSE = 25, 15
@@ -24,11 +25,20 @@ def start_post(c, s: dict, now: float) -> int:
     return i
 
 
+def still_safe(c, s: dict, by_id: dict) -> bool:
+    """Looked at again at the moment of starting, because the rules may be newer than the story."""
+    items = [dict(r) for r in c.execute("SELECT * FROM news_items WHERE story_id=?", (s["id"],))]
+    kind, why = grouping.safe_subject(items, by_id) if items else ("", "Left out: no reports")
+    if not kind:
+        c.execute("UPDATE news_stories SET status='blocked', why=? WHERE id=?", (why, s["id"]))
+    return bool(kind)
+
+
 def start_posts(db: DB, now: float | None = None) -> list[int]:
     """Starts posts for the most important new stories, inside the daily numbers in config.yaml."""
     if "news" not in packs.ENGINES:                           # the core does not know this show yet
         return []
-    now, conf, made = now or time.time(), config(), []
+    now, conf, made, by_id = now or time.time(), config(), [], {f["id"]: f for f in feeds()}
     with db.tx() as c:
         # a story the Verifier stopped also used Claude, so it counts
         today = [r["area"] for r in c.execute("SELECT s.area FROM events e JOIN films f ON f.id=e.film_id JOIN news_stories s ON s.film_id=f.id "
@@ -39,6 +49,8 @@ def start_posts(db: DB, now: float | None = None) -> list[int]:
             if len(today) >= conf["stories_per_day"] or waiting >= conf["waiting_max"]:
                 break
             if today.count(s["area"]) >= conf["per_area_per_day"]:
+                continue
+            if not still_safe(c, dict(s), by_id):
                 continue
             i = start_post(c, dict(s), now)
             today.append(s["area"])
@@ -58,6 +70,8 @@ def line_up(c, now: float, since: float) -> list[dict]:
     """Which story goes where, by importance. An empty part stays empty: we never fill time with a weak story."""
     conf, out, used = config(), [], set()
     rows = [dict(r) for r in c.execute("SELECT * FROM news_stories WHERE status='verified' AND score>=? AND updated>=? ORDER BY score DESC, updated DESC", (conf["min_score"] - 10, since))]
+    by_id = {f["id"]: f for f in feeds()}
+    rows = [s for s in rows if still_safe(c, s, by_id)]
     for part, seconds in PARTS:
         fit = [s for s in rows if s["id"] not in used and (part == "main" or s["area"] == part or part == "india" and s["area"] == "central")]
         take = fit[:1] if part in ("main", "world") else fit[:2]

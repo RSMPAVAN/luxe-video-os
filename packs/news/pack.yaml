@@ -3,3 +3,13 @@ status: planned
 length: "Posts and five-minute bulletins"
 order: 7
 formats: {post: news, bulletin: news_bulletin}
+# The owner, 24 December 2026: "Generate the script and go, don't pick any controversy, make it neat and clean."
+# The rule itself is code in news/safe.py. This is the same rule in words, for people.
+rules:
+  approval: none                 # a news item with every check passed goes to the ready-to-post folder by itself. The program posts nothing
+  safe_subjects: [weather, space, science, health advice from official bodies, sport results, transport, exams and jobs, prices, culture, technology, government service announcements, good news]
+  never: [party politics and elections, religion or caste, communal tension, crime and accused people, court cases, deaths and injuries, children who could be identified, sexual violence,
+    suicide, war claims, unproven health claims, celebrity gossip, share tips and betting, disputes and protests]
+  in_doubt: leave it out, do not ask the owner
+  sources: two independent sources or one official source, every number and name found again in a report
+  second_reader: a separate agent reads the finished text only to find a reason to stop it. Any doubt stops it

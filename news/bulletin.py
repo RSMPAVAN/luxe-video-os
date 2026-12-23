@@ -7,14 +7,14 @@ import json
 from luxe import claude, core
 from luxe.config import DATA
 from luxe.db import event
-from news import grouping
+from news import grouping, safe
 from news.db import config, feeds
 from news.desk import CLOSE, OPENING
-from news.post import check_research, for_claude, notes, output, reports, text_of
+from news.post import check_research, for_claude, notes, output, reader_prompt, reader_row, reports, subject_row, text_of
 from news.telugu import latin
-from news.words import DATA_RULE, SAFETY, SCRIPT, STANDARDS, STYLE, VERIFY_MANY, copied, judge, merge_careful, unsourced_numbers, wrap
+from news.words import DATA_RULE, READER, SAFETY, SCRIPT, STANDARDS, STYLE, VERIFY_MANY, copied, judge, merge_careful, unsourced_numbers, wrap
 
-WRITING = [["research", "agent", "Verifier"], ["write", "agent", "Bulletin Producer"], ["standards", "agent", "Standards Editor"]]
+WRITING = [["research", "agent", "Verifier"], ["write", "agent", "Bulletin Producer"], ["standards", "agent", "Standards Editor"], ["reader", "agent", "Second Reader"]]
 FACT_CHECK = [["standards", "agent", "Standards Editor"]]         # after the owner changed words by hand
 PRODUCTION = [["video", "work", "Bulletin Producer"], ["checks", "work", "Bulletin Producer"]]
 WORDS_PER_SECOND = 1.7                                             # calm Telugu news reading. A guess until the voice is chosen: measure it in N2
@@ -62,6 +62,12 @@ def _items(db, research: dict) -> dict[int, dict]:
     return {r["id"]: r for s in research["stories"] for i in s["items"] for r in db.all("SELECT * FROM news_items WHERE id=?", i)}
 
 
+def numbered(db, good: dict, by_id: dict) -> list[dict]:
+    """Every report behind the script, with one numbering, for the Second Reader."""
+    rows = [r for x in good.values() for n, i in enumerate(x["items"], 1) if n in x["same_event"] for r in db.all("SELECT * FROM news_items WHERE id=?", i)]
+    return [{**r, "number": n, "outlet": by_id.get(r["feed"], {}).get("outlet", r["feed"]), "official": bool(by_id.get(r["feed"], {}).get("official"))} for n, r in enumerate(rows, 1)]
+
+
 def edited(f: dict) -> dict | None:
     p = core.folder(f["id"]) / "edited.json"
     return json.loads(p.read_text()) if p.exists() else None
@@ -74,7 +80,9 @@ def agent(db, f: dict, s: dict) -> claude.Reply:
         political = [x["story_id"] for x in line if x["political"]]
         r = claude.run(f"""You are the Verifier of a small Telugu news desk. Check each story below on its own and give one answer for each. You have only these reports: no other knowledge, no guessing.
 {DATA_RULE}
-For each story: same_event = the reports about exactly the same event. claims = every fact the bulletin may use, plain English, one fact each, with its reports, and with whose words it is.
+
+{safe.RULES}
+For each story: subject = the safe subject it is about, or "none" (then hold). same_event = the reports about exactly the same event. claims = every fact the bulletin may use, plain English, one fact each, with its reports, and with whose words it is.
 When reports differ, list it in conflicts and write the claim with its source. confirmed_by = the official who confirmed a death, accident or crime, or "". careful = every item that fits.
 verdict "hold" if the main fact stands on one pen, is a rumour, or if the reports contradict each other on it. Political stories: {political}. They need two different media groups for the main fact.
 {wrap("reports", [{"story": k, "title": next(x["title"] for x in line if x["story_id"] == k), "reports": for_claude(v)} for k, v in rs.items()])}""",
@@ -96,6 +104,12 @@ verdict "hold" if the main fact stands on one pen, is a rumour, or if the report
     line = [x for x in line if x["story_id"] in good]
     if len(line) < 3:
         return claude.Reply(error="Fewer than three stories passed the Verifier")
+    if s["name"] == "reader":
+        if not output(db, f, "standards")["ok"]:              # it goes back to the writer, there is nothing finished to read
+            return claude.Reply(ok=True, data={"skipped": True})
+        r = claude.run(reader_prompt([{k: x[k] for k in ("part", "te_script", "on_screen")} for x in output(db, f, "write")["lines"]], numbered(db, good, by_id)),
+                       schema=READER, model=m["reader"], timeout=900)
+        return r
     if s["name"] == "write":
         t = targets(line)
         old, last, more = output(db, f, "write"), output(db, f, "standards"), ""
@@ -158,7 +172,9 @@ def work(db, f: dict, s: dict) -> dict:
         return make_video(db, f, json.loads((DATA / v["path"]).read_text()))
     from luxe import checks
     e = output(db, f, "video")
-    return {"checks": checks.film(DATA / e["file"], clean=DATA / e["clean"])}
+    v = db.one("SELECT path FROM versions WHERE film_id=? AND kind='script' ORDER BY number DESC LIMIT 1", f["id"])
+    # the film says the script and nothing else, so the script's two news checks are also the film's. Without them it waits for the owner
+    return {"checks": checks.film(DATA / e["file"], clean=DATA / e["clean"]) + json.loads((DATA / v["path"]).read_text()).get("checks", [])}
 
 
 def finish(c, f: dict) -> None:
@@ -190,6 +206,15 @@ def finish(c, f: dict) -> None:
         return
     research = last("research")
     by_id = {x["id"]: x for x in feeds()}
+    good = {x["story"]: x for x in research["stories"] if x["ok"]}
+    text = " \n ".join(f"{x['te_script']} {x['on_screen']}" for x in rows["write"]["lines"])
+    now = [[dict(r) for r in c.execute("SELECT * FROM news_items WHERE story_id=?", (k,))] for k in good]
+    rs = [{**dict(r), "outlet": by_id.get(r["feed"], {}).get("outlet", r["feed"])} for x in good.values() for n, i in enumerate(x["items"], 1) if n in x["same_event"]
+          for r in c.execute("SELECT * FROM news_items WHERE id=?", (i,))]
+    news = [subject_row([rows["reader"]["subject"], *[x["subject"] for x in good.values()]], now, text), reader_row(rows["reader"], [{**r, "number": n} for n, r in enumerate(rs, 1)])]
+    if bad := [x for x in news if not x["ok"]]:               # in doubt nothing goes out
+        core.set_status(c, f["id"], "expired", "Left out. " + "; ".join(f"{x['check']}: {x['value']}" for x in bad)[:300])
+        return
     lines = [{"id": n, "te": " ".join(latin(w) if grouping.TE.search(w) else w for w in x["te_script"].split()), "te_script": x["te_script"], "en": x["en"], "factual": x["factual"],
               "sources": x["claims"], "part": x["part"], "story": x["story"], "on_screen": x["on_screen"], "seconds": seconds([x])} for n, x in enumerate(rows["write"]["lines"], 1)]
     used, sources = {n for x in lines for n in x["sources"]}, []
@@ -199,7 +224,7 @@ def finish(c, f: dict) -> None:
                 item = c.execute("SELECT * FROM news_items WHERE id=?", (st["items"][x["reports"][0] - 1],)).fetchone()
                 sources.append({"number": x["number"], "title": f"{by_id.get(item['feed'], {}).get('outlet', item['feed'])}: {item['title']}", "link": item["link"], "claim": x["claim"],
                                 "confidence": f"{len(x['reports'])} report(s)"})
-    core.script_ready(c, f["id"], {"lines": lines, "sources": sources, "seconds": seconds(lines)}, "Script changed." if f["round"] > 1 else "")
+    core.script_ready(c, f["id"], {"lines": lines, "sources": sources, "seconds": seconds(lines), "checks": news}, "Script changed." if f["round"] > 1 else "")
     c.execute("UPDATE comments SET status='done', change_made='Script changed.' WHERE status='open' AND version_id IN(SELECT id FROM versions WHERE film_id=?)", (f["id"],))
     c.execute("UPDATE news_corrections SET said_in=? WHERE said_in IS NULL AND note_te<>'' AND film_id IN(SELECT id FROM films WHERE status IN('in_reserve','released'))", (f["id"],))
     # an older script he never approved is old news now. One that is approved keeps going until a newer bulletin is finished: the core does that

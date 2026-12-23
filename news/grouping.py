@@ -141,13 +141,13 @@ def best(item: dict, stories: dict[int, list[dict]], w: Weights, conf: dict) -> 
 # -- what a story is ----------------------------------------------------------------------------------------
 HARM = "dead|accident|flood|cyclone|fire|blast|murder|attack|earthquake|war".split("|")
 PUBLIC = "chiefminister|primeminister|government|election|voter|supremecourt|highcourt|parliament|assembly|farmer|exam|job|tax|power|water|holiday|pension|price|bank|loan|metro|train|irrigation|project".split("|")
-SOFT = re.compile(r"(?i)\b(horoscope|movie|film|trailer|teaser|box office|cricket|ipl|t20i?|odi|test match|recipe|actor|actress|bigg boss|web series|lottery|quiz|opinion|(?:holl|boll|toll|koll)ywood|singer|songs?|box-office|squad|theatres?|oscar|editorial|astrology|"
-                  r"auction result|auction of|t-bills?|treasury bills?|notice of attachment|in the matter of|snooker|chess|kabaddi|badminton|football|marathon|vastu|skin|weight loss|smartphone|shares? jump|stock)\b|"
-                  r"రాశి|రాశిఫలాలు|జ్యోతిష|సినిమా|ట్రైలర్|టీజర్|బాక్సాఫీస్|క్రికెట్|ఐపీఎల్|హీరో|హీరోయిన్|వాస్తు|వంటకం|చిట్కా|బిగ్ బాస్|బిగ్‌బాస్|ఓటీటీ|పాట|సాంగ్|మూవీ|హాలీవుడ్|టాలీవుడ్|బాలీవుడ్|వన్డే|టెస్టు సిరీస్|జట్టు|డైరెక్టర్|టికెట్ ధర")
+SOFT = re.compile(r"(?i)\b(horoscope|movie|film|trailer|teaser|box office|recipe|actor|actress|bigg boss|web series|lottery|quiz|opinion|(?:holl|boll|toll|koll)ywood|singer|songs?|box-office|theatres?|oscar|editorial|astrology|"
+                  r"auction result|auction of|t-bills?|treasury bills?|notice of attachment|in the matter of|vastu|skin|weight loss|smartphone|shares? jump|stock)\b|"
+                  r"రాశి|రాశిఫలాలు|జ్యోతిష|సినిమా|ట్రైలర్|టీజర్|బాక్సాఫీస్|హీరో|హీరోయిన్|వాస్తు|వంటకం|చిట్కా|బిగ్ బాస్|బిగ్‌బాస్|ఓటీటీ|పాట|సాంగ్|మూవీ|హాలీవుడ్|టాలీవుడ్|బాలీవుడ్|డైరెక్టర్|టికెట్ ధర")
 PARTY = re.compile(r"(?i)\b(bjp|congress|tdp|ysrcp|ysrc|brs|jana ?sena|aap|aimim|mim|dmk|tmc|cpi|cpm|cpi\(m\)|nda|opposition|bypoll|by-?election|party|rahul|naidu|revanth|jagan|kcr|ktr|"
                    r"lokesh|pawan kalyan)\b|బీజేపీ|భాజపా|కాంగ్రెస్|టీడీపీ|తెదేపా|వైసీపీ|వైకాపా|బీఆర్ఎస్|జనసేన|ఎంఐఎం|సీపీఐ|సీపీఎం|ప్రతిపక్ష|ఉప ?ఎన్నిక|కేటీఆర్|కేసీఆర్|రేవంత్|జగన్|లోకేశ్|లోకేష్|చంద్రబాబు|పవన్|రాహుల్")
 CAREFUL = [
-    ("accusation against a person", r"accus|alleg|\bFIR\b|bribe|scam|fraud|cheating|corrupt|\bED\b|\bCBI\b|\bACB\b|arrest|ఆరోప|అవినీతి|లంచ|మోస|కుంభకోణ|నిందిత|అరెస్ట|ఏసీబీ|సీబీఐ|ఈడీ"),
+    ("accusation against a person", r"accus|alleg|\bFIR\b|bribe|scam|fraud|cheating|corrupt|\bED\b|\bCBI\b|\bACB\b|arrest|ఆరోప|అవినీతి|లంచ|మోసం|మోసా|మోసగ|మోసపో|కుంభకోణ|నిందిత|అరెస్ట|ఏసీబీ|సీబీఐ|(?<![\u0c00-\u0c7f])ఈడీ"),
     ("religion, caste or communal tension", r"communal|caste|dalit|hindu|muslim|christian|church|mosque|temple|blasphem|convers(?:ion|ions)\b|(?<![\u0c00-\u0c7f])(?:మత|కుల|ఆలయ|మందిర)|దళిత|హిందూ|ముస్లిం|క్రైస్తవ|చర్చి|మసీదు|దేవాలయ"),
     ("sexual crime", r"\brape|sexual|molest|pocso|harass(?:ed|ment) (?:of )?(?:a )?wom|అత్యాచార|లైంగిక|పోక్సో"),
     ("minor", r"\bminor(?:s| girl| boy)?\b|\bchild(?:ren)?\b|\binfant|school ?(?:girl|boy)|\b(?:[1-9]|1[0-7]|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen)-year-old|బాలిక|బాలుడు|చిన్నారి|మైనర్|శిశువు|(?<!\d)(?:[1-9]|1[0-7]) ?ఏళ్ల (?:బా|చి|పి|వి)"),
@@ -202,6 +202,10 @@ def importance(items: list[dict], by_id: dict[str, dict], area: str) -> int:
     s += 6 * (area in ("andhra", "telangana"))
     dead = [int(n) for n in re.findall(r"\b(\d{1,4}) (?:\w+ ){0,3}(?:killed|dead|die|deaths)", text) if int(n) < 5000]
     s += 12 * bool(dead and max(dead) >= 5)
+    from news.safe import SAFE, USEFUL
+    title = " ".join(x["title"] for x in items)
+    s += 10 * any(p.search(title) for n, p in SAFE if n in USEFUL) + 6 * any(p.search(title) for n, p in SAFE if n not in USEFUL)
+    s -= 14 * (area not in ("andhra", "telangana") and all(by_id.get(x["feed"], {}).get("outlet", "").startswith("NDMA") for x in items))
     s -= 45 * bool(SOFT.search(" ".join(x["title"] for x in items)))
     return max(0, min(100, s))
 
@@ -244,6 +248,11 @@ def allowed(items: list[dict], political: bool, by_id: dict[str, dict] | None = 
     return False, "Only one independent source so far"
 
 
+def safe_subject(items: list[dict], by_id: dict[str, dict]) -> tuple[str, str]:
+    from news import safe
+    return safe.subject([x["title"] for x in items], [x["summary"] for x in items], sources(items, by_id)["official"])
+
+
 def describe(db_c, sid: int, by_id: dict[str, dict], now: float) -> None:
     items = [dict(r) for r in db_c.execute("SELECT * FROM news_items WHERE story_id=? ORDER BY at", (sid,))]
     if not items:
@@ -259,13 +268,15 @@ def describe(db_c, sid: int, by_id: dict[str, dict], now: float) -> None:
         db_c.execute("INSERT INTO news_story_log(story_id,at,title,what) VALUES(?,?,?,?)", (sid, now, old["title"], "New report added: " + items[-1]["title"]))
     # a story the Verifier held is looked at again only when a new independent source arrives
     held = old["status"] == "blocked" and len({x["feed"] for x in items}) <= old["held_with"]
-    if old["status"] == "blocked" and not held:
+    if old["held_with"] and old["status"] == "blocked" and not held:
         db_c.execute("UPDATE news_stories SET film_id=NULL WHERE id=?", (sid,))
     elif old["film_id"] and items[-1]["got"] >= now:
         event(db_c, old["film_id"], f"A new report arrived for this story: {items[-1]['title'][:120]}")
-    status = "blocked" if held else "verified" if ok else "watching"
+    subject, unsafe = safe_subject(items, by_id)
+    status = "blocked" if held or not subject else "verified" if ok else "watching"
+    why = old["why"] if held else unsafe or why
     db_c.execute("UPDATE news_stories SET title=?, area=?, score=?, political=?, careful=?, status=?, why=?, updated=? WHERE id=?",
-                 (title, area, importance(items, by_id, area), int(political), careful(text), status, old["why"] if held else why, max(x["at"] for x in items), sid))
+                 (title, area, importance(items, by_id, area), int(political), careful(text), status, why, max(x["at"] for x in items), sid))
 
 
 def cluster(new: list[dict], stories: dict[int, list[dict]], conf: dict, make) -> dict[int, int]:

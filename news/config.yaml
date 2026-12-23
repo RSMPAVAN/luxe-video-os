@@ -1,14 +1,14 @@
 # How much the News Desk may do in one day. Claude is only used for stories inside these numbers.
 stories_per_day: 8          # picture posts started in one day, all areas together
 per_area_per_day: 3         # so that one area cannot take the whole day
-waiting_max: 6              # no new posts while this many are waiting for the owner
+waiting_max: 6              # no new posts while this many are being made or are waiting
 min_score: 45               # importance, 0 to 100, needed before Claude is asked anything
 max_age_hours: 18           # an older story is not started
 window_hours: 36            # items further apart than this are never the same event
 same_language: 0.30         # how alike two items must be to count as one event. Tuned on 135 hand-labelled pairs
 cross_language: 0.27
 keep_days: 30               # collected items older than this are removed, unless a post used them
-models: {verify: sonnet, write: sonnet, standards: sonnet, design: sonnet, bulletin: sonnet}
+models: {verify: sonnet, write: sonnet, standards: sonnet, reader: sonnet, design: sonnet, bulletin: sonnet}
 # Feeds whose terms say "personal, non-commercial use only" stay off until the owner decides. See feeds.yaml.
 allow_personal_terms: false
 # Bulletin scripts start by themselves only when this is true. Off until the anchor and video part exist (N2),

@@ -17,6 +17,7 @@ from luxe.db import DB
 from news.db import config, feeds
 
 log = logging.getLogger("luxe.news")
+logging.getLogger("httpx").setLevel(logging.WARNING)           # one line for every feed every ten minutes fills the log
 AGENT = "LuxeNewsDesk/1.0 (feed reader; plain HTTP client)"
 WIRE = re.compile(r"(?:^|[\s(\[,/–—-])(PTI|ANI|UNI|IANS|Reuters|AFP|AP|పీటీఐ|ఏఎన్ఐ|యూఎన్ఐ)(?=[)\],:/–—]|\s*[-–—:]|\.?$)")
 WIRE_EN = {"పీటీఐ": "PTI", "ఏఎన్ఐ": "ANI", "యూఎన్ఐ": "UNI"}

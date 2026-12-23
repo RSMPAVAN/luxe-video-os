@@ -36,7 +36,7 @@ def screen(db: DB, now: float | None = None) -> dict:
     now, conf, rows = now or time.time(), config(), feeds()
     due, by_id = next_bulletin(now, conf).timestamp(), {f["id"]: f for f in rows}
     stories = db.all("SELECT s.*, f.status film FROM news_stories s LEFT JOIN films f ON f.id=s.film_id WHERE s.updated>? OR f.status IN('final_wait','blocked') "
-                     "ORDER BY f.status='final_wait' DESC, s.score DESC, s.updated DESC LIMIT 60", now - 36 * 3600)
+                     "ORDER BY f.status='final_wait' DESC, s.status='blocked', s.score DESC, s.updated DESC LIMIT 60", now - 36 * 3600)
     items: dict[int, list] = {}
     if stories:
         for r in db.all(f"SELECT * FROM news_items WHERE story_id IN({','.join(str(s['id']) for s in stories)}) ORDER BY at DESC"):
