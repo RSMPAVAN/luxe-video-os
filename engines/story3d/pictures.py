@@ -220,6 +220,9 @@ def look(name, shot):
 
 def best(shot, made=None, run=None, ask=None):
     """Make the seeds, check them, return (file or None, verdicts). None means: none good."""
+    if shot.get("stand_in"):                           # a shot of this job may stand in for the character
+        known = made or {}
+        shot = {**shot, "stand_in": {n: [str(known[r]) if isinstance(r, str) and r in known else r for r in rs] for n, rs in shot["stand_in"].items()}}
     text, refs = compose(shot, made)
     first = shot.get("seed", 1)
     files = pictures(text, refs, shot.get("seeds") or [first, first + 100, first + 200], shot.get("size", (576, 1024)), run)

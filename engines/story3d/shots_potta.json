@@ -67,6 +67,41 @@
    }
   },
   {
+   "id": "bare",
+   "who": [
+    "potta_man"
+   ],
+   "seed": 61,
+   "seeds": [
+    61,
+    62,
+    63
+   ],
+   "size": [
+    640,
+    640
+   ],
+   "style": "Plain white studio background, bright soft even neutral light from the front, true bright colours, polished 3D animated feature film character with real skin, hair and cloth detail.",
+   "stand_in": {
+    "potta_man": [
+     {
+      "image": "data/looktest/potta/front.png",
+      "crop": [
+       90,
+       20,
+       396,
+       420
+      ],
+      "height": 640
+     }
+    ]
+   },
+   "look": {
+    "potta_man": "the same adult man with warm medium golden brown skin (#B06F3E), swept-back dark hair, full dark beard and moustache, bright golden orange-yellow hoodie (#F2A72E) with white strings, black and red headphones around his neck; exactly one pair of gold sunglasses, pushed up and resting on top of his hair, nothing in front of his eyes"
+   },
+   "text": "Close-up of his head and shoulders from the front. He has taken the sunglasses off his eyes and pushed them up on top of his hair. His eyes are fully seen: friendly dark brown cartoon eyes with white around them, thick dark eyebrows. Calm small smile. No lens or frame in front of the eyes."
+  },
+  {
    "id": "face_laughing",
    "who": [
     "potta_man"
@@ -88,8 +123,16 @@
      "height": 512
     }
    ],
-   "text": "Close-up of his head and shoulders with the expression of the drawing in image 1: laughing with his mouth wide open. His sunglasses are pushed up on his hair; eyes squeezed shut in happy curves. Keep every colour of image 2 exactly: medium warm brown skin, golden orange-yellow hoodie, blue-teal lungi with cream checks. The 3D style, face, body and materials are those of image 2.",
-   "refs_first": true
+   "text": "Close-up of his head and shoulders, laughing out loud: mouth wide open with the upper teeth and tongue seen, eyes squeezed shut into happy curves, cheeks lifted, head a little back. The expression is that of the drawing in image 1. The man, his 3D style, colours, clothes and the one pair of sunglasses up on his hair are those of image 2. Nothing in front of his eyes.",
+   "refs_first": true,
+   "stand_in": {
+    "potta_man": [
+     "bare"
+    ]
+   },
+   "look": {
+    "potta_man": "the same adult man with warm medium golden brown skin (#B06F3E), swept-back dark hair, full dark beard and moustache, bright golden orange-yellow hoodie (#F2A72E) with white strings, black and red headphones around his neck; exactly one pair of gold sunglasses, pushed up and resting on top of his hair, nothing in front of his eyes"
+   }
   },
   {
    "id": "face_shocked",
@@ -138,8 +181,16 @@
      "height": 512
     }
    ],
-   "text": "Close-up of his head and shoulders with the expression of the drawing in image 1: angry. His sunglasses are pushed up on his hair; frowning brows, narrowed eyes, clenched teeth. Keep every colour of image 2 exactly: medium warm brown skin, golden orange-yellow hoodie, blue-teal lungi with cream checks. The 3D style, face, body and materials are those of image 2.",
-   "refs_first": true
+   "text": "Close-up of his head and shoulders, angry: thick brows pulled down to the nose, eyes narrowed, teeth clenched and seen. The expression is that of the drawing in image 1. The man, his 3D style, colours, clothes and the one pair of sunglasses up on his hair are those of image 2. Nothing in front of his eyes.",
+   "refs_first": true,
+   "stand_in": {
+    "potta_man": [
+     "bare"
+    ]
+   },
+   "look": {
+    "potta_man": "the same adult man with warm medium golden brown skin (#B06F3E), swept-back dark hair, full dark beard and moustache, bright golden orange-yellow hoodie (#F2A72E) with white strings, black and red headphones around his neck; exactly one pair of gold sunglasses, pushed up and resting on top of his hair, nothing in front of his eyes"
+   }
   },
   {
    "id": "face_crying",
@@ -163,8 +214,16 @@
      "height": 512
     }
    ],
-   "text": "Close-up of his head and shoulders with the expression of the drawing in image 1: crying. His sunglasses are pushed up on his hair; big wet eyes, tears run down his cheeks, sad mouth. Keep every colour of image 2 exactly: medium warm brown skin, golden orange-yellow hoodie, blue-teal lungi with cream checks. The 3D style, face, body and materials are those of image 2.",
-   "refs_first": true
+   "text": "Close-up of his head and shoulders, crying: big wet eyes looking up, brows raised in the middle, tears running down both cheeks, trembling sad open mouth. The expression is that of the drawing in image 1. The man, his 3D style, colours, clothes and the one pair of sunglasses up on his hair are those of image 2. Nothing in front of his eyes.",
+   "refs_first": true,
+   "stand_in": {
+    "potta_man": [
+     "bare"
+    ]
+   },
+   "look": {
+    "potta_man": "the same adult man with warm medium golden brown skin (#B06F3E), swept-back dark hair, full dark beard and moustache, bright golden orange-yellow hoodie (#F2A72E) with white strings, black and red headphones around his neck; exactly one pair of gold sunglasses, pushed up and resting on top of his hair, nothing in front of his eyes"
+   }
   }
  ]
 }

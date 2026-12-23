@@ -111,3 +111,16 @@ def test_one_repair_and_it_is_checked_too(fake, shot):
         return dict(pictures=[verdict(1, 5, bad=0), verdict(2, 9)])
     p, v = P.best(shot, run=fake[1], ask=ask)
     assert len(asked) == 2 and len(v) == 5 and p == v[4]["file"] and "fold the right ear" in fake[0][-1][0]
+
+
+def test_a_repair_keeps_the_drawing_and_the_other_view(tmp_path, monkeypatch):
+    seen = []
+    pic = tmp_path / "bare.png"
+    pic.write_bytes(b"x")
+    monkeypatch.setattr(P, "pictures", lambda text, refs, seeds, size, run=None: seen.append((text, refs)) or [pic] * len(seeds))
+    monkeypatch.setattr(P, "judge", lambda files, shot, ask=None: [dict(number=i + 1, passed=False, score=6, fix="Close the mouth.", file=str(f)) for i, f in enumerate(files)])
+    drawing = {"image": "d.png", "height": 512}
+    p, v = P.best({"text": "He laughs.", "who": ["potta_man"], "refs": [drawing], "refs_first": True, "stand_in": {"potta_man": ["bare"]}, "look": {"potta_man": "no glasses on his eyes"}}, {"bare": pic})
+    assert p is None and len(v) == 5
+    assert seen[0][1] == [drawing, str(pic)] and seen[1][1] == [str(pic), drawing, str(pic)]
+    assert all("no glasses on his eyes" in t for t, _ in seen)
