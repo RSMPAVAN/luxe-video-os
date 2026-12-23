@@ -99,7 +99,8 @@ def plan(db: DB) -> int:
     """Starts films by date, up to three the crew works on at once. Films that wait for the owner do not count, so waiting never stops the others."""
     n = 0
     with db.tx() as c:
-        busy = c.execute("SELECT COUNT(*) FROM films WHERE kind='film' AND status IN('writing','producing')").fetchone()[0]
+        busy = c.execute("SELECT COUNT(*) FROM films f WHERE kind='film' AND status IN('writing','producing') "
+                         "AND EXISTS(SELECT 1 FROM steps s WHERE s.film_id=f.id AND s.round=f.round AND s.status IN('queued','running'))").fetchone()[0]
         rows = c.execute("SELECT r.*, s.format FROM calendar_rows r JOIN shows s ON s.id=r.show WHERE r.sample=0 AND r.date>=date('now','localtime') "
                          "AND NOT EXISTS(SELECT 1 FROM films f WHERE f.row_id=r.id) ORDER BY r.date").fetchall()
         for r in rows:

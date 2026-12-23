@@ -74,7 +74,7 @@ def studio(tmp_path, monkeypatch, tmp_path_factory):
     shared = tmp_path_factory.getbasetemp().parent / "shots"      # real shots, rendered once for all tests
     shared.mkdir(exist_ok=True)
     (tmp_path / "cache").symlink_to(shared)
-    for m in ("config", "core", "greybox", "story", "db"):
+    for m in ("config", "core", "greybox", "story", "mailbox", "db"):
         monkeypatch.setattr(f"luxe.{m}.DATA", tmp_path)
     fake = FakeClaude()
     monkeypatch.setattr(claude, "run", fake)

@@ -14,7 +14,7 @@ from urllib.parse import urlparse
 from fastapi import Body, FastAPI, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
 
-from luxe import backup, calendar, core, crew, packs
+from luxe import backup, calendar, core, crew, journey, mailbox, packs
 from luxe.config import BRAND, DATA, LIMITS, ROOT, load
 from luxe.db import DB, event
 from luxe.runner import Runner, usage
@@ -71,7 +71,7 @@ def create(db: DB | None = None, background: bool = True) -> FastAPI:
 
     def clockwork():
         while not runner.stop.is_set():
-            for job in (lambda: calendar.plan(db), lambda: backup.due() and backup.run(db), lambda: _news_tick(db)):
+            for job in (lambda: calendar.plan(db), lambda: backup.due() and backup.run(db), lambda: _news_tick(db), lambda: mailbox.tick(db)):
                 try:
                     job()
                 except Exception:  # noqa: BLE001
@@ -106,6 +106,11 @@ def create(db: DB | None = None, background: bool = True) -> FastAPI:
     def films(where: str, *a) -> list[dict]:
         return [item(db, f) for f in db.all(f"SELECT * FROM films WHERE {where}", *a)]
 
+    def lined(rows: list[dict]) -> list[dict]:
+        """Adds the short journey to each item, for the lists."""
+        stop = bool(runner.limit()["paused"])
+        return [{**r, "journey": journey.short(db, db.one("SELECT * FROM films WHERE id=?", r["id"]), stop)} for r in rows]
+
     @app.get("/api/home")
     def home():
         lim, ready = runner.limit(), films("status='in_reserve' ORDER BY due, id")
@@ -115,8 +120,8 @@ def create(db: DB | None = None, background: bool = True) -> FastAPI:
             warnings.append(f"Only {real} of {LIMITS['reserve_target']} films are in reserve.")
         warnings += [f"{h['name']}: {h['help'] or h['value']}" for h in health() if h["ok"] is False]
         nxt = db.one("SELECT due,status FROM films WHERE kind='bulletin' AND status NOT IN('expired','rejected','released') AND due>=? ORDER BY due LIMIT 1", time.strftime("%Y-%m-%d %H:%M"))
-        return {"waiting": [item(db, f) for f in core.waiting(db)], "working": films("status IN('planned','writing','producing') ORDER BY due, id"),
-                "blocked": films("status='blocked' ORDER BY since"), "ready": ready,
+        return {"waiting": lined([item(db, f) for f in core.waiting(db)]), "working": lined(films("status IN('planned','writing','producing') ORDER BY due, id")),
+                "blocked": lined(films("status='blocked' ORDER BY since")), "ready": lined(ready),
                 "reserve": {"ready": real, "target": LIMITS["reserve_target"], "warning": real <= LIMITS["reserve_warning"]},
                 "claude": {"paused": bool(lim["paused"]), "kind": lim["kind"], "resets_at": lim["resets_at"], "continues_at": lim["next_try"],
                            "five": lim["five"], "week": lim["week"], "five_resets": lim["five_resets"], "week_resets": lim["week_resets"]},
@@ -139,6 +144,24 @@ def create(db: DB | None = None, background: bool = True) -> FastAPI:
                 "steps": db.all("SELECT name,agent,kind,status,round,error,started,ended FROM steps WHERE film_id=? ORDER BY id", i),
                 "comments": db.all("SELECT c.id,c.version_id,c.t,c.text,c.status,c.change_made FROM comments c JOIN versions v ON v.id=c.version_id WHERE v.film_id=? ORDER BY c.id", i),
                 "events": db.all("SELECT at,what FROM events WHERE film_id=? ORDER BY id DESC LIMIT 60", i)}
+
+    @app.get("/api/films/{i}/journey")
+    def film_journey(i: int):
+        f = db.one("SELECT * FROM films WHERE id=?", i)
+        return journey.journey(db, f, bool(runner.limit()["paused"])) if f else JSONResponse({"detail": "There is no such item."}, 404)
+
+    @app.post("/api/films/{i}/pull_back")
+    def pull_back(i: int):
+        """News goes on without the owner, so he can stop any item before it is posted. Its files are kept."""
+        with db.tx() as c:
+            f = core.film(c, i)
+            if f["kind"] not in ("post", "bulletin"):
+                raise core.Refused("Only news can be pulled back. Films wait for your decision.")
+            if f["status"] in ("released", "rejected", "expired"):
+                raise core.Refused("This item is already posted." if f["status"] == "released" else "This item is already stopped.")
+            c.execute("UPDATE steps SET status='failed', error='pulled back' WHERE film_id=? AND status IN('queued','running')", (i,))
+            core.set_status(c, i, "rejected", "You pulled it back.")
+        return item(db, db.one("SELECT * FROM films WHERE id=?", i))
 
     @app.post("/api/films/{i}/decision")
     def decision(i: int, b: dict = Body()):

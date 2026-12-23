@@ -22,7 +22,7 @@ A web app that runs on the owner's Mac. The owner uploads a 30-day calendar. A c
 | Output | One film a day, from the calendar |
 | Reserve | Seven approved films, about one week |
 | Volume | Daily films in Telugu and English, news posts and two bulletins a day, from the start |
-| Approvals | Only inside the website on this Mac. No phone access, email or messages |
+| Approvals | Inside the website on this Mac, or by answering an email sent to the owner's own address. Each email belongs to one version, and only a plain yes approves |
 | If the owner is away | Films wait as long as needed. Unapproved bulletins expire when a newer one is ready |
 | Channels | One for now. Every film is tagged by show, so it can be split later |
 | Show look, voice and style | Chosen once per show from three options, then locked |
