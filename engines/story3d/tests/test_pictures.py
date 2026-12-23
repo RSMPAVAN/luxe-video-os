@@ -79,6 +79,7 @@ def test_gate_keeps_the_best_right_one(fake, shot):
 
 
 def test_gate_says_none_good(fake, shot):
+    shot["repair"] = False
     p, v = P.best(shot, run=fake[1], ask=lambda _: dict(pictures=[verdict(1, 9, same_cartoon_style=False), verdict(2, 9, bodies_right=False), verdict(3, 6)]))
     assert p is None and len(v) == 3
 
@@ -98,3 +99,15 @@ def test_a_second_tail_fails_even_with_a_kind_judge():
     assert not P.passed(v, ["dog"])
     v["characters"][0]["counts"] = {}
     assert not P.passed(v, ["dog"])
+
+
+def test_one_repair_and_it_is_checked_too(fake, shot):
+    asked = []
+
+    def ask(prompt):
+        asked.append(prompt)
+        if len(asked) == 1:
+            return dict(pictures=[verdict(i, 6, bad=0, fix="fold the right ear") for i in (1, 2, 3)])
+        return dict(pictures=[verdict(1, 5, bad=0), verdict(2, 9)])
+    p, v = P.best(shot, run=fake[1], ask=ask)
+    assert len(asked) == 2 and len(v) == 5 and p == v[4]["file"] and "fold the right ear" in fake[0][-1][0]

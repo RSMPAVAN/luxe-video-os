@@ -34,24 +34,24 @@ def mask(still, plate, d_still, d_plate):
     diff = np.linalg.norm(a - b, axis=2)
     near = d_still - d_plate
     near = near / max(1e-6, np.percentile(np.abs(near), 99.5))
-    seed = ((diff > 16) & (near > .12)).astype(np.uint8)
-    seed = cv2.morphologyEx(seed, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
+    # what stands in front of the plate, plus the paws and the shadow joined to it: on the ground depth alone cannot tell
+    body = ((diff > 9) & (near > .05)) | ((diff > 14) & (near > .02))
+    low = np.zeros_like(body)
+    low[int(np.percentile(np.nonzero(body)[0], 60)):] = True
+    seed = (body | (low & (diff > 11))).astype(np.uint8)
+    seed = cv2.morphologyEx(seed, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
     n, lab, st, _ = cv2.connectedComponentsWithStats(seed)
     if n < 2:
         raise RuntimeError("the still and the plate do not differ: no character found")
     big = 1 + np.argmax(st[1:, 4])
-    keep = np.isin(lab, [i for i in range(1, n) if st[i, 4] > .08 * st[big, 4]]).astype(np.uint8)
-    keep = cv2.morphologyEx(keep, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (31, 31)))
-    gc = np.full(keep.shape, cv2.GC_BGD, np.uint8)
-    gc[cv2.dilate(keep, np.ones((27, 27), np.uint8)) > 0] = cv2.GC_PR_BGD
-    gc[keep > 0] = cv2.GC_PR_FGD
-    gc[cv2.erode(keep, np.ones((17, 17), np.uint8)) > 0] = cv2.GC_FGD
-    cv2.grabCut(still, gc, None, np.zeros((1, 65)), np.zeros((1, 65)), 4, cv2.GC_INIT_WITH_MASK)
-    m = np.isin(gc, (cv2.GC_FGD, cv2.GC_PR_FGD)).astype(np.uint8)
-    n, lab, st, _ = cv2.connectedComponentsWithStats(m)
-    m = np.isin(lab, [i for i in range(1, n) if st[i, 4] > .05 * st[1:, 4].max()]).astype(np.uint8)
-    m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
-    return cv2.GaussianBlur(m.astype(np.float32), (0, 0), 1.3)
+    keep = np.isin(lab, [i for i in range(1, n) if st[i, 4] > .02 * st[big, 4]]).astype(np.uint8)
+    keep = cv2.morphologyEx(keep, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (15, 15)))
+    holes, _ = cv2.findContours(keep, cv2.RETR_CCOMP, cv2.CHAIN_APPROX_SIMPLE)
+    for c in holes:                                # small holes inside the body are body; real gaps between legs stay
+        if cv2.contourArea(c) < 400:
+            cv2.drawContours(keep, [c], -1, 1, -1)
+    m = cv2.morphologyEx(keep, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5)))
+    return cv2.GaussianBlur(cv2.GaussianBlur(m.astype(np.float32), (0, 0), 2.2).clip(.35, .65) * 3.333 - 1.1667, (0, 0), .9)
 
 
 def save16(path, d, lo, hi):

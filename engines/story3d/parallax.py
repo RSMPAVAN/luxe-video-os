@@ -117,7 +117,7 @@ for f in range(first, last + 1):
     C.location = PATH[0].lerp(PATH[1], k)
     look = Vector((0, 0, -focus)) * 1.0
     d = look - C.location
-    C.rotation_euler = Vector((d.x * .55, d.y * .55, d.z)).to_track_quat("-Z", "Y").to_euler()
+    C.rotation_euler = (math.atan2(d.y * .55, -d.z), -math.atan2(d.x * .55, -d.z), 0)      # turns a little to the character, never rolls
     br = math.sin(t * 2 * math.pi / 3.4)
     c = co.copy()                          # breathing: the chest rises, the feet stay on the ground
     w = np.exp(-((yy - .55) / .22) ** 2)

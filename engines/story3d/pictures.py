@@ -28,7 +28,7 @@ ROOT = Path(__file__).resolve().parents[2]
 CACHE = ROOT / "data/cache/pictures"
 VENV = ROOT / "data/models/image/venv/bin"
 MODEL, STEPS, QUANT, RECIPE = "flux2-klein-4b", 4, 4, 1
-GATE = 2                                  # raise it when the questions of the gate change
+GATE = 3                                  # raise it when the questions of the gate change
 CAST = json.loads((Path(__file__).parent / "cast.json").read_text())
 
 
@@ -129,7 +129,7 @@ def _verdict_shape(n, who):
     parts = sorted({q for w in who for q in CAST["characters"][w]["counts"]})
     return {"type": "object", "additionalProperties": False, "required": ["pictures"], "properties": {"pictures": {
         "type": "array", "minItems": n, "maxItems": n, "items": {"type": "object", "additionalProperties": False,
-            "required": ["number", "characters", "only_these", "bodies_right", "same_cartoon_style", "shows_the_shot", "score", "faults"],
+            "required": ["number", "characters", "only_these", "bodies_right", "same_cartoon_style", "shows_the_shot", "score", "faults", "fix"],
             "properties": {
                 "number": {"type": "integer"},
                 "characters": {"type": "array", "items": {"type": "object", "additionalProperties": False, "required": ["name", "counts", "checks"], "properties": {
@@ -138,7 +138,7 @@ def _verdict_shape(n, who):
                     "checks": {"type": "array", "items": {"type": "object", "additionalProperties": False, "required": ["what", "result"], "properties": {
                         "what": {"type": "string"}, "result": {"type": "string", "enum": ["yes", "no", "not visible"]}}}}}}},
                 "only_these": {"type": "boolean"}, "bodies_right": {"type": "boolean"}, "same_cartoon_style": {"type": "boolean"},
-                "shows_the_shot": {"type": "boolean"}, "score": {"type": "integer", "minimum": 0, "maximum": 10}, "faults": {"type": "string"}}}}}}
+                "shows_the_shot": {"type": "boolean"}, "score": {"type": "integer", "minimum": 0, "maximum": 10}, "faults": {"type": "string"}, "fix": {"type": "string"}}}}}}
 
 
 def judge(files, shot, ask=None):
@@ -160,7 +160,9 @@ def judge(files, shot, ask=None):
               "only_these: exactly the named characters are there, each once, and no other animal or person.\n"
               "bodies_right: count the legs, tails, ears, horns and paws you can see; nothing extra, missing, melted or joined wrongly.\n"
               "same_cartoon_style: eyes, face and muzzle have the same cartoon design as the sheet; false if it became a realistic animal or a different design.\n"
-              "shows_the_shot: the action, feeling and place are right.\nscore: 10 is a perfect match with the sheet. faults: one short plain sentence, or 'none'.")
+              "shows_the_shot: the action, feeling and place are right.\nscore: 10 is a perfect match with the sheet. faults: one short plain sentence, or 'none'.\n"
+              "fix: one or two short instructions to a painter that would correct this picture: say what must be seen and where in the picture, "
+              "for example 'the ear on the right side of the picture is folded over in the middle and its tip hangs down'. Empty if nothing is wrong.")
     if ask is None:
         sys.path.insert(0, str(ROOT))
         from luxe import claude
@@ -216,6 +218,18 @@ def best(shot, made=None, run=None, ask=None):
     first = shot.get("seed", 1)
     files = pictures(text, refs, shot.get("seeds") or [first, first + 100, first + 200], shot.get("size", (576, 1024)), run)
     v = judge(files, shot, ask)
+    if not any(x["passed"] for x in v) and shot.get("repair", True):
+        # nearly right is worth one correction: the best picture is painted over with the fault named
+        near = max(v, key=lambda x: x["score"])
+        if near["score"] >= 5 and near.get("fix"):
+            words, crops = [], []
+            for name in shot["who"]:
+                pics = sheet_refs(name, shot)[-1:]
+                crops += pics
+                words.append(f"Image {1 + len(crops)} shows the right design of the {CAST['characters'][name]['label']}: {CAST['characters'][name]['look']}.")
+            fix = f"Correct image 1. {near['fix'].strip().rstrip('.')}. Everything else in image 1 stays exactly the same: same place, same pose, same light, same camera. " + " ".join(words)
+            again = pictures(fix, [near["file"], *crops], [first, first + 100], shot.get("size", (576, 1024)), run)
+            v = v + [{**x, "number": len(v) + i + 1, "repaired": True} for i, x in enumerate(judge(again, shot, ask))]
     good = [x for x in v if x["passed"]]
     return (max(good, key=lambda x: x["score"])["file"] if good else None), v
 
@@ -224,7 +238,10 @@ def compose(shot, made=None):
     """Words and references for one shot. References keep a fixed order: characters first, then the place."""
     made = made or {}
     refs, words = [], []
-    n = 0
+    drawn = [made[r] if isinstance(r, str) and r in made else r for r in shot.get("refs", [])]
+    if shot.get("refs_first"):                         # the drawing leads when it sets the view
+        refs += drawn
+    n = len(refs)
     for name in shot.get("who", []):
         c = CAST["characters"][name]
         pics = sheet_refs(name, shot)
@@ -237,8 +254,8 @@ def compose(shot, made=None):
         # smaller references are much faster and need less memory; the picture itself stays full size
         refs.append({"image": str(made[place]) if place in made else CAST["places"][place]["ref"], "height": 768})
         words.append(f"The place is the same as in image {n}, {CAST['places'].get(place, {}).get('look', 'same buildings, same colours')}.")
-    for r in shot.get("refs", []):
-        refs.append(str(made[r]) if isinstance(r, str) and r in made else r)
+    if not shot.get("refs_first"):
+        refs += [str(d) if isinstance(d, Path) else d for d in drawn]
     text = " ".join([shot["text"].strip(), *words, shot.get("style", CAST["style"])])
     return text, refs
 
