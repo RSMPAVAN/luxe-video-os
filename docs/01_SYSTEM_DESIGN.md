@@ -18,7 +18,7 @@ A web app that runs on the owner's Mac. The owner uploads a 30-day calendar. A c
 | Subtitles | Telugu written in English letters, plain English for the English version |
 | Voice | Original designed voices: deep, clear, true Telugu accent, and a matching Indian English one |
 | Thinking | Claude Code, signed in with the owner's plan |
-| Signature | Each film opens on one real object, pulls back to reveal the story, and returns to it |
+| Signature | Each film opens on one real object, pulls back to reveal a person and their journey, and returns to it |
 | Output | One film a day, from the calendar |
 | Reserve | Seven approved films, about one week |
 | Volume | Daily films in Telugu and English, news posts and two bulletins a day, from the start |
@@ -26,7 +26,7 @@ A web app that runs on the owner's Mac. The owner uploads a 30-day calendar. A c
 | If the owner is away | Films wait as long as needed. Unapproved bulletins expire when a newer one is ready |
 | Channels | One for now. Every film is tagged by show, so it can be split later |
 | Show look, voice and style | Chosen once per show from three options, then locked |
-| Repository | New and private |
+| Repository | New. Public for now, by the owner's choice |
 | News | Ten extra agents, all-day monitoring, picture posts, five-minute anchor bulletins at 9 am and 9 pm. See `05_NEWS_DESK.md` |
 
 ## 3. The parts

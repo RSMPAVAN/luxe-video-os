@@ -20,6 +20,7 @@ Read this first if a session was lost. Then continue from "Doing now".
 - Agent files written from research, Director and Dialogue Writer first
 
 **Blocked, needs the owner**
-- First push: the repository must be private, and he says yes
-- Is the news anchor an original character, or a real person?
-- POTTA MAN: the design file says "a small kid", his drawing shows a grown man with a moustache. The drawing is being followed
+- Choice of 3D look and of voices, when the samples are ready
+
+**Decided on 24 December**
+- Whole system first, then one test film. Explainers are character journeys. The anchor is an invented character. POTTA MAN is a grown man. The repository is public

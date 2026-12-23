@@ -32,7 +32,7 @@ You are building a private AI video studio for one owner. Read `docs/01_SYSTEM_D
 - Never say something works if you did not run it. Say what was not tested.
 - Look up current documentation before using any outside service. Prices and models in these files were checked on 23 and 24 December 2026 and will change.
 - Update `LUXE_PLANNER.md` at the end of every session.
-- Small commits. Nothing is pushed until the owner says yes to the first push, and the repository must be private.
+- Small commits. The owner allowed a public repository on 24 December 2026. Before every push, scan for keys and private data. Never push `.env` or `data/`, and never force a push.
 
 ## Google accounts
 

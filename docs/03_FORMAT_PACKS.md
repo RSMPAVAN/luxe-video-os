@@ -18,11 +18,13 @@ A pack holds everything that makes one type of video different. The core never c
 ## The nine packs
 
 ### 1. Explainers. First to build
-- **Test show:** the history of India. One topic, one object, 30 to 60 seconds.
-- **Shape:** object, strange fact, why it matters, the turn, back to the object, outro.
+- **Test show:** the history of India. One topic, one person, one object, 30 to 60 seconds.
+- **Always a character's journey, never plain animation.** The viewer follows one person who wants something, meets a problem, feels it and is changed by it. The facts arrive through what happens to that person.
+- **Shape:** the person and the object in a tense moment, what they want, the strange fact that stands in the way, the turn, what it cost or gave them, back to the object, outro.
+- **Invented people:** a character who is not in the sources is written as an ordinary person of that time, never named as a historical figure, and the description says that he or she is invented.
 - **Attention:** promise something in the first three seconds. Pay it after the middle, never at once. Open one new question before the end.
 - **Checks:** at least four sources, one of them close to the event. Debated points are said to be debated.
-- **Agents:** 22 or fewer. No costume, makeup, choreography or action unless a person moves on screen.
+- **Agents:** Costume, Makeup and Casting always work, because a person is always on screen. Choreography and Action only when needed.
 
 ### 2. Podcasts. Planned, M8
 - **Shows:** The Encounter, brand podcasts, celebrity podcasts.
@@ -56,12 +58,12 @@ A pack holds everything that makes one type of video different. The core never c
 - **Show book:** who trusts whom, what broke, who remembers it.
 
 ### 8. POTTA MAN. M5
-- **Who:** a small kid with a big potta. The owner designs him. Do not invent his look, name, age or way of talking.
+- **Who:** a grown man with a big potta, curly hair, round glasses and a moustache, as in the owner's drawing. The owner designs him. Do not invent his look, name, age or way of talking.
 - **Tone:** subtle satire about society. He is innocent and asks the question adults avoid.
 - **Aim at** habits, systems, queues, pretence and power. Never at religion, caste, region, body or poverty. His potta is his charm, not the insult.
 - **Joke method:** write twenty, a separate critic keeps three, the owner sees those three inside one script.
 - **Memory:** jokes the owner approved or rejected, with his reason.
-- **Audience:** he is a kid, the show is for everyone. Check the platform's rules for children's content before release.
+- **Audience:** everyone.
 - **Model:** needs a face that acts. Test a ten-second scene before planning any episode.
 
 ### 9. News Desk. N1 and N2
