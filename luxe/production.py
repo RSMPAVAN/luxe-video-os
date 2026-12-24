@@ -75,6 +75,14 @@ def _album(f: dict) -> Path:
     return p / "album.json"
 
 
+def _close(seen: list[dict], who: list[str]) -> dict | None:
+    """Two or three characters in one wide shot are small on the screen. There the closest picture will do when bodies, number and style are
+    right and at most two small marks of each are off. The owner is told. One character alone is never let through like this."""
+    ok = [v for v in seen if len(who) > 1 and v["score"] >= 5 and all(sum(q["result"] == "no" for q in c["checks"]) <= 2 for c in v["characters"])
+          and _right({**v, "characters": [{**c, "checks": [{**q, "result": "yes"} for q in c["checks"]]} for c in v["characters"]]}, who)]
+    return {**max(ok, key=lambda v: v["score"]), "passed": False} if ok else None
+
+
 def album(f: dict) -> dict:
     p = _album(f)
     return json.loads(p.read_text()) if p.exists() else {"people": {}, "places": {}}
@@ -382,6 +390,7 @@ def stills(db, f: dict, s: dict) -> dict:
         if not good:
             good, more = _repair({**base, "text": x["picture"]}, seen, first)
             seen += more
+            good = good or _close(seen, x["who"])
         if not good:                                          # the words ask for too much: say it more simply, once
             key = _key(x["picture"], first)
             if key not in simpler:
@@ -398,6 +407,7 @@ def stills(db, f: dict, s: dict) -> dict:
             safe = {w: {**q, "pose": "quarter"} for w, q in base["cast"].items()}
             good, more = _try({**base, "text": simpler[key], "cast": safe}, made, range(again, again + 3))
             seen += more
+            good = good or _close(more, x["who"])
         if not good:
             raise RuntimeError(f"Shot {n} has no usable picture: {seen[-1]['faults']}")
         weak = "" if good.get("passed", True) else good["faults"]     # a small fault is told to the owner

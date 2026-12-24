@@ -173,6 +173,13 @@ def test_a_wrong_character_never_gets_through(film):
     assert s.status(seen["id"]) == "blocked" and "no usable picture" in s.film(seen["id"])["blocked_why"]
 
 
+def test_small_marks_may_be_off_only_when_two_share_a_shot():
+    v = lambda n, bodies=True: {"score": 5, "bodies_right": bodies, "only_these": True, "same_cartoon_style": True, "shows_the_shot": False, "faults": "ear",
+                                "characters": [{"name": w, "counts": dict.fromkeys(KNOWN["characters"][w]["counts"], 0), "checks": [{"what": "x", "result": "no" if i < n else "yes"} for i in range(4)]} for w in ("dog", "cat")]}
+    assert p._close([v(2)], ["dog", "cat"])["faults"] == "ear"
+    assert not p._close([v(3)], ["dog", "cat"]) and not p._close([v(1, False)], ["dog", "cat"]) and not p._close([v(1)], ["dog"])
+
+
 def test_no_free_card_waits(film, monkeypatch):
     s, seen = film
     import colab
