@@ -23,7 +23,9 @@ Read this first if a session was lost. Then continue from "Doing now".
 - POTTA MAN in 3D, front view (`data/characters/potta_man/3d_front.png`). Website as a journey
 
 **Doing now**
-- Trial scene of the four animals: `python scripts/trial.py` continues where it stopped, result in `data/films/9000/`. It is a test, not a film
+- Trial scene of the four animals: all 12 pictures done, whole edit works (24 s, camera moves only, `python scripts/trial.py camera`). Real movement still to do: `python scripts/trial.py`
+- Colab ON HOLD: no card was free 07:55 to 10:38, and the balance went from 597.61 (07:33) to exactly 200.00 (10:42) without any machine of ours (all 144 requests refused, 503). The owner checks the account first
+- Subtitles can cover the mouth in close-ups, and the last words of a line can stay on screen into the next shot: to fix
 - Voices: the owner refused every first voice (too bookish, English not South Indian). Svara samples are in `data/voicetest2/`, waiting for the owner. Best alternative: a one-minute recording of a person who agrees
 
 **Next**
