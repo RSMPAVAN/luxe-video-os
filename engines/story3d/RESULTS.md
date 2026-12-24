@@ -25,7 +25,6 @@ If none passes, one repair is tried twice. If that fails too the answer is "none
 One check of three pictures uses 17,000 to 31,000 tokens of the owner's plan; a repair adds about 27,000.
 The checker is also an AI: it can miss a fault, so the owner's look at the film stays the real approval.
 
-@@SHOTS@@
 
 ## What we learned about wording
 

@@ -9,7 +9,7 @@ Read this first if a session was lost. Then continue from "Doing now".
 - Real run with a hard kill in the middle: the film finished, no finished step was repeated
 - Server on 127.0.0.1:8899, calendar upload and planner, daily backup, start at login (`scripts/start_at_login.py`, `--remove` to undo)
 - All eight screens of the website, running on the real server
-- Writing room (`luxe/story.py`): research with web sources, ideas, script, check, for explainers, farm house, POTTA MAN and movie reviews. An approved script then waits: pictures are not joined yet
+- Writing room (`luxe/story.py`): research with web sources, ideas, script, check, for explainers, farm house, POTTA MAN and movie reviews. After the owner's yes, `luxe/production.py` makes the film
 
 **The owner's first films** (`scripts/launch_week.py`): 25 Dec Lord Shiva, 26 Dec Indian Railways, 27 Dec farm house, 28 Dec POTTA MAN on marriage pressure, 29 Dec Dada review. Scripts are being written
 
@@ -18,15 +18,17 @@ Read this first if a session was lost. Then continue from "Doing now".
 - Kohinoor series (10 episodes), calendar to 3 January; Trend Scout with three more series from 4 January
 - Claude's 5-hour limit was met for real on 24 December: paused, showed the reset time, continued by itself
 
+- Production (`luxe/production.py`): plan, voices, characters, shots, movement, edit, checks. Tested with stand-ins; a real trial scene is running
+- Movement: Wan 2.2 on Colab works (24 December, A100: 165 s per 5 s clip at 480x832, 9.6 units an hour, about 11 units per film expected). 720p does not fit on a 40 GB card
+- POTTA MAN in 3D, front view (`data/characters/potta_man/3d_front.png`). Website as a journey
+
 **Doing now**
-- Pictures: FLUX.2 klein 4B on this Mac, references kept across shots, automatic gate for wrong ears, tails, colours (`engines/story3d/pictures.py`)
-- Movement: Wan 2.2 on Colab (`engines/motion/`), hard stop at 15 units per test. No A100 was free on 24 December at 02:30, a loop keeps asking
-- Website redesign: each film as a journey through its stages
-- Voices: owner to choose
+- Trial scene of the four animals: `python scripts/trial.py` continues where it stopped, result in `data/films/9000/`. It is a test, not a film
+- Voices: the owner refused every first voice (too bookish, English not South Indian). Svara samples are in `data/voicetest2/`, waiting for the owner. Best alternative: a one-minute recording of a person who agrees
 
 **Next**
-- Join the parts: explainer show (M4), then POTTA MAN (M5), bulletin video (N2)
-- Agent files written from research, Director and Dialogue Writer first
+- Put the chosen voices into `packs/*/look.yaml`
+- News bulletin video (N2)
 
 **Blocked, needs the owner**
 - Email: app password through `Connect email.command`
