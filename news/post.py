@@ -12,7 +12,7 @@ from PIL import Image
 from luxe import claude, core
 from luxe.config import DATA
 from luxe.db import event
-from news import grouping, picture, safe
+from news import grouping, photo, picture, safe
 from news.db import config, feeds
 from news.words import (DATA_RULE, DESIGN, POST, READER, SAFETY, STANDARDS, STYLE, VERIFY, copied, judge, merge_careful, numbers, tidy, unsourced_numbers, wrap)
 
@@ -175,18 +175,20 @@ Leave out any claim that touches the never list. Keep it neat, calm and useful: 
 The post:
 - headline: at most 50 characters, two short lines. It states the main fact. headline_en: the same in English, for our own list.
 - place_te: the place, one or two words.
-- facts: exactly three, each at most 85 characters: 1 what happened. 2 who and where. 3 depends on third.
+- facts: exactly three, each at most 85 characters: 1 what happened. 2 the most useful thing the headline does not say, at most 60 characters. 3 depends on third.
 - third: "next" if the claims say what comes next, else "more" for the most useful fact not said yet, else "unknown", only when a claim itself says that something is not known or not decided yet. That our reports are silent about a thing never means that it is unknown: do not write that a date, place or detail "is not known yet" by yourself. With few claims, say the main point in other words from the reader's side.
 - caption: 2 to 5 sentences with more detail. When reports differ, say so and name who says what. Do not list the sources, they are added after it. When you name an outlet, put it in quotes so it is clear that it is a name: ‘వార్త’ దినపత్రిక, ‘తెలంగాణ టుడే’.
   Leave out a term the claims do not explain and an ordinary reader would not know.
 - tags: Telugu or English words without #.
 - claims, headline_claims, caption_claims: the numbers of the claims each part stands on.
-- visual, the picture in the middle. We never use photos. Choose one kind:
+- photo_of: up to 4 names in English to look for a free photo of, best first, as an encyclopedia would name them: the building, place, body, team or well known person the claims are about ("Barabati Stadium", "Osmania University"). A person only if the claims say who they are. Never a general word ("telephone exchange"). [] if nothing fits.
+- visual, the picture that is used when no free photo exists. Choose one kind:
   number: one figure tells the story. number is the figure as shown, short ("90%", "రూ.5,194 కోట్లు"), label is what it counts, at most 60 characters.
   Never show the number of dead or injured this way: use a map.
   chart: only if two or more comparable numbers are in the claims. bars with short Telugu labels, unit says what is measured.
   map: the place matters more than any number. place must be one of: {", ".join(places)}.
-  text: none of these fit. label is one plain sentence, at most 70 characters, that adds something the headline does not say.
+  text: none of these fit. label is one plain sentence, at most 60 characters, that adds something the headline does not say. It stands large under the photo.
+  Except for text, the second fact stands large under the picture: it must add something to the headline and be understood without the first fact.
   Fill the fields you do not use with "" or [].
 - correction_te: "" unless told otherwise.
 
@@ -304,7 +306,7 @@ def agent(db, f: dict, s: dict) -> claude.Reply:
         return claude.run(reader_prompt(finished(output(db, f, "write"), output(db, f, "picture")), used), schema=READER, model=m["reader"], timeout=600)
     old = output(db, f, "design") or output(db, f, "write")
     return claude.run("You are the Visual Editor of a small Telugu news desk. The owner commented on a picture post. Change only the picture in the middle, as he asks.\n"
-                      "kinds: map (place must be one of: " + ", ".join(grouping.places()) + "), chart (bars from the claims only), number, text. Never a photo.\n"
+                      "kinds: map (place must be one of: " + ", ".join(grouping.places()) + "), chart (bars from the claims only), number, text. A photo is looked for again by itself.\n"
                       "needs_new_words: true if a comment asks for other words in the headline, facts or caption, which you may not change. what_changed: one short English sentence.\n"
                       f"The owner's comments: {json.dumps(notes(db, f), ensure_ascii=False)}\nThe picture now: {json.dumps(old['visual'], ensure_ascii=False)}\n"
                       + wrap("claims", research["claims"]), schema=DESIGN, model=m["design"], timeout=600)
@@ -329,13 +331,14 @@ def work(db, f: dict, s: dict) -> dict:
         fix = w["correction_te"] if correction(db, f) else ""
         d = {"area": story["area"], "place_te": w["place_te"], "headline": w["headline"], "facts": [x["te"] for x in w["facts"]], "third": w["third"], "visual": visual,
              "sources": names[:4], "at": time.time(), "correction": fix}
+        ph = photo.pick(w.get("photo_of", []), w["headline"], " ".join(d["facts"]), config()["models"]["design"])
+        d["photo"] = ph and {"file": DATA / ph["file"], "credit": ph["credit"]}
         out = core.folder(f["id"]) / f"post_r{rnd}.png"
         m = picture.draw(d, out)
-        # no source has a photo in it, so there is nothing to credit except our own map
-        tail = "\n\nఆధారాలు: " + ", ".join(names) + "".join(f"\n{r['outlet']}: {r['link']}" for r in rows)
+        tail = "\n\nఆధారాలు: " + ", ".join(names) + "".join(f"\n{r['outlet']}: {r['link']}" for r in rows) + (f"\nఫోటో (కత్తిరించినది): {ph['credit']}, {ph['page']}" if ph else "")
         help_ = "\n\nసహాయం కావాలంటే టెలి మానస్‌కు ఉచితంగా ఫోన్ చేయండి: 14416" if "suicide" in f["careful"] else ""
         cap = (f"సవరణ: {fix}\n\n" if fix else "") + f"{w['headline']}\n\n{w['caption']}{help_}{tail}\n\n" + " ".join("#" + t.replace(" ", "").lstrip("#") for t in w["tags"])
-        return {"file": str(out.relative_to(DATA)), "measured": m, "caption": cap, "visual": visual, "sources": names}
+        return {"file": str(out.relative_to(DATA)), "measured": m, "caption": cap, "visual": visual, "photo": ph, "sources": names}
     p = output(db, f, "picture")
     now = db.all("SELECT * FROM news_items WHERE story_id=?", story["id"])     # with the reports that came in while we wrote
     read, seen = output(db, f, "reader"), [{**r, "number": n} for n, i in enumerate(research["items"], 1) for r in now if r["id"] == i]
@@ -361,14 +364,14 @@ def checks(db, story: dict, research: dict, w: dict, p: dict, rows: list[dict]) 
     row = lambda check, good, value: {"check": check, "ok": bool(good), "value": value}
     return [row("size", size == (1080, 1350), f"{size[0]} x {size[1]}"),
             row("picture drawn", colours > 30, f"{colours} colours"),
-            row("headline", m["headline_lines"] <= 2 and m["headline_size"] >= 60, f"{m['headline_lines']} lines, size {m['headline_size']:g}"),
+            row("headline", m["headline_lines"] <= 2 and m["headline_size"] >= 70 and m["fact_size"] >= 42, f"{m['headline_lines']} lines, size {m['headline_size']:g}"),
             row("everything fits", not m["over"] and not m["spill"] and m["bottom"] <= 1350 and m["picture_height"] >= 330, ", ".join(m["over"]) or f"picture height {m['picture_height']}"),
             row("Telugu font", m["font"], "Anek Telugu"),
             row("sources", ok, why or f"{s['independent']} independent" + (", one official" if s["official"] else "")),
             row("every fact has a source", rows and all(c["reports"] for c in research["claims"]), f"{len(research['claims'])} claims, {len(rows)} reports"),
             row("numbers", not bad, ", ".join(bad) or "all found in the reports"),
             row("own words", not copy, copy or "no long run of a report's words"),
-            row("no photo", m["photos"] == 0, f"our own {p['visual']['kind']}")]
+            row("photo", m["photos"] == (1 if p.get("photo") else 0), f"{p['photo']['name']}: {p['photo']['credit']}" if p.get("photo") else f"no free photo, our own {p['visual']['kind']}")]
 
 
 # -- the end of a round -------------------------------------------------------------------------------------

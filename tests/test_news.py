@@ -7,7 +7,7 @@ import httpx
 import pytest
 
 from luxe import claude, core, packs
-from news import api, bulletin, collector, db as ndb, desk, grouping, picture, post, safe, words
+from news import api, bulletin, collector, db as ndb, desk, grouping, photo, picture, post, safe, words
 from news.telugu import sound
 
 SAMPLE = json.loads((Path(__file__).parent / "news_sample.json").read_text())
@@ -39,7 +39,7 @@ def test_an_item_is_stored_short_and_clean():
 
 @pytest.fixture
 def desk_db(studio, monkeypatch):
-    for m in (picture, post, bulletin, api):
+    for m in (photo, picture, post, bulletin, api):
         if hasattr(m, "DATA"):
             monkeypatch.setattr(m, "DATA", studio.db.path.parent)
     monkeypatch.setattr("luxe.server.DATA", studio.db.path.parent)
@@ -126,7 +126,7 @@ NOW = time.time()
 GOOD = {"headline": "పొగమంచుతో తొమ్మిది రైళ్ల రాకపోకలకు బ్రేక్", "headline_en": "Fog stops 9 trains", "headline_claims": [1], "place_te": "వరంగల్",
         "facts": [{"te": "ఉదయం పొగమంచు వల్ల 9 రైళ్లు నిలిచిపోయాయి.", "claims": [1]}, {"te": "కాజీపేట దగ్గర ఆపినట్లు రైల్వే తెలిపింది.", "claims": [1, 2]}, {"te": "ఎప్పుడు మొదలవుతాయో రైల్వే ఇంకా చెప్పలేదు.", "claims": []}],
         "third": "unknown", "caption": "పొగమంచు తగ్గిన తర్వాతే రైళ్లు కదులుతాయని రైల్వే అధికారులు వివరించారు.", "caption_claims": [2], "tags": ["పొగమంచు", "రైళ్లు", "వరంగల్"],
-        "visual": {"kind": "map", "place": "Warangal", "number": "", "label": "", "claims": [2], "bars": [], "unit": ""}, "correction_te": ""}
+        "visual": {"kind": "map", "place": "Warangal", "number": "", "label": "", "claims": [2], "bars": [], "unit": ""}, "photo_of": [], "correction_te": ""}
 
 
 READ = {"stop": False, "reason": "", "subject": "weather", "never": [], "names": [{"name": "కాజీపేట", "report": 1, "words": "stopped near Kazipet"}]}
@@ -437,3 +437,64 @@ def test_an_older_database_gets_the_new_column(tmp_path):
     for _ in range(2):
         setup(d)
     assert "held_with" in {c["name"] for c in d.all("PRAGMA table_info(news_stories)")}
+
+
+# -- photos ---------------------------------------------------------------------------------------------------
+@pytest.fixture
+def wiki(monkeypatch, tmp_path):
+    """Wikimedia, made up: two people with one name, one photo that is not free, one that is too small."""
+    from PIL import Image
+    free = {"LicenseShortName": {"value": "CC BY-SA 4.0"}, "Artist": {"value": "<a href='x'>Some One</a>"}}
+    files = {"right.jpg": (1600, 1200, free), "other.jpg": (1600, 1200, free), "closed.jpg": (1600, 1200, {"LicenseShortName": {"value": "Fair use"}}), "nc.jpg": (1600, 1200, {"LicenseShortName": {"value": "CC BY-NC 4.0"}}), "small.jpg": (300, 200, free)}
+
+    def get(url, **p):
+        if p["action"] == "wbsearchentities":
+            return {"search": [{"id": f"Q{i}", "label": x, "description": "about " + x} for i, x in enumerate(files)]}
+        if p["action"] == "wbgetentities":
+            return {"entities": {f"Q{i}": {"claims": {"P18": [{"mainsnak": {"datavalue": {"value": x}}}]}} for i, x in enumerate(files)}}
+        w, h, m = files[p["titles"][5:]]
+        return {"query": {"pages": {"1": {"imageinfo": [{"width": w, "height": h, "url": "https://example.org/" + p["titles"][5:], "descriptionurl": "https://example.org/page", "extmetadata": m}]}}}}
+
+    def fetch(c):
+        to = photo.DATA / "cache" / "newsphotos" / c["file"]
+        to.parent.mkdir(parents=True, exist_ok=True)
+        Image.effect_noise((1600, 1200), 90).convert("RGB").save(to)
+        return to
+    monkeypatch.setattr(photo, "_get", get)
+    monkeypatch.setattr(photo, "fetch", fetch)
+    return photo
+
+
+def test_only_free_and_large_photos_are_offered(wiki):
+    assert [(c["file"], c["by"]) for c in wiki.candidates(["Name"] , each=5)] == [("right.jpg", "Some One"), ("other.jpg", "Some One")]
+
+
+def test_a_photo_is_used_only_when_the_visual_editor_is_sure(wiki, monkeypatch):
+    seen = []
+    say = lambda n: monkeypatch.setattr(claude, "run", lambda p, **k: seen.append((p, k)) or claude.Reply(ok=True, data={"choice": n, "why": "w"}))
+    say(0)
+    assert wiki.pick(["Name"], "h", "f") is None
+    say(2)
+    assert wiki.pick(["Name"], "h", "f")["credit"] == "Some One, CC BY-SA 4.0"
+    assert "Same name is not enough" in seen[0][0] and seen[0][1]["tools"] == "Read"
+    assert wiki.pick([], "h", "f") is None
+    def down(*a, **k):
+        raise httpx.ConnectError("no net")
+    monkeypatch.setattr(wiki, "_get", down)
+    assert wiki.pick(["Name"], "h", "f") is None, "a missing photo never stops the news"
+
+
+def test_a_post_with_a_photo_names_the_photographer(story, wiki, monkeypatch):
+    real = claude.run
+    monkeypatch.setattr(claude, "run", lambda p, **k: claude.Reply(ok=True, data={"choice": 1, "why": "w"}) if k.get("schema") is words.PHOTO else real(p, **k))
+    story.claude.write = [{**GOOD, "photo_of": ["Kazipet"]}]
+    i, _ = start(story)
+    v = story.ver(i, "final")
+    rows = {x["check"]: x for x in json.loads(v["checks"])}
+    assert not [x for x in rows.values() if not x["ok"]]
+    assert "Some One, CC BY-SA 4.0" in rows["photo"]["value"] and "Some One, CC BY-SA 4.0, https://example.org/page" in json.loads(v["meta"])["caption"]
+
+
+def test_the_headline_is_cut_into_two_even_lines():
+    assert picture.two_lines("అణు కరెంటు: 2047కు 100 గిగావాట్ల గురి")[1].replace("\u00a0", " ") == "100 గిగావాట్ల గురి"
+    assert picture.two_lines("BSNL") == ["BSNL"]

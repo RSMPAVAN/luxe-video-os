@@ -72,19 +72,20 @@ flowchart LR
 
 Size 1080 x 1350.
 
+Look asked for by the owner on 24 December 2026, with a reference picture. The samples wait for his yes:
+
 | Area | Holds |
 |---|---|
-| Top | Category and place, then the headline in Telugu, two lines at most |
-| **Centre** | The picture |
-| Below | Three short facts: what happened, who and where, what next |
-| Bottom line | Source names, date and time, LUXE mark |
-| Caption | Fuller description, sources, tags |
+| Top, black band | The headline in Telugu, two very large lines: the first white, the second orange (#F5A331) |
+| **Centre** | One large picture over the full width, LUXE mark in its corner, photo credit small below |
+| Below, black band | One key fact, large, orange |
+| Bottom line | Source names and date, white |
+| Caption | Fuller description, the other facts, sources, photo credit with link, tags |
 
-**Where the picture comes from, in this order**
-1. Our own map, chart or illustration
-2. Official photos released for media use
-3. Pictures with a licence that allows this use, with credit
-4. A clean text design with no photo
+**Where the picture comes from, in this order** (`news/photo.py`)
+1. A real photo from Wikimedia with a licence that allows use and cutting (public domain, CC0, CC BY, CC BY-SA), with credit. The Visual Editor looks at it and must be certain that it shows the very person, place or building of the story. The same name is not enough
+2. Our own map or chart
+3. A clean text design with no photo
 
 Never take a photo from a newspaper's site or feed. One copyright complaint can take down posts, and several can take down the account. Never use AI to make a realistic picture of a real incident or politician.
 
