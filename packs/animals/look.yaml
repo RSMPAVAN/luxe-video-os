@@ -2,6 +2,8 @@ style: "Keep the exact cartoon design of the reference pictures: a stylised 3D a
 rules: |
   Only the four animals, no people. They stand, sit, walk and lie like real animals and never use a paw like a hand. The comedy is in the eyes, the ears and the timing.
   Wide shots show who is where, close shots show who just had a wrong idea. Dog small, cat smallest, cow and buffalo very big beside them.
+  The dog's two different ears are his face: show him from the front, or in three-quarter view turned to the right side of the picture. Never in side view and never turned to the left. If he looks at someone, put them to the right of him or behind the camera.
+no_poses: [back, side]
 characters: [dog, cat, cow, buffalo]
 places: [outside, yard, inside, mud]
 voices: [te_dog_a, te_cat_a, te_cow_a, te_buffalo_a, te_tale_a]

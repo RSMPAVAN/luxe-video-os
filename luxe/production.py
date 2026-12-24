@@ -110,7 +110,7 @@ def problems(plan: dict, script: dict, k: dict, known: dict, old: dict) -> list[
             bad.append(f"Shot {n}: there is no place called {s['place']}.")
         for p in s["poses"]:
             c = known["characters"].get(p["who"])
-            if c and (p["pose"] not in c.get("body", {}) or p["face"] not in c.get("face", {})) and "sheet" in c:
+            if c and (p["pose"] not in c.get("body", {}) or p["pose"] in k.get("no_poses", []) or p["face"] not in c.get("face", {})) and "sheet" in c:
                 bad.append(f"Shot {n}: {p['who']} has no pose {p['pose']} or face {p['face']}.")
     same = {}
     for s, v in cast.items():
@@ -136,7 +136,7 @@ def plan(db, f: dict, s: dict) -> claude.Reply:
     k, script, al = look(f), script_of(db, f), album(f)
     known, last, final = _known(k), output(db, f["id"], "plan"), prev(db, f, "final")
     j = lambda x: json.dumps(x, ensure_ascii=False)
-    line = lambda n, c: f"- {n}: {c['look']}" + (f" | poses: {', '.join(c['body'])} | faces: {', '.join(c['face'])}" if "sheet" in c else "")
+    line = lambda n, c: f"- {n}: {c['look']}" + (f" | poses: {', '.join(b for b in c['body'] if b not in k.get('no_poses', []))} | faces: {', '.join(c['face'])}" if "sheet" in c else "")
     timeline = json.loads(final["meta"]).get("timeline", []) if final else []
     notes = []
     for c in comments(db, f):
@@ -288,6 +288,25 @@ def _try(shot: dict, made: dict, seeds: range) -> tuple[dict | None, list[dict]]
     return (max(ok, key=lambda x: x["score"]) if ok else None), seen
 
 
+def _repair(shot: dict, seen: list[dict], first: int) -> tuple[dict | None, list[dict]]:
+    """Nearly right is worth one correction: the best picture is painted over with its fault named."""
+    import pictures
+    near = max(seen, key=lambda v: v["score"])
+    if near["score"] < 5 or not near.get("fix"):
+        return None, []
+    refs, words, more = [near["file"]], [], []
+    for n in shot["who"]:
+        refs += pictures.sheet_refs(n, shot)[-1:]
+        words.append(f"Image {len(refs)} shows the right design of the {pictures.CAST['characters'][n]['label']}: {pictures.look(n, shot)}.")
+    text = (f"Correct image 1. {near['fix'].strip().rstrip('.')}. Everything else in image 1 stays exactly the same: same place, same pose, same light, same camera. " + " ".join(words))
+    for seed in (first, first + 1):
+        v = pictures.judge([pictures.picture(text, refs, seed, shot["size"])], shot, _ask(1, shot["who"]))[0]
+        more.append(v)
+        if _right(v, shot["who"]):
+            return v, more
+    return None, more
+
+
 def _right(v: dict, who: list[str]) -> bool:
     """The right characters with the right bodies in the right style. Only the acting or the framing differs a little."""
     import pictures
@@ -360,11 +379,14 @@ def stills(db, f: dict, s: dict) -> dict:
         base = {"who": x["who"], "place": x["place"], "size": (576, 1024), "style": k["style"], "cast": {q["who"]: {"pose": q["pose"], "face": q["face"]} for q in x["poses"]}}
         first = 1 + 100 * (x["take"] - 1)
         good, seen = _try({**base, "text": x["picture"]}, made, range(first, first + 3))
+        if not good:
+            good, more = _repair({**base, "text": x["picture"]}, seen, first)
+            seen += more
         if not good:                                          # the words ask for too much: say it more simply, once
             key = _key(x["picture"], first)
             if key not in simpler:
                 r = claude.run(f"A picture model failed three times on this shot of an animated film. Write it again in simpler words: same moment, same feeling, same characters ({', '.join(x['who'])}), "
-                               f"easier pose and angle, fewer things. English, at most 45 words.\nShot: {x['picture']}\nWhat went wrong: {[v['faults'] for v in seen]}",
+                               f"easier pose and angle, fewer things, faces seen from the front or in three-quarter view turned to the right side of the picture. English, at most 45 words.\nShot: {x['picture']}\nWhat went wrong: {[v['faults'] for v in seen]}",
                                schema={"type": "object", "required": ["picture"], "properties": {"picture": {"type": "string"}}}, model="sonnet")
                 if r.limited:
                     raise Limited(r)
@@ -372,7 +394,9 @@ def stills(db, f: dict, s: dict) -> dict:
                     raise RuntimeError(r.error)
                 simpler[key] = r.data["picture"]
                 note.write_text(json.dumps(simpler, ensure_ascii=False))
-            good, more = _try({**base, "text": simpler[key]}, made, range(first, first + 3))
+            again = first + 10 * max(0, (s.get("tries") or 1) - 1)          # a second try of this step paints new pictures
+            safe = {w: {**q, "pose": "quarter"} for w, q in base["cast"].items()}
+            good, more = _try({**base, "text": simpler[key], "cast": safe}, made, range(again, again + 3))
             seen += more
         if not good:
             raise RuntimeError(f"Shot {n} has no usable picture: {seen[-1]['faults']}")
