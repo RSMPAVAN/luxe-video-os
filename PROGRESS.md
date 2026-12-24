@@ -26,7 +26,9 @@ Read this first if a session was lost. Then continue from "Doing now".
 - Trial scene of the four animals: all 12 pictures done, whole edit works (24 s, camera moves only, `python scripts/trial.py camera`). Real movement still to do: `python scripts/trial.py`
 - Colab ON HOLD: no card was free 07:55 to 10:38, and the balance went from 597.61 (07:33) to exactly 200.00 (10:42) without any machine of ours (all 144 requests refused, 503). The owner checks the account first
 - Subtitles can cover the mouth in close-ups, and the last words of a line can stay on screen into the next shot: to fix
-- Voices: the owner refused every first voice (too bookish, English not South Indian). Svara samples are in `data/voicetest2/`, waiting for the owner. Best alternative: a one-minute recording of a person who agrees
+- Voices: Svara refused too (24 December): sounds like AI, "కదా" said with a hard sound. New strict letter check in `data/voicetest3/ear.py`. One voice per character, best of up to 6 tries, in `LUXE Pictures/9 Character voices`, waiting for the owner. Better way: Gemini TTS with the owner's own free key, `Connect voice.command` makes all 8 characters
+- News pictures: new look, 16:9, one free Wikimedia photo (`news/photo.py`), small letters. Samples in `LUXE Pictures/4 News posts/new style`, waiting for his yes
+- After the voices: the owner assigns the kinds of work, then the plan is updated. 16 reference videos were studied: explainers go problem, "కానీ", "అందుకే మీరు"; animal stories have almost no talking
 
 **Next**
 - Put the chosen voices into `packs/*/look.yaml`
