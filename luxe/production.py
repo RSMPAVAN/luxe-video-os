@@ -161,6 +161,7 @@ How the pictures are made: a picture model gets the character sheet, the place a
 - voices: one for every speaker. size: 1 is the voice as it is, below 1 is deeper. Two speakers never share both voice and size.
 - shots: one or two for each line, in order, 14 to 22 in all. A line of more than 9 words needs two. share: the part of the line's time, the shares of one line add up to 1. At most two characters in a shot if the story allows it, three at the very most, and nobody who is not in `who`: no crowds, no hands of others.
 - picture: in English, one single moment, frozen: shot size, angle, who is where, what the hands or paws do, the face, the light. It must be possible to draw. Never write text in the picture. Say what is there, not what is not there.
+- What the picture model cannot do, so never ask for it: a character from behind or half hidden, a shadow, reflection or mirror that shows a shape, a view through something, an exact gesture of single fingers, more than one action at once, a face that shows two feelings. Show faces from the front, three-quarter or side. If the story needs a shadow or something hidden, show the face of the one who sees it.
 - movement: what moves in the next seconds: the body, the eyes, hair, cloth, rain, dust. One action. If the character speaks in this shot, write that the mouth moves as it talks.
 - poses: for characters with a sheet the nearest pose and face from their lists, otherwise leave them out.
 - Never two shots after each other with the same size and angle. The first shot stops a thumb. The last one stays with a feeling.
@@ -268,7 +269,8 @@ def _ask(n: int, who: list[str]):
 
 
 def _try(shot: dict, made: dict, seeds: range) -> tuple[dict | None, list[dict]]:
-    """One picture after the other, until one is right. Most are right the first or second time."""
+    """One picture after the other, until one is right. The second one with the right characters is enough: a smile that is
+    a little too big is no reason to paint all night. A wrong body, a wrong face or a stranger never gets through."""
     import pictures
     seen = []
     for n in seeds:
@@ -280,7 +282,16 @@ def _try(shot: dict, made: dict, seeds: range) -> tuple[dict | None, list[dict]]
         seen.append(v)
         if v["passed"]:
             return v, seen
-    return None, seen
+        if len(ok := [x for x in seen if _right(x, shot["who"])]) == 2:
+            break
+    ok = [x for x in seen if _right(x, shot["who"])]
+    return (max(ok, key=lambda x: x["score"]) if ok else None), seen
+
+
+def _right(v: dict, who: list[str]) -> bool:
+    """The right characters with the right bodies in the right style. Only the acting or the framing differs a little."""
+    import pictures
+    return v["score"] >= 5 and pictures.passed({**v, "shows_the_shot": True, "score": 10}, who)
 
 
 def _cast(f: dict, p: dict) -> dict:
@@ -363,13 +374,9 @@ def stills(db, f: dict, s: dict) -> dict:
                 note.write_text(json.dumps(simpler, ensure_ascii=False))
             good, more = _try({**base, "text": simpler[key]}, made, range(first, first + 3))
             seen += more
-        weak = ""
-        if not good:                                          # never a wrong body or a stranger; a smaller fault is shown to the owner
-            left = [v for v in seen if v["bodies_right"] and v["only_these"] and v["same_cartoon_style"]]
-            if not left:
-                raise RuntimeError(f"Shot {n} has no usable picture: {seen[-1]['faults']}")
-            good = max(left, key=lambda v: v["score"])
-            weak = good["faults"]
+        if not good:
+            raise RuntimeError(f"Shot {n} has no usable picture: {seen[-1]['faults']}")
+        weak = "" if good.get("passed", True) else good["faults"]     # a small fault is told to the owner
         out.append({"shot": n, "file": _rel(good["file"]), "score": good["score"], "weak": weak, "tries": len(seen)})
     return {"shots": out}
 

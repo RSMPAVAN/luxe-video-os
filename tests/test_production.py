@@ -92,7 +92,9 @@ def film(studio, monkeypatch, tmp_path):
         if seen["limit"]:
             raise p.Limited(claude.Reply(limited=True, resets_at=s.t + 600, limit_kind="five_hour"))
         ok = shot["text"] not in seen["bad"]
-        return [{"file": str(files[0]), "passed": ok, "score": 9 if ok else 5, "faults": "none" if ok else "ear is wrong", "bodies_right": True, "only_these": True, "same_cartoon_style": True}]
+        checks = [{"what": "x", "result": "no" if seen.get("stranger") and not ok else "yes"}] * 9
+        return [{"characters": [{"name": n, "checks": checks, "counts": dict.fromkeys(pictures.CAST["characters"][n]["counts"], 0)} for n in shot["who"]], "shows_the_shot": ok,
+                 "file": str(files[0]), "passed": ok, "score": 9 if ok else 5, "faults": "none" if ok else "ear is wrong", "bodies_right": True, "only_these": True, "same_cartoon_style": True}]
 
     def tune(sec, out, *a, **k):
         f = out / f"m{sec:.2f}.wav"
@@ -161,6 +163,14 @@ def test_a_picture_that_never_gets_right_is_told_to_the_owner(film):
     s.yes(i, "script")
     s.drain(s.runner())
     assert "Look at shot 3: ear is wrong" in s.ver(i, "final")["change_plan"]
+
+
+def test_a_wrong_character_never_gets_through(film):
+    s, seen = film
+    seen["bad"], seen["stranger"] = {"dog 2 1", "simpler words"}, True
+    s.yes(seen["id"], "script")
+    s.drain(s.runner())
+    assert s.status(seen["id"]) == "blocked" and "no usable picture" in s.film(seen["id"])["blocked_why"]
 
 
 def test_no_free_card_waits(film, monkeypatch):
