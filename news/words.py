@@ -114,7 +114,7 @@ FACT = obj(te=S, claims=INTS)
 POST = obj(headline=S, headline_en=S, headline_claims=INTS, place_te=S, facts=arr(FACT, 3, 3), third={"enum": ["next", "more", "unknown"]}, caption=S, caption_claims=INTS, tags=arr(S, 3, 8),
            visual=obj(kind={"enum": ["map", "chart", "number", "text"]}, place=S, number=S, label=S, claims=INTS,
                       bars=arr(obj(label=S, value={"type": "number"}, claims=INTS), 0, 6), unit=S), photo_of=arr(S, 0, 4), correction_te=S)
-PHOTO = obj(choice={"type": "integer"}, why=S)
+PHOTO = obj(choice={"type": "integer"}, focus={"type": "integer", "minimum": 0, "maximum": 100}, why=S)
 STANDARDS = obj(ok={"type": "boolean"}, problems=arr(obj(where=S, what=S, fix=S, serious={"type": "boolean"})), careful=arr({"enum": CAREFUL_NAMES}))
 READER = obj(stop={"type": "boolean"}, reason=S, subject={"enum": [*KINDS, "none"]}, never=arr({"enum": NEVER_NAMES}), names=arr(obj(name=S, report={"type": "integer"}, words=S), 0, 80))
 DESIGN = obj(visual=POST["properties"]["visual"], needs_new_words={"type": "boolean"}, what_changed=S)

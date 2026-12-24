@@ -115,7 +115,7 @@ def word_problems(w: dict, research: dict, rs: list[dict]) -> list[dict]:
     if w["visual"]["kind"] == "number" and re.search(r"మృత|మరణ|చనిపో|గాయ", w["visual"]["label"]):
         out.append({"where": "visual", "what": "The dead or injured are shown as a big number", "fix": "Use a map."})
     if len(w["headline"]) > 62:
-        out.append({"where": "headline", "what": "Too long for two lines", "fix": "At most 50 characters."})
+        out.append({"where": "headline", "what": "Too long for one line", "fix": "At most 50 characters."})
     out += [{"where": f"fact {i}", "what": "Too long", "fix": "At most 85 characters, one or two lines."} for i, x in enumerate(w["facts"], 1) if len(x["te"]) > 115]
     if w["visual"]["kind"] == "map" and w["visual"]["place"] not in grouping.places():
         out.append({"where": "visual", "what": "This place is not on our maps", "fix": "Choose a place from the list, or another kind of picture."})
@@ -173,7 +173,7 @@ Leave out any claim that touches the never list. Keep it neat, calm and useful: 
 {SAFETY}
 
 The post:
-- headline: at most 50 characters, two short lines. It states the main fact. headline_en: the same in English, for our own list.
+- headline: at most 50 characters, one short line. It states the main fact. headline_en: the same in English, for our own list.
 - place_te: the place, one or two words.
 - facts: exactly three, each at most 85 characters: 1 what happened. 2 the most useful thing the headline does not say, at most 60 characters. 3 depends on third.
 - third: "next" if the claims say what comes next, else "more" for the most useful fact not said yet, else "unknown", only when a claim itself says that something is not known or not decided yet. That our reports are silent about a thing never means that it is unknown: do not write that a date, place or detail "is not known yet" by yourself. With few claims, say the main point in other words from the reader's side.
@@ -332,7 +332,7 @@ def work(db, f: dict, s: dict) -> dict:
         d = {"area": story["area"], "place_te": w["place_te"], "headline": w["headline"], "facts": [x["te"] for x in w["facts"]], "third": w["third"], "visual": visual,
              "sources": names[:4], "at": time.time(), "correction": fix}
         ph = photo.pick(w.get("photo_of", []), w["headline"], " ".join(d["facts"]), config()["models"]["design"])
-        d["photo"] = ph and {"file": DATA / ph["file"], "credit": ph["credit"]}
+        d["photo"] = ph and {"file": DATA / ph["file"], "credit": ph["credit"], "focus": ph["focus"]}
         out = core.folder(f["id"]) / f"post_r{rnd}.png"
         m = picture.draw(d, out)
         tail = "\n\nఆధారాలు: " + ", ".join(names) + "".join(f"\n{r['outlet']}: {r['link']}" for r in rows) + (f"\nఫోటో (కత్తిరించినది): {ph['credit']}, {ph['page']}" if ph else "")
@@ -351,7 +351,7 @@ def checks(db, story: dict, research: dict, w: dict, p: dict, rows: list[dict]) 
     """The same facts are looked at once more on the finished picture."""
     m, path = p["measured"], DATA / p["file"]
     with Image.open(path) as im:
-        size, colours = im.size, len(im.convert("RGB").resize((216, 270)).getcolors(100_000) or [])
+        size, colours = im.size, len(im.convert("RGB").resize((288, 162)).getcolors(100_000) or [])
     items = [r for r in db.all("SELECT * FROM news_items WHERE story_id=?", story["id"]) if r["id"] in research["items"]]
     same = [i for n, i in enumerate(research["items"], 1) if n in research["same_event"]]
     ok, why = grouping.allowed([r for r in items if r["id"] in same], bool(story["political"]))
@@ -362,10 +362,10 @@ def checks(db, story: dict, research: dict, w: dict, p: dict, rows: list[dict]) 
     copy = next((c for t in (w["headline"], w["caption"], *[x["te"] for x in w["facts"]]) if (c := copied(t, texts[:2 * len(items)]))), "")
     s = grouping.sources([r for r in items if r["id"] in same], {f["id"]: f for f in feeds()})
     row = lambda check, good, value: {"check": check, "ok": bool(good), "value": value}
-    return [row("size", size == (1080, 1350), f"{size[0]} x {size[1]}"),
+    return [row("size", size == (picture.W, picture.H), f"{size[0]} x {size[1]}"),
             row("picture drawn", colours > 30, f"{colours} colours"),
-            row("headline", m["headline_lines"] <= 2 and m["headline_size"] >= 70 and m["fact_size"] >= 42, f"{m['headline_lines']} lines, size {m['headline_size']:g}"),
-            row("everything fits", not m["over"] and not m["spill"] and m["bottom"] <= 1350 and m["picture_height"] >= 330, ", ".join(m["over"]) or f"picture height {m['picture_height']}"),
+            row("headline", m["headline_size"] >= 64 and m["fact_size"] >= 38, f"one line, size {m['headline_size']:g}"),
+            row("everything fits", not m["over"] and not m["spill"] and m["bottom"] <= picture.H and m["picture_height"] >= 700, ", ".join(m["over"]) or f"picture height {m['picture_height']}"),
             row("Telugu font", m["font"], "Anek Telugu"),
             row("sources", ok, why or f"{s['independent']} independent" + (", one official" if s["official"] else "")),
             row("every fact has a source", rows and all(c["reports"] for c in research["claims"]), f"{len(research['claims'])} claims, {len(rows)} reports"),

@@ -1,4 +1,4 @@
-"""The picture post, 1080 x 1350. Our own maps, charts and type, drawn as a web page and photographed by a browser, which shapes Telugu correctly."""
+"""The picture post, 1920 x 1080 (16:9). Our own maps, charts and type, drawn as a web page and photographed by a browser, which shapes Telugu correctly."""
 from __future__ import annotations
 
 import json
@@ -12,11 +12,13 @@ from functools import lru_cache
 from html import escape
 from pathlib import Path
 
+from PIL import Image
+
 from luxe.config import BRAND
 from news.db import HERE
 from news.grouping import places
 
-W, H = 1080, 1350
+W, H = 1920, 1080
 BG, TEAL, GOLD = "#0E1414", "#37B4AA", "#C5AB5C"
 AREA = {"andhra": "ఆంధ్రప్రదేశ్", "telangana": "తెలంగాణ", "central": "కేంద్ర ప్రభుత్వం", "india": "దేశం", "world": "ప్రపంచం"}
 MONTHS = "జనవరి ఫిబ్రవరి మార్చి ఏప్రిల్ మే జూన్ జులై ఆగస్టు సెప్టెంబర్ అక్టోబర్ నవంబర్ డిసెంబర్".split()
@@ -51,7 +53,7 @@ def _centre(rings: list) -> tuple[float, float]:
     return (min(p[0] for p in r) + max(p[0] for p in r)) / 2, (min(p[1] for p in r) + max(p[1] for p in r)) / 2
 
 
-def map_svg(place: str, w: int = 1080, h: int = 780, fit: int = 520) -> str:
+def map_svg(place: str, w: int = 1920, h: int = 860, fit: int = 700) -> str:
     """The place, with a pin, inside its state, India or its part of the world."""
     p, m = places()[place], _maps()
     lon, lat, area = p["lon"], p["lat"], p["area"]
@@ -129,15 +131,13 @@ CSS = f"""
 *{{box-sizing:border-box;margin:0;padding:0}}
 html,body{{width:{W}px;height:{H}px;overflow:hidden;background:#000;color:#fff;font-family:Anek;-webkit-font-smoothing:antialiased}}
 .page{{width:{W}px;height:{H}px;display:flex;flex-direction:column}}
-h1{{flex:none;padding:50px 36px 0;font-weight:800;font-stretch:80%;text-align:center}}
-h1 span,.key span{{display:block;white-space:nowrap;width:max-content;margin:0 auto;transform:skewX(-7deg)}}
-h1 span{{font-size:132px;line-height:1.28}} h1 span+span{{color:{ORANGE};margin-top:-18px}}
-.fix{{margin:4px 36px 14px;border:3px solid {ORANGE};color:{ORANGE};font-size:32px;font-weight:600;padding:12px 20px 6px;line-height:1.35;flex:none}}
+h1{{flex:none;padding:36px 60px 0;font-weight:750;font-stretch:84%;text-align:center;font-size:92px;line-height:1.24;white-space:nowrap}}
+h1 span{{display:inline-block;transform:skewX(-6deg)}} h1 span+span{{color:{ORANGE};margin-left:.26em}}
+.fix{{margin:0 60px 12px;border:3px solid {ORANGE};color:{ORANGE};font-size:34px;font-weight:600;padding:8px 20px 2px;line-height:1.35;flex:none}}
 .mid{{flex:1;min-height:0;background:#131D1C;overflow:hidden;display:flex;align-items:center;justify-content:center;position:relative}}
 .mid>img{{width:100%;height:100%;object-fit:cover;object-position:50% 35%;filter:contrast(1.05) saturate(1.06)}}
 .mid>svg.map{{display:block;flex:none}}
-.logo{{position:absolute;right:0;top:0;background:#000;padding:18px 26px 16px;display:flex}} .logo svg{{height:40px;width:auto}}
-.credit{{position:absolute;left:0;bottom:0;background:rgba(0,0,0,.72);font-size:22px;line-height:1.3;padding:8px 16px 4px;color:#fff;max-width:100%}}
+.credit{{position:absolute;left:0;bottom:0;background:rgba(0,0,0,.72);font-size:22px;line-height:1.3;padding:6px 14px 2px;color:#fff;max-width:100%}}
 .land{{fill:#22312F;stroke:#3A4F4C;stroke-width:1.2}} .state{{fill:#2E4441;stroke:#54756F;stroke-width:1.8}} .lit{{fill:#1F6E68;stroke:{TEAL};stroke-width:2.6}}
 .small{{fill:#AFBDBA;font-size:29px;font-weight:500;text-anchor:middle}} .sea{{fill:#5E7774;font-size:27px;font-weight:400;text-anchor:middle}}
 .name{{fill:#fff;font-size:60px;font-weight:700;paint-order:stroke;stroke:{BG};stroke-width:9px;stroke-linejoin:round}} .halo{{fill:#fff;opacity:.2}} .pin{{fill:{ORANGE};stroke:{BG};stroke-width:4}}
@@ -147,31 +147,31 @@ h1 span{{font-size:132px;line-height:1.28}} h1 span+span{{color:{ORANGE};margin-
 .chart{{width:100%;padding:60px 56px 0}} .unit{{font-size:32px;color:#C9D3D0;margin-bottom:20px}}
 .bar{{display:grid;grid-template-columns:300px 1fr auto;align-items:center;gap:22px;margin:12px 0}} .bl{{font-size:34px;font-weight:500;line-height:1.2;padding-top:6px}}
 .bt{{height:40px;display:block}} .bt i{{display:block;height:40px;background:#3E5F5B}} .bt i.max{{background:{TEAL}}} .few .bar{{margin:26px 0}} .few .bt,.few .bt i{{height:72px}} .few .bl{{font-size:42px}} .few b{{font-size:56px!important}} .bar b{{font-size:42px;font-weight:700;padding-top:6px;line-height:1}}
-.key{{flex:none;padding:22px 36px 0;color:{ORANGE};font-weight:750;font-stretch:80%;text-align:center}} .key span{{font-size:66px;line-height:1.32}}
-footer{{flex:none;display:flex;justify-content:space-between;gap:30px;padding:8px 44px 24px;font-size:32px;font-weight:600;line-height:1.35}}
-footer span:last-child{{white-space:nowrap}}
+.key{{flex:none;padding:14px 60px 0;color:{ORANGE};font-size:52px;font-weight:650;font-stretch:88%;line-height:1.3;text-align:center;white-space:nowrap}}
+footer{{flex:none;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:30px;padding:0 48px 14px;font-size:28px;font-weight:500;line-height:1.3;color:#D5DCDA}}
+footer span:last-child{{text-align:right}} footer svg{{height:26px;width:auto;display:block}}
 """
-# every line of the headline and of the key fact is made as large as the width allows, then the page is measured
+# a long headline or key fact is made smaller until it fits on its one line, then the page is measured
 JS = """
 document.fonts.load('700 40px Anek','తె').then(()=>document.fonts.ready).then(()=>document.readyState==='complete'?0:new Promise(r=>addEventListener('load',r))).then(()=>{
  const q=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)], mid=q('.mid');
  const size=e=>parseFloat(getComputedStyle(e).fontSize);
- all('h1 span,.key span').forEach(e=>{while(e.offsetWidth>990&&size(e)>40)e.style.fontSize=size(e)-1+'px'});
- all('.key').forEach(k=>{const m=Math.min(...[...k.children].map(size));[...k.children].forEach(e=>e.style.fontSize=m+'px')});
+ const wide=e=>{const r=document.createRange();r.selectNodeContents(e);return r.getBoundingClientRect().width};
+ all('h1,.key').forEach(e=>{while(wide(e)>1790&&size(e)>30)e.style.fontSize=size(e)-1+'px'});
  all('.fit').forEach(e=>{while(e.scrollWidth>e.clientWidth&&size(e)>+e.dataset.min)e.style.fontSize=size(e)-4+'px'});
- const inner=mid.firstElementChild, over=all('h1 span,.key span,.fix,footer span,.credit,.big b,.big span,.line span,.bl').filter(e=>{const b=e.getBoundingClientRect();return e.scrollWidth>e.clientWidth+1||b.left<0||b.right>1080||b.bottom>1350});
- document.body.dataset.m=JSON.stringify({headline_lines:all('h1 span').length,headline_size:Math.min(...all('h1 span').map(size)),fact_size:Math.min(...all('.key span').map(size)),picture_height:mid.clientHeight,
+ const inner=mid.firstElementChild, over=all('h1,.key,.fix,footer span,.credit,.big b,.big span,.line span,.bl').filter(e=>{const b=e.getBoundingClientRect();return e.scrollWidth>e.clientWidth+1||b.left<0||b.right>1920||b.bottom>1080});
+ document.body.dataset.m=JSON.stringify({headline_size:size(q('h1')),fact_size:size(q('.key')),picture_height:mid.clientHeight,
   font:document.fonts.check('700 40px Anek','తె')&&[...document.fonts].some(f=>f.status==='loaded'),
   photos:[...document.images].filter(i=>i.naturalWidth>0).length,over:over.map(e=>e.className||e.tagName),spill:!['svg','IMG'].includes(inner.tagName)&&inner.getBoundingClientRect().height>mid.clientHeight,bottom:Math.round(q('footer').getBoundingClientRect().bottom)});
 });
 """
 
 
-def two_lines(text: str, one: int = 0) -> list[str]:
-    """Cut where both halves are about equally long. A text shorter than `one` stays on one line."""
+def halves(text: str) -> list[str]:
+    """The headline in two parts of about the same length, for the two colours."""
     w = _keep(text).split(" ")
-    if len(w) < 2 or len(text) <= one:
-        return [" ".join(w)]
+    if len(w) < 2:
+        return w
     long = lambda s: sum(1 for c in s if not unicodedata.category(c).startswith("M") and c not in "\u200c\u200d")
     cuts = [(" ".join(w[:i]), " ".join(w[i:])) for i in range(1, len(w))]
     return list(min(cuts, key=lambda c: abs(long(c[0]) - long(c[1])) - (4 if c[0][-1] in ":,-" else 0)))
@@ -194,19 +194,26 @@ def key_fact(d: dict) -> str:
     return v["label"] if v["kind"] == "text" and v["label"] else d["facts"][1]
 
 
+def cut(ph: dict, w: int = W, h: int = 808) -> float:
+    """Where to hold the photo, as CSS wants it, so that the important part is in the middle of the strip or as near as the photo allows."""
+    with Image.open(ph["file"]) as im:
+        tall = w * im.height / im.width
+    return 50.0 if tall <= h else round(100 * min(1, max(0, (ph.get("focus", 35) / 100 * tall - h / 2) / (tall - h))), 1)
+
+
 def page(d: dict) -> str:
     """d: area, place_te, headline, facts [str x 3], visual, photo {file, credit} or None, sources [str], at, correction.
-    Black band with two big lines, one large picture, black band with the key fact. The other facts are in the caption."""
-    spans = lambda t, one=0: "".join(f"<span>{escape(x)}</span>" for x in two_lines(t, one))
+    Slim black band with the headline on one line, half white and half orange, one large picture, slim black band with the key fact. The other facts are in the caption."""
+    spans = lambda t: "".join(f"<span>{escape(x)}</span>" for x in halves(t))
     fix = f'<p class="fix">సవరణ: {escape(d["correction"])}</p>' if d.get("correction") else ""
     ph = d.get("photo")
-    mid = (f'<img src="{Path(ph["file"]).resolve().as_uri()}" alt=""><span class="credit">ఫైల్ ఫోటో: {escape(ph["credit"])}</span>' if ph
+    mid = (f'<img src="{Path(ph["file"]).resolve().as_uri()}" alt="" style="object-position:50% {cut(ph)}%"><span class="credit">ఫైల్ ఫోటో: {escape(ph["credit"])}</span>' if ph
            else visual_html(d["visual"]).replace("<svg ", '<svg class="map" ', 1))
     csp = "default-src 'none'; font-src file:; img-src file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'"
     return (f'<!doctype html><html lang="te"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="{csp}">'
             f'<style>{CSS.replace("FONT", (HERE / "fonts" / "AnekTelugu.ttf").as_uri())}</style><body><div class="page">'
-            f'<h1>{spans(d["headline"])}</h1>{fix}<div class="mid">{mid}<div class="logo">{_logo()}</div></div><div class="key">{spans(key_fact(d), 26)}</div>'
-            f'<footer><span>– ఆధారం: {escape(", ".join(d["sources"][:2]))}</span><span>{when(d["at"]).split(",")[0]}</span></footer></div><script>{JS}</script></body></html>')
+            f'<h1>{spans(d["headline"])}</h1>{fix}<div class="mid">{mid}</div><div class="key">{escape(_keep(key_fact(d)))}</div>'
+            f'<footer><span>– ఆధారం: {escape(", ".join(d["sources"][:2]))}</span>{_logo()}<span>{when(d["at"]).split(",")[0]}</span></footer></div><script>{JS}</script></body></html>')
 
 
 @lru_cache(1)

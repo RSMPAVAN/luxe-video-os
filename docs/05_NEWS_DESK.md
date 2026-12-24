@@ -70,16 +70,16 @@ flowchart LR
 
 ## 3. The picture post
 
-Size 1080 x 1350.
+Size 1920 x 1080 (16:9), as the owner asked on 24 December 2026.
 
 Look asked for by the owner on 24 December 2026, with a reference picture. The samples wait for his yes:
 
 | Area | Holds |
 |---|---|
-| Top, black band | The headline in Telugu, two very large lines: the first white, the second orange (#F5A331) |
-| **Centre** | One large picture over the full width, LUXE mark in its corner, photo credit small below |
-| Below, black band | One key fact, large, orange |
-| Bottom line | Source names and date, white |
+| Top, slim black band | The headline in Telugu on one line, half white, half orange (#F5A331), about 5% of the width high at most |
+| **Centre** | One large picture over the full width, nothing on it but the small photo credit |
+| Below, slim black band | One key fact on one line, orange, about half the size of the headline |
+| Bottom line | Source names, the small LUXE mark in the middle, date |
 | Caption | Fuller description, the other facts, sources, photo credit with link, tags |
 
 **Where the picture comes from, in this order** (`news/photo.py`)

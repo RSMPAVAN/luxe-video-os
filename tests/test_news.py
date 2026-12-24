@@ -471,7 +471,7 @@ def test_only_free_and_large_photos_are_offered(wiki):
 
 def test_a_photo_is_used_only_when_the_visual_editor_is_sure(wiki, monkeypatch):
     seen = []
-    say = lambda n: monkeypatch.setattr(claude, "run", lambda p, **k: seen.append((p, k)) or claude.Reply(ok=True, data={"choice": n, "why": "w"}))
+    say = lambda n: monkeypatch.setattr(claude, "run", lambda p, **k: seen.append((p, k)) or claude.Reply(ok=True, data={"choice": n, "focus": 10, "why": "w"}))
     say(0)
     assert wiki.pick(["Name"], "h", "f") is None
     say(2)
@@ -486,7 +486,7 @@ def test_a_photo_is_used_only_when_the_visual_editor_is_sure(wiki, monkeypatch):
 
 def test_a_post_with_a_photo_names_the_photographer(story, wiki, monkeypatch):
     real = claude.run
-    monkeypatch.setattr(claude, "run", lambda p, **k: claude.Reply(ok=True, data={"choice": 1, "why": "w"}) if k.get("schema") is words.PHOTO else real(p, **k))
+    monkeypatch.setattr(claude, "run", lambda p, **k: claude.Reply(ok=True, data={"choice": 1, "focus": 10, "why": "w"}) if k.get("schema") is words.PHOTO else real(p, **k))
     story.claude.write = [{**GOOD, "photo_of": ["Kazipet"]}]
     i, _ = start(story)
     v = story.ver(i, "final")
@@ -495,6 +495,13 @@ def test_a_post_with_a_photo_names_the_photographer(story, wiki, monkeypatch):
     assert "Some One, CC BY-SA 4.0" in rows["photo"]["value"] and "Some One, CC BY-SA 4.0, https://example.org/page" in json.loads(v["meta"])["caption"]
 
 
-def test_the_headline_is_cut_into_two_even_lines():
-    assert picture.two_lines("అణు కరెంటు: 2047కు 100 గిగావాట్ల గురి")[1].replace("\u00a0", " ") == "100 గిగావాట్ల గురి"
-    assert picture.two_lines("BSNL") == ["BSNL"]
+def test_the_headline_gets_two_colours_of_even_length():
+    assert picture.halves("అణు కరెంటు: 2047కు 100 గిగావాట్ల గురి")[1].replace("\u00a0", " ") == "100 గిగావాట్ల గురి"
+    assert picture.halves("BSNL") == ["BSNL"]
+
+
+def test_the_important_part_of_a_photo_stays_in_view(tmp_path):
+    from PIL import Image
+    Image.new("RGB", (1920, 1700)).save(tmp_path / "a.jpg")
+    y = lambda f: picture.cut({"file": tmp_path / "a.jpg", "focus": f})
+    assert y(5) == 0 and y(95) == 100 and 45 < y(50) < 55
