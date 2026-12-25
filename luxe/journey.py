@@ -28,7 +28,7 @@ FILM = [
 NEWS_STAGES = [
     ("found", "Found", "News Editor", "The desk collects reports about the same story."),
     ("checked", "Checked", "Verifier", "The Verifier compares the reports. A story needs two independent sources, or one official one."),
-    ("written", "Written", "Telugu News Writer", "The story is written in Telugu. The Standards Editor reads it and looks for a reason to stop it."),
+    ("written", "Written", "Telugu News Writer", "The story is written in Telugu, Hindi and English. The Standards Editor reads it and looks for a reason to stop it."),
     ("designed", "Designed", "Visual Editor", "The picture or video is made and checked."),
     ("ready", "Ready to post", "You", "It waits in the release folder. You post it by hand, or pull it back."),
     ("posted", "Posted", "You", "The story is out."),

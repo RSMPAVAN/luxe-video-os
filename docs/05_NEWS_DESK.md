@@ -14,7 +14,7 @@ A separate space with ten agents. It watches the news all day, makes picture pos
 | 4 | **Andhra Pradesh Watcher** | AP government, districts, incidents | Uses one paper only for a political story |
 | 5 | **Telangana Watcher** | Telangana government, districts, incidents | Same |
 | 6 | **Verifier** | Compares sources, checks names, numbers, dates and places. Can block any story | Passes a story to save time |
-| 7 | **Telugu News Writer** | Fresh wording in clear spoken Telugu | Copies or lightly rewrites a newspaper's sentences |
+| 7 | **Telugu News Writer** | Fresh wording in clear spoken Telugu, Hindi and English | Copies or lightly rewrites a newspaper's sentences |
 | 8 | **Visual Editor** | The post design, maps, charts and pictures | Makes a realistic AI picture of a real event or real person |
 | 9 | **Bulletin Producer** | Order of stories, anchor script, graphics, final video | Fills time with weak stories |
 | 10 | **Standards Editor** | Fairness, sensitive topics, labels, corrections | Lets a correction wait |
@@ -70,22 +70,24 @@ flowchart LR
 
 ## 3. The picture post
 
-Size 1920 x 1080 (16:9), as the owner asked on 24 December 2026.
+Format approved by the owner on 25 December 2026. Each story becomes one package in **Telugu, Hindi and English**. Each language has one folder with three files:
 
-Look asked for by the owner on 24 December 2026, with a reference picture. The samples wait for his yes:
-
-| Area | Holds |
+| File | Holds |
 |---|---|
-| Top, slim black band | The headline in Telugu on one line, half white, half orange (#F5A331), about 5% of the width high at most |
-| **Centre** | One large picture over the full width, nothing on it but the small photo credit |
-| Below, slim black band | One key fact on one line, orange, about half the size of the headline |
-| Bottom line | Source names, the small LUXE mark in the middle, date |
-| Caption | Fuller description, the other facts, sources, photo credit with link, tags |
+| `wide 16x9.png`, 1920 x 1080 | One big line to remember (a number, a date, a score, or from → to), the headline, one line, the photo |
+| `tall 9x16.png`, 1080 x 1920 | The same big line and headline, then three short questions with answers |
+| `text to paste.txt` | Headline, the news in five lines, source, photographer, five hashtags |
+
+- **Our own look:** each subject has its own colour, the photo is cut by the arrow of the LUXE mark, the logo is small in the bottom line. No other channel's layout is copied.
+- **The three languages say the same facts.** Code compares their numbers. The Standards Editor and the Second Reader read all three.
+- **Every part stands on a checked claim**, each of the five lines too. A line is never filled with a guess.
+- **Tall picture:** the main words stay clear of the top and bottom, where apps lay their own buttons.
+- The links to the reports and the photo are in `where it comes from.txt`, for us.
 
 **Where the picture comes from, in this order** (`news/photo.py`)
 1. A real photo from Wikimedia with a licence that allows use and cutting (public domain, CC0, CC BY, CC BY-SA), with credit. The Visual Editor looks at it and must be certain that it shows the very person, place or building of the story. The same name is not enough
 2. Our own map or chart
-3. A clean text design with no photo
+3. Plain colour with the LUXE arrow
 
 Never take a photo from a newspaper's site or feed. One copyright complaint can take down posts, and several can take down the account. Never use AI to make a realistic picture of a real incident or politician.
 

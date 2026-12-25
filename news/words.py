@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import re
+import unicodedata
 
 from news.grouping import CAREFUL, TE
 from news.safe import KINDS, NEVER_NAMES
@@ -30,8 +31,8 @@ def wrap(name: str, data) -> str:
 
 
 def numbers(text: str) -> set[str]:
-    """Every number, without commas. 5,194 and 5194 are the same number."""
-    text = text.translate({0x0C66 + i: str(i) for i in range(10)})
+    """Every number, without commas, in Telugu, Hindi or English digits. 5,194 and 5194 are the same number."""
+    text = text.translate({z + i: str(i) for z in (0x0C66, 0x0966) for i in range(10)})
     return {n.replace(",", "").rstrip(".") for n in re.findall(r"\d[\d,]*(?:\.\d+)?", text)}
 
 
@@ -78,6 +79,11 @@ def copied(text: str, sources: list[str]) -> str:
     return " ".join(worst) if len(said) >= long else ""
 
 
+def tag(t: str) -> str:
+    """One hashtag: letters, vowel signs, digits and _ only, so that it does not break off in the middle of a Telugu or Hindi word."""
+    return "#" + "".join(c for c in t if c == "_" or unicodedata.category(c)[0] in "LMN")
+
+
 def merge_careful(*lists: str | list[str]) -> str:
     whole = ", ".join(x if isinstance(x, str) else ", ".join(x) for x in lists)
     return ", ".join(n for n in CAREFUL_NAMES if n in whole)
@@ -110,11 +116,12 @@ def arr(item: dict, lo: int = 0, hi: int = 40) -> dict:
 CLAIM = obj(claim=S, kind={"enum": ["fact", "number", "name", "quote", "date", "place"]}, reports=INTS)
 VERIFY = obj(verdict={"enum": ["pass", "hold"]}, reason=S, subject={"enum": [*KINDS, "none"]}, same_event=INTS, claims=arr(CLAIM), conflicts=STRS, confirmed_by=S,
              careful=arr({"enum": CAREFUL_NAMES}), not_known=S)
-FACT = obj(te=S, claims=INTS)
-POST = obj(headline=S, headline_en=S, headline_claims=INTS, place_te=S, facts=arr(FACT, 3, 3), third={"enum": ["next", "more", "unknown"]}, caption=S, caption_claims=INTS, tags=arr(S, 3, 8),
-           visual=obj(kind={"enum": ["map", "chart", "number", "text"]}, place=S, number=S, label=S, claims=INTS,
-                      bars=arr(obj(label=S, value={"type": "number"}, claims=INTS), 0, 6), unit=S), photo_of=arr(S, 0, 4), correction_te=S)
-PHOTO = obj(choice={"type": "integer"}, focus={"type": "integer", "minimum": 0, "maximum": 100}, why=S)
+LANGS = {"te": "Telugu", "hi": "Hindi", "en": "English"}
+PACK = obj(hook=S, headline=S, line=S, points=arr(obj(q=S, a=S), 3, 3), summary=arr(S, 5, 5), tags=arr(S, 5, 5), place=S, bar_names=arr(S, 0, 6), unit=S, correction=S)
+POST = obj(te=PACK, hi=PACK, en=PACK, hook_claims=INTS, headline_claims=INTS, line_claims=INTS, point_claims=arr(INTS, 3, 3), summary_claims=arr(INTS, 5, 5),
+           visual=obj(kind={"enum": ["map", "chart", "plain"]}, place=S, claims=INTS, bars=arr(obj(value={"type": "number"}, claims=INTS), 0, 6)), photo_of=arr(S, 0, 4))
+PERCENT = {"type": "integer", "minimum": 0, "maximum": 100}
+PHOTO = obj(choice={"type": "integer"}, across=PERCENT, focus=PERCENT, why=S)
 STANDARDS = obj(ok={"type": "boolean"}, problems=arr(obj(where=S, what=S, fix=S, serious={"type": "boolean"})), careful=arr({"enum": CAREFUL_NAMES}))
 READER = obj(stop={"type": "boolean"}, reason=S, subject={"enum": [*KINDS, "none"]}, never=arr({"enum": NEVER_NAMES}), names=arr(obj(name=S, report={"type": "integer"}, words=S), 0, 80))
 DESIGN = obj(visual=POST["properties"]["visual"], needs_new_words={"type": "boolean"}, what_changed=S)

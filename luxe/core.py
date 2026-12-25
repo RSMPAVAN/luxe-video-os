@@ -228,6 +228,19 @@ def release(c: sqlite3.Connection, film_id: int) -> Path:
     dst = DATA / "release" / f"{f['due'] or 'undated'}_{film_id}_{f['language']}".replace(":", "-").replace(" ", "_")
     dst.mkdir(parents=True, exist_ok=True)
     shutil.copy2(src, dst / src.name)
+    meta = json.loads(v["meta"])
+    if meta.get("texts"):                                     # a news post: one folder for each language with both pictures and the text to paste
+        (dst / src.name).unlink()
+        for x in meta["files"]:
+            one = DATA / x["file"]
+            if sha(one) != x["sha256"]:
+                raise Refused("A picture changed after approval.")
+            (dst / one.parent.name).mkdir(exist_ok=True)
+            shutil.copy2(one, dst / one.parent.name / one.name)
+            (dst / one.parent.name / "text to paste.txt").write_text(meta["texts"][x["lang"]])
+        (dst / "where it comes from.txt").write_text("\n".join(meta["links"] + ([f"Photo: {meta['photo']['page']}"] if meta.get("photo") else [])) + "\n")
+        set_status(c, film_id, "in_reserve")
+        return dst
     (dst / "post.txt").write_text(f"{json.loads(v['meta']).get('caption') or f['title']}\n\n---\nPosting is not set up yet. Post this file by hand.\n"
                                   "Switch on the platform's AI-content label if the film shows realistic people or places.\n")
     set_status(c, film_id, "in_reserve")

@@ -23,7 +23,7 @@ NEVER = [
     ("a court case", _c["court matter"] + r"|\b(?:lawsuits?|sued|suing|plea|tribunal|judge|judicial|convict\w*|acquit\w*|sentenced|cognizance|nhrc|legal notice|in the matter of|appeal no|adjudication|interim order|settlement order|recovery certificate|defaulters?)\b|న్యాయమూర్తి|ధర్మాసన|తీర్పు|శిక్ష(?!ణ)"),
     ("deaths, injuries or a missing person", _c["deaths, must be confirmed"] +
      r"|\b(?:fatal\w*|deadly|injur\w+|casualt\w+|bodies|corpse|funeral|condol\w+|mourn\w*|obituar\w*|passes away|passed away|missing|drown\w*|electrocut\w*|crash(?:es|ed)?|collision|collid\w+|accidents?|mishap|tragedy|tragic|victims?|leopard|mauled|poisoning)\b|"
-     r"గాయ|గల్లంతు|అదృశ్య|విషాద|సంతాప|నివాళి|ప్రమాదం|ప్రమాదంలో|బాధితు|కన్నుమూ|అంత్యక్రియ|చిరుత|చచ్చి"),
+     r"గాయ(?!ి)|గల్లంతు|అదృశ్య|విషాద|సంతాప|నివాళి|ప్రమాదం|ప్రమాదంలో|బాధితు|కన్నుమూ|అంత్యక్రియ|చిరుత|చచ్చి"),
     ("a child who could be identified", _c["minor"]),
     ("sexual violence", _c["sexual crime"] + r"|\b(?:nude|obscene|porn\w*|prostitut\w*|trafficking)\b|అసభ్య|అశ్లీల"),
     ("suicide", _c["suicide"]),

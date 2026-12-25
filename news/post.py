@@ -14,7 +14,7 @@ from luxe.config import DATA
 from luxe.db import event
 from news import grouping, photo, picture, safe
 from news.db import config, feeds
-from news.words import (DATA_RULE, DESIGN, POST, READER, SAFETY, STANDARDS, STYLE, VERIFY, copied, judge, merge_careful, numbers, tidy, unsourced_numbers, wrap)
+from news.words import (DATA_RULE, DESIGN, LANGS, POST, READER, SAFETY, STANDARDS, STYLE, VERIFY, copied, in_source, judge, merge_careful, numbers, tag, tidy, unsourced_numbers, wrap)
 
 RESEARCH = [["research", "agent", "Verifier"]]
 WORDS = [["write", "agent", "Telugu News Writer"], ["standards", "agent", "Standards Editor"]]
@@ -23,6 +23,15 @@ PICTURE = [["picture", "work", "Visual Editor"], ["reader", "agent", "Second Rea
 PRODUCTION = [["design", "agent", "Visual Editor"]] + PICTURE     # used when the owner's comment is about the look, not the words
 AUTO_ROUNDS = 3
 DROP = {"Safe subject", "Second reader", "sources", "every fact has a source", "numbers", "own words"}     # any other failed check is a fault in the picture and stays visible
+
+
+LONGEST = {"hook": 22, "headline": 54, "line": 110, "point": 78, "summary": 125}      # characters. The writer is asked for less
+SCRIPT_OF = {"te": r"[\u0c00-\u0c7f]", "hi": r"[\u0900-\u097f]"}
+
+
+def _part(t: dict, part: str) -> str:
+    name, _, n = part.partition(" ")
+    return t["points"][int(n) - 1]["a"] if name == "point" else t["summary"][int(n) - 1] if name == "summary" else t[name]
 
 
 # -- what is known ------------------------------------------------------------------------------------------
@@ -99,24 +108,34 @@ def word_problems(w: dict, research: dict, rs: list[dict]) -> list[dict]:
     texts = [t for r in used for t in (r["title"], r["summary"]) if t]
     claims = {c["number"]: c["claim"] for c in research["claims"]}
     out = []
-    parts = {"headline": w["headline"], "caption": w["caption"], **{f"fact {i}": x["te"] for i, x in enumerate(w["facts"], 1)},
-             "visual": " ".join([w["visual"]["number"], w["visual"]["label"]])}
-    for name, text in parts.items():
-        if run := copied(text, texts):
-            out.append({"where": name, "what": f"These words are taken from a report: {run}", "fix": "Say it in your own words."})
-        if bad := unsourced_numbers(text, *claims.values(), *map(text_of, used)):
-            out.append({"where": name, "what": f"Numbers that are in no report: {', '.join(bad)}", "fix": "Use only numbers from the claims."})
+    for lang, name in LANGS.items():
+        t = w[lang]
+        parts = {"hook": t["hook"], "headline": t["headline"], "line": t["line"], **{f"point {i}": x["a"] for i, x in enumerate(t["points"], 1)},
+                 **{f"summary {i}": x for i, x in enumerate(t["summary"], 1)}}
+        for part, text in parts.items():
+            if run := copied(text, texts):
+                out.append({"where": f"{name} {part}", "what": f"These words are taken from a report: {run}", "fix": "Say it in your own words."})
+            if bad := unsourced_numbers(text, *claims.values(), *map(text_of, used)):
+                out.append({"where": f"{name} {part}", "what": f"Numbers that are in no report: {', '.join(bad)}", "fix": "Use only numbers from the claims."})
+            if numbers(text) != numbers(plain := _part(w["te"], part)) and lang != "te" and not in_source(text) >= numbers(plain):
+                out.append({"where": f"{name} {part}", "what": f"Not the same numbers as in Telugu: {text} / {plain}", "fix": "Say exactly the same in all three languages, numbers in digits."})
+            if len(text) > LONGEST[part.split()[0]]:
+                out.append({"where": f"{name} {part}", "what": f"Too long: {len(text)} characters", "fix": f"At most {LONGEST[part.split()[0]] * 4 // 5} characters."})
+            if lang != "en" and part != "hook" and not re.search(SCRIPT_OF[lang], text):
+                out.append({"where": f"{name} {part}", "what": f"Not written in {name}", "fix": f"Write it in {name} script."})
+        if len({tag(x) for x in t["tags"]}) < 5:
+            out.append({"where": f"{name} tags", "what": "Five different hashtags are needed", "fix": "Give five different ones."})
+        if w["visual"]["kind"] == "chart" and len(t["bar_names"]) != len(w["visual"]["bars"]):
+            out.append({"where": f"{name} chart", "what": "Every bar needs a name", "fix": "As many bar_names as bars."})
     for b in w["visual"]["bars"] if w["visual"]["kind"] == "chart" else []:
         if f"{b['value']:g}" not in {f"{float(n):g}" for t in [*claims.values(), *texts] for n in numbers(t)}:
             out.append({"where": "chart", "what": f"{b['value']:g} is in no report", "fix": "Use only numbers from the claims, or another kind of picture."})
-    for name, ids in [("headline", w["headline_claims"]), ("caption", w["caption_claims"]), *[(f"fact {i}", x["claims"]) for i, x in enumerate(w["facts"][:2], 1)]]:
+    for part, ids in [("hook", w["hook_claims"]), ("headline", w["headline_claims"]), ("line", w["line_claims"]), *[(f"point {i}", x) for i, x in enumerate(w["point_claims"], 1)],
+                      *[(f"summary {i}", x) for i, x in enumerate(w["summary_claims"], 1)]]:
         if not set(ids) & set(claims):
-            out.append({"where": name, "what": "No claim number is given", "fix": "Name the claims it stands on."})
-    if w["visual"]["kind"] == "number" and re.search(r"మృత|మరణ|చనిపో|గాయ", w["visual"]["label"]):
-        out.append({"where": "visual", "what": "The dead or injured are shown as a big number", "fix": "Use a map."})
-    if len(w["headline"]) > 62:
-        out.append({"where": "headline", "what": "Too long for one line", "fix": "At most 50 characters."})
-    out += [{"where": f"fact {i}", "what": "Too long", "fix": "At most 85 characters, one or two lines."} for i, x in enumerate(w["facts"], 1) if len(x["te"]) > 115]
+            out.append({"where": part, "what": "No claim number is given", "fix": "Name the claims it stands on."})
+    if w["visual"]["kind"] == "map" and (pl := grouping.places().get(w["visual"]["place"])) and not any(x.lower() in " ".join([*claims.values(), *texts]).lower() for x in (w["visual"]["place"], pl["te"])):
+        out.append({"where": "visual", "what": f"No report names {w['visual']['place']}", "fix": "Choose a place that a claim names, or plain."})
     if w["visual"]["kind"] == "map" and w["visual"]["place"] not in grouping.places():
         out.append({"where": "visual", "what": "This place is not on our maps", "fix": "Choose a place from the list, or another kind of picture."})
     return out
@@ -159,40 +178,44 @@ def write_prompt(db, f: dict, s: dict, research: dict, rs: list[dict]) -> str:
         if n := notes(db, f):
             more += "\nThe owner's comments. Change only what they ask for:\n" + json.dumps(n, ensure_ascii=False)
     if k := correction(db, f):
-        more += f"\nThis post corrects an earlier mistake: {k['wrong']}\nIn correction_te say in one short sentence what was wrong and what is right."
+        more += f"\nThis post corrects an earlier mistake: {k['wrong']}\nIn correction say in one short sentence, in each language, what was wrong and what is right."
     places = [p for p, x in grouping.places().items() if x["area"] == area or area in ("central", "india") and x["area"] == "india" or area == "world" and x["area"] == "world"]
-    return f"""You are the Telugu News Writer of a small news desk. Write one picture post from the checked claims below. Use nothing else.
-{today()} Say on which day or date it happened or will happen, in the first fact and in the caption, so that nobody takes an old event for a new one. What is over is told in the past tense, in the headline too.
+    return f"""You are the News Writer of a small news desk. You write Telugu, Hindi and English equally well. Write one picture post from the checked claims below. Use nothing else.
+{today()} Say on which day or date it happened or will happen, in a point and in the summary, so that nobody takes an old event for a new one. What is over is told in the past tense, in the headline too. A date is better than "today", because the post is read later.
 {DATA_RULE}
 
 {safe.RULES}
 Leave out any claim that touches the never list. Keep it neat, calm and useful: what changed, for whom, from when. No thanks to or praise of a leader.
 
 {STYLE}
+The same calm style in Hindi and English: everyday words, short sentences.
 
 {SAFETY}
 
-The post:
-- headline: at most 50 characters, one short line. It states the main fact. headline_en: the same in English, for our own list.
-- place_te: the place, one or two words.
-- facts: exactly three, each at most 85 characters: 1 what happened. 2 the most useful thing the headline does not say, at most 60 characters. 3 depends on third.
-- third: "next" if the claims say what comes next, else "more" for the most useful fact not said yet, else "unknown", only when a claim itself says that something is not known or not decided yet. That our reports are silent about a thing never means that it is unknown: do not write that a date, place or detail "is not known yet" by yourself. With few claims, say the main point in other words from the reader's side.
-- caption: 2 to 5 sentences with more detail. When reports differ, say so and name who says what. Do not list the sources, they are added after it. When you name an outlet, put it in quotes so it is clear that it is a name: ‘వార్త’ దినపత్రిక, ‘తెలంగాణ టుడే’.
-  Leave out a term the claims do not explain and an ordinary reader would not know.
-- tags: Telugu or English words without #.
-- claims, headline_claims, caption_claims: the numbers of the claims each part stands on.
-- photo_of: up to 4 names in English to look for a free photo of, best first, as an encyclopedia would name them: the building, place, body, team or well known person the claims are about ("Barabati Stadium", "Osmania University"). A person only if the claims say who they are. Never a general word ("telephone exchange"). [] if nothing fits.
+The post is written three times, in te (Telugu), hi (Hindi, Devanagari script) and en (simple Indian English). All three say exactly the same facts in the same order, each as a native speaker would say it, not word for word. Numbers always in the digits 0-9. Every language has:
+- hook: the ONE thing a reader will remember, at most 16 characters: a number with its unit ("100 గిగావాట్లు"), a date ("డిసెంబర్ 26–28"), a score ("భారత్ 1 – 0 శ్రీలంక"), or a change from one thing to another with → between ("నోకియా → BSNL"). A plain fact from the claims that is true by itself. Never a tease, a question or half a sentence.
+- headline: at most 45 characters. The main fact, understood without the hook. A full natural headline: never end it with ": reports", ": వార్తలు" or ": रिपोर्ट". Our source line already says who reported it.
+- line: one sentence, at most 85 characters, the most useful thing the headline does not say.
+- points: exactly three short questions a reader would ask (q, at most 16 characters: who, what, when, where, how much, what is it) with the answer (a, at most 65 characters).
+- summary: exactly five lines, each one short sentence of at most 95 characters, one fact each: what happened, who, when, where, what it means or what comes next. With few claims, split them into smaller facts or say what a body is, if a claim says so. Never fill a line with something the claims do not say, with praise or with a guess.
+- tags: exactly five hashtags without #, most important first: the people, places and subjects of this story, and last one general news tag. Use words people really search: in te mix English and Telugu, in hi English and Hindi, in en English only. No spaces inside a tag.
+- place: the place in that language, one or two words.
+- bar_names and unit: only for a chart, else [] and "".
+- correction: "" unless told otherwise.
+If the claims do not say on which day it happened, do not name a day for it: one summary line says that it was reported on the date of the reports, and no point is spent on it.
+Spell a name in Telugu as in telugu_spelling, which is there for spelling only: do not take its sentences.
+What our reports do not say is never told as "not known yet". When reports differ, say so and name who says what. Leave out a term the claims do not explain and an ordinary reader would not know.
+
+Once for the whole post:
+- hook_claims, headline_claims, line_claims, point_claims (one list for each point), summary_claims (one list for each line): the numbers of the claims each part stands on.
+- photo_of: up to 4 names in English to look for a free photo of, best first, as an encyclopedia would name them. First what the story is about (for nuclear power a nuclear power station in India), only then the place where somebody spoke about it: the building, place, body, team or well known person the claims are about ("Barabati Stadium", "Osmania University"). A person only if the claims say who they are. Never a general word ("telephone exchange"). [] if nothing fits.
 - visual, the picture that is used when no free photo exists. Choose one kind:
-  number: one figure tells the story. number is the figure as shown, short ("90%", "రూ.5,194 కోట్లు"), label is what it counts, at most 60 characters.
-  Never show the number of dead or injured this way: use a map.
-  chart: only if two or more comparable numbers are in the claims. bars with short Telugu labels, unit says what is measured.
-  map: the place matters more than any number. place must be one of: {", ".join(places)}.
-  text: none of these fit. label is one plain sentence, at most 60 characters, that adds something the headline does not say. It stands large under the photo.
-  Except for text, the second fact stands large under the picture: it must add something to the headline and be understood without the first fact.
-  Fill the fields you do not use with "" or [].
-- correction_te: "" unless told otherwise.
+  chart: only if two or more comparable numbers are in the claims.
+  map: the story belongs to a place that a claim names. Never the city you believe it is in. place must be one of: {", ".join(places)}.
+  plain: none of these fit. Then place is "" and bars is [].
 
 {wrap("claims", [{k: c[k] for k in ("number", "claim", "kind")} for c in research["claims"]])}
+{wrap("telugu_spelling", [r["title"] for r in rs if r["number"] in research["same_event"] and re.search(SCRIPT_OF["te"], r["title"])])}
 {wrap("differences", research["conflicts"])}
 {wrap("not_known", research["not_known"])}
 {more}"""
@@ -211,13 +234,15 @@ def standards_prompt(w: dict, research: dict, rs: list[dict], careful: str) -> s
 Set ok to false if any of these is true, and list each problem with where, what and how to fix it:
 - a fact, number, name, date or quote in the post is not in the reports, or is stronger than in the reports
 - a claim by one side is told as a fact, or the other side's answer in the reports is left out
-- the headline promises more than the reports say
+- the headline promises more than the reports say. The source line under the post names our sources, so a headline need not say "reports"
 - a sentence is a newspaper's sentence with small changes
 - a safety rule is broken, or it touches the never list, or it praises or blames a politician
-- the Telugu is unclear, stiff or wrong
-serious is true for all of these except small matters of language. Do not list matters of taste, and do not ask for source notes: they are kept somewhere else. careful: every item of that list that fits this post. Already marked: {careful or "none"}.
+- the Telugu, the Hindi or the English is unclear, stiff or wrong
+- the three languages do not say the same thing
+- the hook, read alone, gives a wrong idea, or a hashtag is misleading
+serious is true for all of these except small matters of language. Do not list matters of taste, and do not ask for source notes: they are kept somewhere else. The code has checked lengths and numbers. careful: every item of that list that fits this post. Already marked: {careful or "none"}.
 
-{wrap("post", {"headline": w["headline"], "facts": [x["te"] for x in w["facts"]], "caption": w["caption"], "picture": {k: v for k, v in w["visual"].items() if k != "claims" and v}, "correction": w["correction_te"]})}
+{wrap("post", finished(w, w["visual"]))}
 {wrap("reports", for_claude(used))}"""
 
 
@@ -233,18 +258,25 @@ Stop it if:
 - it is not about a safe subject, or it touches the never list, or a reasonable reader could feel insulted or start a quarrel about it
 - a fact, number, name, date or place is not in the reports, or is said more strongly than there
 - it could frighten, mislead or harm a reader who acts on it, or it is already out of date
-- the Telugu says something other than the writer meant, or has a serious language mistake
-Then fill in names: every person, place, body, company and scheme named in the finished text, with the number of a report that has it and words: the exact words copied from that report where the name stands (at most 10 words, in the report's own language).
+- the Telugu, Hindi or English says something other than the writer meant, has a serious language mistake, or the three do not say the same thing
+Then fill in names: every person, place, body, company and scheme named in the finished text, once each and not again for every language, with the number of a report that has it and words: the exact words copied from that report where the name stands (at most 10 words, in the report's own language).
 subject: the safe subject it is about, or "none". never: every item of that list it touches. reason: one short English sentence, "" if you found nothing.
 
 {wrap("finished", finished)}
 {wrap("reports", for_claude(rs))}"""
 
 
-def finished(w: dict, p: dict) -> dict:
-    """The words a reader will see, without the list of links."""
-    return {"headline": w["headline"], "place": w["place_te"], "facts": [x["te"] for x in w["facts"]], "caption": w["caption"], "tags": w["tags"],
-            "picture": {k: v for k, v in p["visual"].items() if k != "claims" and v}, "correction": w["correction_te"]}
+def finished(w: dict, visual: dict) -> dict:
+    """The words a reader will see, in all three languages."""
+    use = lambda t: {k: v for k, v in t.items() if v and (k != "place" or visual["kind"] == "map")}
+    return {**{name: use(w[lang]) for lang, name in LANGS.items()}, "picture": {k: v for k, v in visual.items() if k != "claims" and v}}
+
+
+def unfold(w: dict) -> dict:
+    """The Telugu words under the names that the rest of the app reads."""
+    t = w["te"]
+    return {**w, "headline": t["headline"], "headline_en": w["en"]["headline"], "facts": [{"te": x["a"], "claims": c} for x, c in zip(t["points"], w["point_claims"])],
+            "caption": "\n".join(t["summary"])}
 
 
 def flat(x) -> str:
@@ -291,7 +323,8 @@ def agent(db, f: dict, s: dict) -> claude.Reply:
     rs = [{**by_id[i], "number": n} for n, i in enumerate(research["items"], 1) if i in by_id]
     if s["name"] == "write":
         r = claude.run(write_prompt(db, f, {**s, "story": story["id"]}, research, rs), schema=POST, model=m["write"], timeout=600)
-        r.data = tidy(r.data)
+        if r.ok:
+            r.data = unfold(tidy(r.data))
         return r
     if s["name"] == "standards":
         w = output(db, f, "write")
@@ -303,11 +336,13 @@ def agent(db, f: dict, s: dict) -> claude.Reply:
         return r
     if s["name"] == "reader":
         used = [r for r in rs if r["number"] in research["same_event"]]
-        return claude.run(reader_prompt(finished(output(db, f, "write"), output(db, f, "picture")), used), schema=READER, model=m["reader"], timeout=600)
+        return claude.run(reader_prompt(finished(output(db, f, "write"), output(db, f, "picture")["visual"]), used), schema=READER, model=m["reader"], timeout=600)
+    if "te" not in output(db, f, "write"):                     # made before 25 December 2026, in Telugu only: it is written again in all three
+        return claude.Reply(ok=True, data={"visual": {"kind": "plain", "place": "", "claims": [], "bars": []}, "needs_new_words": True, "what_changed": "Written in three languages."})
     old = output(db, f, "design") or output(db, f, "write")
     return claude.run("You are the Visual Editor of a small Telugu news desk. The owner commented on a picture post. Change only the picture in the middle, as he asks.\n"
-                      "kinds: map (place must be one of: " + ", ".join(grouping.places()) + "), chart (bars from the claims only), number, text. A photo is looked for again by itself.\n"
-                      "needs_new_words: true if a comment asks for other words in the headline, facts or caption, which you may not change. what_changed: one short English sentence.\n"
+                      "kinds: map (place must be one of: " + ", ".join(grouping.places()) + "), chart (bars from the claims only, the same number of bars as now), plain (colour with the LUXE arrow). A photo is looked for again by itself.\n"
+                      "needs_new_words: true if a comment asks for other words in the post, which you may not change, or for a chart that needs new names. what_changed: one short English sentence.\n"
                       f"The owner's comments: {json.dumps(notes(db, f), ensure_ascii=False)}\nThe picture now: {json.dumps(old['visual'], ensure_ascii=False)}\n"
                       + wrap("claims", research["claims"]), schema=DESIGN, model=m["design"], timeout=600)
 
@@ -321,6 +356,14 @@ def outlets(db, research: dict) -> tuple[list[str], list[dict]]:
     return list(dict.fromkeys(r["outlet"] for r in rows)), rows
 
 
+def post_text(t: dict, lang: str, names: list[str], ph: dict | None) -> str:
+    """What is pasted under the picture: headline, the news in five lines, source, photographer, five hashtags."""
+    fix = f"{picture.FIX[lang]}: {t['correction']}\n\n" if t["correction"] else ""
+    cut = {"te": "కత్తిరించినది", "hi": "काटी गई", "en": "cropped"}[lang]
+    photo_line = f"\n{picture.PHOTO[lang]}: {ph['credit']}, Wikimedia Commons ({cut})" if ph else ""
+    return (f"{fix}{t['headline']}\n\n" + "\n".join("▸ " + x for x in t["summary"]) + f"\n\n{picture.SOURCE[lang]}: {', '.join(names)}{photo_line}\n\n" + " ".join(tag(x) for x in t["tags"]) + "\n")
+
+
 def work(db, f: dict, s: dict) -> dict:
     story, research, w, rnd = story_of(db, f["id"]), output(db, f, "research"), output(db, f, "write"), s["round"]
     names, rows = outlets(db, research)
@@ -328,50 +371,58 @@ def work(db, f: dict, s: dict) -> dict:
     design = at_round(db, f["id"], "design", rnd)
     if s["name"] == "picture":
         visual = design["visual"] if design else w["visual"]
-        fix = w["correction_te"] if correction(db, f) else ""
-        d = {"area": story["area"], "place_te": w["place_te"], "headline": w["headline"], "facts": [x["te"] for x in w["facts"]], "third": w["third"], "visual": visual,
-             "sources": names[:4], "at": time.time(), "correction": fix}
-        ph = photo.pick(w.get("photo_of", []), w["headline"], " ".join(d["facts"]), config()["models"]["design"])
-        d["photo"] = ph and {"file": DATA / ph["file"], "credit": ph["credit"], "focus": ph["focus"]}
-        out = core.folder(f["id"]) / f"post_r{rnd}.png"
-        m = picture.draw(d, out)
-        tail = "\n\nఆధారాలు: " + ", ".join(names) + "".join(f"\n{r['outlet']}: {r['link']}" for r in rows) + (f"\nఫోటో (కత్తిరించినది): {ph['credit']}, {ph['page']}" if ph else "")
-        help_ = "\n\nసహాయం కావాలంటే టెలి మానస్‌కు ఉచితంగా ఫోన్ చేయండి: 14416" if "suicide" in f["careful"] else ""
-        cap = (f"సవరణ: {fix}\n\n" if fix else "") + f"{w['headline']}\n\n{w['caption']}{help_}{tail}\n\n" + " ".join("#" + t.replace(" ", "").lstrip("#") for t in w["tags"])
-        return {"file": str(out.relative_to(DATA)), "measured": m, "caption": cap, "visual": visual, "photo": ph, "sources": names}
+        d = {"subject": research["subject"], "text": {k: w[k] for k in LANGS}, "visual": visual, "sources": names, "at": time.time()}
+        if not correction(db, f):
+            d["text"] = {k: {**t, "correction": ""} for k, t in d["text"].items()}
+        ph = photo.pick(w.get("photo_of", []), w["headline"], w["caption"], config()["models"]["design"])
+        d["photo"] = ph and {**ph, "file": DATA / ph["file"]}
+        files, sheet = picture.draw_all(d, core.folder(f["id"]) / f"post_r{rnd}")
+        texts = {}
+        for x in files:
+            x["file"] = str(x["file"].relative_to(DATA))
+        for lang, name in LANGS.items():
+            texts[lang] = post_text(d["text"][lang], lang, names, ph)
+            (sheet.parent / name / "text to paste.txt").write_text(texts[lang])
+        return {"file": str(sheet.relative_to(DATA)), "files": files, "texts": texts, "visual": visual, "photo": ph, "sources": names, "links": [f"{r['outlet']}: {r['link']}" for r in rows]}
     p = output(db, f, "picture")
     now = db.all("SELECT * FROM news_items WHERE story_id=?", story["id"])     # with the reports that came in while we wrote
     read, seen = output(db, f, "reader"), [{**r, "number": n} for n, i in enumerate(research["items"], 1) for r in now if r["id"] == i]
     by_id = {x["id"]: x for x in feeds()}
     seen = [{**r, "outlet": by_id.get(r["feed"], {}).get("outlet", r["feed"])} for r in seen]
-    return {"checks": checks(db, story, research, w, p, rows) + [subject_row([research["subject"], read["subject"]], [now], flat(finished(w, p))), reader_row(read, seen)]}
+    return {"checks": checks(db, story, research, w, p, rows) + [subject_row([research["subject"], read["subject"]], [now], flat(finished(w, p["visual"]))), reader_row(read, seen)]}
 
 
 def checks(db, story: dict, research: dict, w: dict, p: dict, rows: list[dict]) -> list[dict]:
     """The same facts are looked at once more on the finished picture."""
-    m, path = p["measured"], DATA / p["file"]
-    with Image.open(path) as im:
-        size, colours = im.size, len(im.convert("RGB").resize((288, 162)).getcolors(100_000) or [])
+    sizes, plain, ms = [], [], [x["measured"] for x in p["files"]]
+    for x in p["files"]:
+        with Image.open(DATA / x["file"]) as im:
+            sizes.append(im.size == picture.SIZES[x["shape"]])
+            if len(im.convert("RGB").resize((288, 162)).getcolors(100_000) or []) <= 30:
+                plain.append(f"{x['lang']} {x['shape']}")
+    named = lambda bad: ", ".join(f"{LANGS[x['lang']]} {x['shape']}" for x in p["files"] if bad(x["measured"]))
     items = [r for r in db.all("SELECT * FROM news_items WHERE story_id=?", story["id"]) if r["id"] in research["items"]]
     same = [i for n, i in enumerate(research["items"], 1) if n in research["same_event"]]
     ok, why = grouping.allowed([r for r in items if r["id"] in same], bool(story["political"]))
     texts = [t for r in items for t in (r["title"], r["summary"])] + [c["claim"] for c in research["claims"]]
-    words = " ".join([w["headline"], w["caption"], p["visual"]["number"], p["visual"]["label"], *[x["te"] for x in w["facts"]]])
+    said = [v for lang in LANGS for t in [w[lang]] for v in (t["hook"], t["headline"], t["line"], *[x["a"] for x in t["points"]], *t["summary"])]
     bars = [f"{b['value']:g}" for b in p["visual"]["bars"]] if p["visual"]["kind"] == "chart" else []
-    bad = unsourced_numbers(words, *texts, *map(text_of, items)) + [b for b in bars if b not in {f"{float(n):g}" for t in texts for n in numbers(t)}]
-    copy = next((c for t in (w["headline"], w["caption"], *[x["te"] for x in w["facts"]]) if (c := copied(t, texts[:2 * len(items)]))), "")
+    bad = unsourced_numbers(" ".join(said), *texts, *map(text_of, items)) + [b for b in bars if b not in {f"{float(n):g}" for t in texts for n in numbers(t)}]
+    copy = next((c for t in said if (c := copied(t, texts[:2 * len(items)]))), "")
     s = grouping.sources([r for r in items if r["id"] in same], {f["id"]: f for f in feeds()})
     row = lambda check, good, value: {"check": check, "ok": bool(good), "value": value}
-    return [row("size", size == (picture.W, picture.H), f"{size[0]} x {size[1]}"),
-            row("picture drawn", colours > 30, f"{colours} colours"),
-            row("headline", m["headline_size"] >= 64 and m["fact_size"] >= 38, f"one line, size {m['headline_size']:g}"),
-            row("everything fits", not m["over"] and not m["spill"] and m["bottom"] <= picture.H and m["picture_height"] >= 700, ", ".join(m["over"]) or f"picture height {m['picture_height']}"),
-            row("Telugu font", m["font"], "Anek Telugu"),
+    small = named(lambda m: m["hook"] < 84 or m["head"] < 48 or m["small"] < 33)
+    tight = named(lambda m: m["over"] or m["gap"] < 24 or m["top"] < 40)
+    return [row("size", len(sizes) == 6 and all(sizes), "3 languages, each 1920 x 1080 and 1080 x 1920"),
+            row("picture drawn", not plain, ", ".join(plain) or "all six"),
+            row("headline", not small, f"letters too small: {small}" if small else f"big line at least {min(m['hook'] for m in ms):g}"),
+            row("everything fits", not tight, tight or "nothing cut off or touching"),
+            row("Telugu font", all(m["font"] for m in ms), "Anek Telugu, Anek Devanagari"),
             row("sources", ok, why or f"{s['independent']} independent" + (", one official" if s["official"] else "")),
             row("every fact has a source", rows and all(c["reports"] for c in research["claims"]), f"{len(research['claims'])} claims, {len(rows)} reports"),
             row("numbers", not bad, ", ".join(bad) or "all found in the reports"),
             row("own words", not copy, copy or "no long run of a report's words"),
-            row("photo", m["photos"] == (1 if p.get("photo") else 0), f"{p['photo']['name']}: {p['photo']['credit']}" if p.get("photo") else f"no free photo, our own {p['visual']['kind']}")]
+            row("photo", all(m["photos"] == (1 if p.get("photo") else 0) for m in ms), f"{p['photo']['name']}: {p['photo']['credit']}" if p.get("photo") else f"no free photo, our own {p['visual']['kind']}")]
 
 
 # -- the end of a round -------------------------------------------------------------------------------------
@@ -425,7 +476,7 @@ def finish(c, f: dict) -> None:
         return
     w, p, r = out("write"), rows["picture"], out("research")
     first = not c.execute("SELECT 1 FROM versions WHERE film_id=?", (f["id"],)).fetchone()
-    plan = "" if first else "Correction. " + w["correction_te"] if p["caption"].startswith("సవరణ") else rows["design"]["what_changed"] if "design" in rows else "Words changed from your comments."
+    plan = "" if first else "Correction. " + w["en"]["correction"] if p["texts"]["te"].startswith(picture.FIX["te"]) else rows["design"]["what_changed"] if "design" in rows else "Words changed from your comments."
     if first and (bad := [x for x in rows["checks"]["checks"] if not x["ok"] and x["check"] in DROP]):
         return drop(c, f, "; ".join(f"{x['check']}: {x['value']}" for x in bad))
     c.execute("DELETE FROM sources WHERE film_id=?", (f["id"],))
@@ -433,9 +484,9 @@ def finish(c, f: dict) -> None:
         item = c.execute("SELECT title,link FROM news_items WHERE id=?", (r["items"][x["reports"][0] - 1],)).fetchone()
         c.execute("INSERT INTO sources VALUES(?,?,?,?,?,?)", (f["id"], x["number"], item["title"], item["link"], x["claim"], f"{len(x['reports'])} report(s)"))
     v = core.final_ready(c, f["id"], DATA / p["file"], rows["checks"]["checks"],
-                         {"caption": p["caption"], "cover": p["file"], "headline_en": w["headline_en"], "facts": w["facts"], "claims": r["claims"], "conflicts": r["conflicts"],
+                         {"caption": "\n\n".join(p["texts"].values()), "cover": p["file"], "files": [{**x, "sha256": core.sha(DATA / x["file"])} for x in p["files"]], "texts": p["texts"], "links": p["links"], "photo": p["photo"], "headline_en": w["headline_en"], "facts": w["facts"], "claims": r["claims"], "conflicts": r["conflicts"],
                           "sources": p["sources"], "visual": p["visual"], "editor_notes": out("standards").get("notes", [])}, plan)
-    c.execute("UPDATE news_corrections SET note_te=? WHERE film_id=? AND note_te=''", (w["correction_te"], f["id"]))
+    c.execute("UPDATE news_corrections SET note_te=? WHERE film_id=? AND note_te=''", (w["te"]["correction"], f["id"]))
     c.execute("UPDATE comments SET status='done', change_made=? WHERE status='open' AND version_id IN(SELECT id FROM versions WHERE film_id=? AND id<>?)", (plan, f["id"], v))
 
 

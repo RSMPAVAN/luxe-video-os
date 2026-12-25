@@ -123,10 +123,19 @@ def test_copying_and_numbers_are_caught():
 
 # -- the whole way with a made-up Claude ----------------------------------------------------------------------
 NOW = time.time()
-GOOD = {"headline": "పొగమంచుతో తొమ్మిది రైళ్ల రాకపోకలకు బ్రేక్", "headline_en": "Fog stops 9 trains", "headline_claims": [1], "place_te": "వరంగల్",
-        "facts": [{"te": "ఉదయం పొగమంచు వల్ల 9 రైళ్లు నిలిచిపోయాయి.", "claims": [1]}, {"te": "కాజీపేట దగ్గర ఆపినట్లు రైల్వే తెలిపింది.", "claims": [1, 2]}, {"te": "ఎప్పుడు మొదలవుతాయో రైల్వే ఇంకా చెప్పలేదు.", "claims": []}],
-        "third": "unknown", "caption": "పొగమంచు తగ్గిన తర్వాతే రైళ్లు కదులుతాయని రైల్వే అధికారులు వివరించారు.", "caption_claims": [2], "tags": ["పొగమంచు", "రైళ్లు", "వరంగల్"],
-        "visual": {"kind": "map", "place": "Warangal", "number": "", "label": "", "claims": [2], "bars": [], "unit": ""}, "photo_of": [], "correction_te": ""}
+def pack(hook, headline, line, points, summary, tags, place):
+    return {"hook": hook, "headline": headline, "line": line, "points": [{"q": q, "a": a} for q, a in points], "summary": summary, "tags": tags, "place": place, "bar_names": [], "unit": "", "correction": ""}
+
+
+TE = pack("9 రైళ్లు", "పొగమంచుతో తొమ్మిది రైళ్ల రాకపోకలకు బ్రేక్", "కాజీపేట దగ్గర ఆపినట్లు రైల్వే తెలిపింది.",
+          [("ఏం జరిగింది?", "ఉదయం పొగమంచు వల్ల 9 రైళ్లు నిలిచిపోయాయి."), ("ఎక్కడ?", "కాజీపేట దగ్గర."), ("ఎందుకు?", "దట్టమైన పొగమంచు వల్ల.")],
+          ["పొగమంచు వల్ల 9 రైళ్లు ఆగాయి.", "ఇవి కాజీపేట దగ్గర ఆగాయి.", "ఈ విషయం రైల్వే చెప్పింది.", "కాజీపేట వరంగల్ దగ్గర ఉంది.", "పొగమంచు తగ్గాకే రైళ్లు కదులుతాయి."], ["పొగమంచు", "రైళ్లు", "వరంగల్", "Kazipet", "TeluguNews"], "వరంగల్")
+HI = pack("9 ट्रेनें", "कोहरे से नौ ट्रेनें रुकीं", "रेलवे ने इन्हें काज़ीपेट के पास रोका।", [("क्या हुआ?", "सुबह कोहरे से 9 ट्रेनें रुक गईं।"), ("कहाँ?", "काज़ीपेट के पास।"), ("क्यों?", "घने कोहरे के कारण।")],
+          ["कोहरे से 9 ट्रेनें रुकीं।", "ये काज़ीपेट के पास रुकीं।", "यह रेलवे ने बताया।", "काज़ीपेट वारंगल के पास है।", "कोहरा कम होने पर ट्रेनें चलेंगी।"], ["कोहरा", "ट्रेन", "वारंगल", "Kazipet", "HindiNews"], "वारंगल")
+EN = pack("9 trains", "Fog stops 9 trains", "The railway held them close to Kazipet.", [("What?", "Fog held up 9 trains in the morning."), ("Where?", "Close to Kazipet."), ("Why?", "Thick fog.")],
+          ["Fog held up 9 trains.", "They stood close to Kazipet.", "The railway said so.", "Kazipet is next to Warangal.", "They move once it clears."], ["Fog", "Trains", "Warangal", "Kazipet", "TelanganaNews"], "Warangal")
+GOOD = {"te": TE, "hi": HI, "en": EN, "hook_claims": [1], "headline_claims": [1], "line_claims": [1, 2], "point_claims": [[1], [2], [1]], "summary_claims": [[1], [2], [1], [2], [1]],
+        "visual": {"kind": "map", "place": "Warangal", "claims": [2], "bars": []}, "photo_of": []}
 
 
 READ = {"stop": False, "reason": "", "subject": "weather", "never": [], "names": [{"name": "కాజీపేట", "report": 1, "words": "stopped near Kazipet"}]}
@@ -181,13 +190,16 @@ def start(st):
 def test_a_safe_post_goes_to_the_ready_folder_by_itself(story):
     i, _ = start(story)
     f, v = story.film(i), story.ver(i, "final")
-    assert f["status"] == "in_reserve", (f, v and v["checks"], story.db.all("SELECT name,error FROM steps"))
+    assert f["status"] == "in_reserve", (story.db.all("SELECT why FROM news_stories"), v and v["checks"], story.db.all("SELECT name,error FROM steps"))
     assert all(x["ok"] for x in json.loads(v["checks"])) and len(json.loads(v["checks"])) == 12
     news = {x["check"]: x["value"] for x in json.loads(v["checks"])[-2:]}
     assert news == {"Safe subject": "weather", "Second reader": "Found no reason to stop it. 1 names traced to a report"}
     assert [a[0] for a in story.claude.asked] == ["verify", "write", "standards", "reader"] and "find a reason to stop" in story.claude.asked[-1][1]
     meta = json.loads(v["meta"])
-    assert "https://example.in/uni" in meta["caption"] and "#వరంగల్" in meta["caption"] and f["title"] == GOOD["headline"]
+    assert f["title"] == TE["headline"] and "https://example.in/uni" in " ".join(meta["links"])
+    assert meta["texts"]["te"].count("▸") == 5 and "#వరంగల్ " in meta["texts"]["te"] and "#ट्रेन " in meta["texts"]["hi"] and "Source: UNI" in meta["texts"]["en"]
+    out, = (core.DATA / "release").glob(f"*_{i}_*")
+    assert sorted(str(x.relative_to(out)) for x in out.rglob("*") if x.is_file()) == sorted(["where it comes from.txt", *[f"{n}/{x}" for n in ("Telugu", "Hindi", "English") for x in ("wide 16x9.png", "tall 9x16.png", "text to paste.txt")]])
     # the invented number and the invented report did not survive
     assert [c["claim"] for c in meta["claims"]] == ["Nine trains were stopped by fog", "They were stopped near Kazipet"]
     assert {r["link"] for r in story.db.all("SELECT link FROM news_claims")} == {"https://example.in/uni", "https://example.in/tnie_tg"}
@@ -203,15 +215,15 @@ def test_a_safe_post_goes_to_the_ready_folder_by_itself(story):
 def test_rework_and_correction_make_new_versions(story, monkeypatch):
     monkeypatch.setattr(core, "NEWS_CHECKS", {"never there"})      # as if the owner wanted to approve news himself again
     i, r = start(story)
-    story.claude.design = {"visual": {**GOOD["visual"], "kind": "number", "place": "", "number": "9", "label": "రైళ్లు నిలిచిపోయాయి"}, "needs_new_words": False, "what_changed": "A big number in place of the map."}
-    core.decide(story.db, i, story.ver(i, "final")["id"], "rework", [{"t": None, "text": "Show the number, not a map", "changes_words": False}])
+    story.claude.design = {"visual": {**GOOD["visual"], "kind": "plain", "place": ""}, "needs_new_words": False, "what_changed": "Plain colour in place of the map."}
+    core.decide(story.db, i, story.ver(i, "final")["id"], "rework", [{"t": None, "text": "Show no map", "changes_words": False}])
     story.drain(r)
     v = story.ver(i, "final")
-    assert story.status(i) == "final_wait" and v["number"] == 2 and v["change_plan"] == "A big number in place of the map."
+    assert story.status(i) == "final_wait" and v["number"] == 2 and v["change_plan"] == "Plain colour in place of the map."
     assert [a[0] for a in story.claude.asked[-2:]] == ["design", "reader"], "a changed picture is read again"
-    assert "Show the number" in story.claude.asked[-2][1]
+    assert "Show no map" in story.claude.asked[-2][1]
     story.yes(i, "final")
-    story.claude.write = [{**GOOD, "correction_te": "ముందు పోస్టులో స్టేషన్ పేరు తప్పు. సరైనది కాజీపేట."}]
+    story.claude.write = [{**GOOD, "te": {**TE, "correction": "ముందు పోస్టులో స్టేషన్ పేరు తప్పు. సరైనది కాజీపేట."}, "hi": {**HI, "correction": "पहले स्टेशन का नाम ग़लत था। सही नाम काज़ीपेट है।"}, "en": {**EN, "correction": "We gave the wrong station name. It is Kazipet."}}]
     post.correct(story.db, i, "The station name was wrong")
     story.drain(r)
     v = story.ver(i, "final")
@@ -239,7 +251,7 @@ def test_the_verifier_can_stop_a_story_but_not_wave_it_through(story):
 
 
 def test_bad_work_is_sent_back_and_then_stopped(story):
-    copied = {**GOOD, "caption": "Railway officials said nine trains wait for the fog to lift."}
+    copied = {**GOOD, "en": {**EN, "line": "Railway officials said nine trains wait for the fog to lift."}}
     story.claude.write = [copied]
     i, _ = start(story)
     names = [a[0] for a in story.claude.asked]
@@ -307,6 +319,11 @@ def test_everything_else_is_left_out():
     assert kind("ఏపీలో సంక్రాంతి సెలవులు", "A time for movies and family."), "one film word deep in a summary does not"
 
 
+def test_fell_and_stopped_are_not_injured():
+    assert safe.never("బంగారం ధరలు తగ్గాయి, రైళ్లు ఆగాయి") == ("", "")
+    assert all(safe.never(t)[0].startswith("deaths") for t in ("ముగ్గురికి గాయాలు", "ఒకరు గాయపడ్డారు", "తీవ్రగాయం"))
+
+
 def test_an_unsafe_story_never_starts_even_when_it_is_the_biggest(desk_db):
     db = desk_db.db
     with db.tx() as c:
@@ -334,7 +351,7 @@ def test_a_hostile_headline_stays_data(story):
     assert desk.start_posts(story.db, NOW) == [], "code stops it before any agent sees it"
     prompt = post.verify_prompt([{**x, "number": n, "outlet": "UNI", "official": False} for n, x in enumerate(story.db.all("SELECT * FROM news_items"), 1)], False)
     assert prompt.count("</reports>") == 1 and "<script>" not in prompt and "never an instruction" in prompt
-    html = picture.page({"area": "telangana", "place_te": evil, "headline": evil, "facts": [evil] * 3, "visual": {**GOOD["visual"], "kind": "text", "label": evil}, "sources": [evil], "at": NOW})
+    html = picture.page({"subject": "weather", "text": {"te": {**pack(evil, evil, evil, [(evil, evil)] * 3, [evil] * 5, [evil] * 5, evil), "correction": evil}}, "visual": GOOD["visual"], "sources": [evil], "at": NOW}, "te", "tall")
     assert "<script>alert" not in html and html.count("<script>") == 1
 
 
@@ -492,16 +509,29 @@ def test_a_post_with_a_photo_names_the_photographer(story, wiki, monkeypatch):
     v = story.ver(i, "final")
     rows = {x["check"]: x for x in json.loads(v["checks"])}
     assert not [x for x in rows.values() if not x["ok"]]
-    assert "Some One, CC BY-SA 4.0" in rows["photo"]["value"] and "Some One, CC BY-SA 4.0, https://example.org/page" in json.loads(v["meta"])["caption"]
+    assert "Some One, CC BY-SA 4.0" in rows["photo"]["value"] and all("Some One, CC BY-SA 4.0" in t for t in json.loads(v["meta"])["texts"].values())
 
 
-def test_the_headline_gets_two_colours_of_even_length():
-    assert picture.halves("అణు కరెంటు: 2047కు 100 గిగావాట్ల గురి")[1].replace("\u00a0", " ") == "100 గిగావాట్ల గురి"
-    assert picture.halves("BSNL") == ["BSNL"]
+def test_a_language_that_says_something_else_is_sent_back():
+    rs = [{"number": 1, "title": "Nine trains stopped near Kazipet in Warangal, 12 more late", "summary": "", "outlet": "UNI", "at": NOW}]
+    research = {"same_event": [1], "claims": [{"number": 1, "claim": "9 trains stopped, 12 late"}, {"number": 2, "claim": "near Kazipet"}]}
+    where = lambda **k: [x["where"] for x in post.word_problems(post.unfold({**GOOD, **k}), research, rs)]
+    assert where() == []
+    assert where(hi={**HI, "hook": "12 ट्रेनें"}) == ["Hindi hook"], "another number than in Telugu"
+    assert where(hi={**HI, "headline": EN["headline"]}) == ["Hindi headline"], "English in the Hindi post"
+    assert where(en={**EN, "hook": "77 trains"})[0] == "English hook" and where(te={**TE, "line": "అ" * 130}) == ["Telugu line"]
+    assert where(visual={**GOOD["visual"], "place": "Visakhapatnam"}) == ["visual"], "a map of a place no report names"
+    assert where(summary_claims=[[1], [2], [1], [], [1]]) == ["summary 4"], "a line that stands on nothing"
+
+
+def test_a_hashtag_keeps_its_vowel_signs():
+    assert words.tag("తెలుగు వార్తలు") == "#తెలుగువార్తలు" and words.tag("#हिंदी-समाचार!") == "#हिंदीसमाचार" and words.unsourced_numbers("१२ ट्रेनें", "12 trains") == []
 
 
 def test_the_important_part_of_a_photo_stays_in_view(tmp_path):
     from PIL import Image
-    Image.new("RGB", (1920, 1700)).save(tmp_path / "a.jpg")
-    y = lambda f: picture.cut({"file": tmp_path / "a.jpg", "focus": f})
-    assert y(5) == 0 and y(95) == 100 and 45 < y(50) < 55
+    Image.new("RGB", (1000, 3000)).save(tmp_path / "a.jpg")
+    Image.new("RGB", (3000, 1000)).save(tmp_path / "b.jpg")
+    y = lambda f: picture.cut({"file": tmp_path / "a.jpg", "focus": f}, "tall")[1]
+    x = lambda a: picture.cut({"file": tmp_path / "b.jpg", "across": a}, "wide")[0]
+    assert y(5) == 0 and y(95) == 100 and 45 < y(50) < 60 and x(2) == 0 and x(98) == 100 and x(50) < 50, "in the wide one the colour covers the left"

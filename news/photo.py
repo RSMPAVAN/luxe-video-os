@@ -90,8 +90,8 @@ Look at each photo file with the Read tool before you choose. A photo is right o
 - Same name is not enough. If the description is of another person, another country or another job than in the story, it is wrong. When the story does not prove it is the same person, choose none of that person and take the place or building instead.
 - It must not suggest something that did not happen: no accident, crowd, police or damage unless that is the story and that very event.
 - No logo alone, no map, no drawing, no text picture, nobody recognisable who has nothing to do with the story, nothing sad, violent or insulting.
-- Among right photos take the clearest and most striking one when it is cut to a wide picture.
-choice: the photo's number, or 0 for none. focus: how far down the photo the most important part is (a face, the name on a building, the main thing), 0 is the top edge, 100 the bottom edge: the picture is cut to a wide strip around it. why: one short English sentence.
+- Among right photos take the clearest and most striking one when it is cut to about a square.
+choice: the photo's number, or 0 for none. across and focus: where the most important part is (a face, the name on a building, the main thing). across: 0 is the left edge, 100 the right edge. focus: 0 is the top edge, 100 the bottom edge. The picture is cut around that point, once upright and once wide. why: one short English sentence.
 
 {wrap("story", {"headline": headline, "facts": facts})}
 {wrap("photos", [{"number": n, "file": str(c["path"]), "name": c["name"], "about": c["about"], "file_name": c["file"], "taken": c["taken"]} for n, c in enumerate(found, 1)])}"""
@@ -116,4 +116,4 @@ def pick(names: list[str], headline: str, facts: str, model: str = "sonnet") -> 
     if not r.ok or not 1 <= r.data["choice"] <= len(found):
         return None
     c = found[r.data["choice"] - 1]
-    return {"file": str(c["path"].relative_to(DATA)), "credit": f"{c['by']}, {c['licence']}", "page": c["page"], "name": c["name"], "licence": c["licence"], "focus": r.data["focus"], "why": r.data["why"]}
+    return {"file": str(c["path"].relative_to(DATA)), "credit": f"{c['by']}, {c['licence']}", "page": c["page"], "name": c["name"], "licence": c["licence"], "across": r.data.get("across", 50), "focus": r.data["focus"], "why": r.data["why"]}
