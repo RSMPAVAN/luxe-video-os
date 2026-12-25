@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { count, when, words } from '../format'
 import { usePoll } from '../hooks'
-import { Loading, Page } from '../parts'
+import { Loading, Page, Tabs } from '../parts'
+import { TABS } from '../wings/system'
 import type { Agent, Crew } from '../types'
 
 export function CrewScreen() {
@@ -10,7 +11,8 @@ export function CrewScreen() {
   const rooms = data?.rooms ?? []
   const total = rooms.reduce((n, r) => n + r.agents.length, 0)
   return (
-    <Page title="Crew" lead={data ? `${total} agents in ${count(rooms.length, 'room')}. Press a name to see what it does.` : undefined}>
+    <Page title="Control room" lead={data ? `${total} agents in ${count(rooms.length, 'room')}. Press a name to see what it does.` : undefined}>
+      <Tabs label="Control room" here="crew" tabs={TABS} />
       <Loading error={error} has={!!data} />
       {rooms.map(r => {
         const open = r.agents.find(a => `${r.name}/${a.name}` === pick)

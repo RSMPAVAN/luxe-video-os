@@ -141,3 +141,8 @@ input[type='email'], input[type='search'], input[type='number'] { width: 100%; }
 .rail-stop.is-later > a, .rail-stop.is-next > a { min-height: 34px; }
 @media (max-width: 999px) { .review-head { flex-wrap: wrap; } .review-head .track { flex-basis: 100%; } }
 .entry .sample { display: none; }
+.new-idea { width: 100%; margin-bottom: 18px; color: var(--ink); }
+@media (max-width: 760px) { .new-idea { position: absolute; right: 12px; bottom: calc(100% + 10px); width: auto; margin: 0; box-shadow: 0 2px 10px #0009; } .in-film .new-idea { display: none; } }
+.tabs { overflow-x: auto; scrollbar-width: none; }
+.tabs a { white-space: nowrap; flex: none; margin-bottom: 0; }
+@media (max-width: 760px) { .app:not(.in-home) .new-idea { display: none; } }

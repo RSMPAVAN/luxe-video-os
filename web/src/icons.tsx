@@ -7,6 +7,7 @@ const Svg = ({ children, size = 20 }: { children: ReactNode; size?: number }) =>
 export const Icon = {
   script: () => <Svg><path d="M6 3h9l4 4v14H6zM9 11h7M9 15h7" /></Svg>,
   film: () => <Svg><path d="M3 5h18v14H3zM10 9l5 3-5 3z" /></Svg>,
+  system: () => <Svg><path d="M3 12h4l3-7 4 14 3-7h4" /></Svg>,
   production: () => <Svg><path d="M4 5h4v14H4zM10 5h4v9h-4zM16 5h4v6h-4z" /></Svg>,
   tonight: () => <Svg><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z" /></Svg>,
   calendar: () => <Svg><path d="M4 6h16v14H4zM4 11h16M8 3v4M16 3v4" /></Svg>,

@@ -19,16 +19,18 @@ import { AddReview, Movies } from './wings/movies'
 import { PostPack } from './wings/postpack'
 import { Releases } from './wings/releases'
 import { RequestDetails } from './wings/requests'
+import { ControlRoom } from './wings/system'
+import { Ideas } from './wings/ideas'
 import { ShowsRoom } from './wings/shows'
 
 type Entry = readonly [string, string, () => React.ReactNode]
 const NAV: readonly (readonly [string, readonly Entry[]])[] = [
   ['Work', [['tonight', 'Today', Icon.tonight], ['approvals', 'Approvals', Icon.approvals], ['production', 'Production', Icon.production], ['calendar', 'Schedule', Icon.calendar]]],
   ['Shows', [['news', 'News Desk', Icon.news], ['shows', 'Daily shows', Icon.shows], ['movies', 'Movies', Icon.movies], ['encounter', 'The Encounter', Icon.encounter], ['brand', 'Brand studio', Icon.brand]]],
-  ['Studio', [['characters', 'Characters', Icon.characters], ['settings', 'Settings', Icon.settings]]],
+  ['Studio', [['system', 'Control room', Icon.system], ['characters', 'Characters', Icon.characters], ['settings', 'Settings', Icon.settings]]],
 ]
 // Pages that open from another page. The menu keeps the page they belong to marked.
-const PARENT: Record<string, string> = { film: 'production', request: 'production', pack: 'production', releases: 'calendar', review: 'movies', permission: 'encounter', story: 'brand', library: 'characters', crew: 'settings' }
+const PARENT: Record<string, string> = { film: 'production', request: 'production', pack: 'production', releases: 'calendar', review: 'movies', permission: 'encounter', story: 'brand', library: 'characters', crew: 'system' }
 
 export function App() {
   const [screen = 'tonight', id] = useRoute()
@@ -47,10 +49,11 @@ export function App() {
   const here = PARENT[screen] ?? screen
 
   return (
-    <div className={`app ${screen === 'film' ? 'in-film' : ''}`}>
+    <div className={`app ${screen === 'film' ? 'in-film' : screen === 'tonight' ? 'in-home' : ''}`}>
       <a className="skip" href="#main" onClick={e => { e.preventDefault(); document.getElementById('main')?.focus() }}>Skip to the content</a>
       <nav className="nav" aria-label="Screens">
         <a className="logo" href="#/tonight"><img src="/wordmark.svg" alt="LUXE Studios" width="98" height="44" /></a>
+        <a className="btn btn-teal new-idea" href="#/ideas" aria-current={here === 'ideas' ? 'page' : undefined}>Add my idea</a>
         <div className={more ? 'groups show-more' : 'groups'}>
           {NAV.map(([group, entries], g) => <section key={group} aria-label={group}>
             <h2>{group}</h2>
@@ -67,6 +70,8 @@ export function App() {
           : screen === 'calendar' ? <Calendar />
           : screen === 'shows' ? <ShowsRoom key={id} id={id} />
           : screen === 'production' ? <Production home={home} />
+          : screen === 'system' ? <ControlRoom id={id} />
+          : screen === 'ideas' ? <Ideas key={id} id={id} />
           : screen === 'approvals' ? <Approvals />
           : screen === 'movies' ? <Movies />
           : screen === 'review' ? <AddReview key={id} id={id} />
