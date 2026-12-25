@@ -299,13 +299,16 @@ def test_a_show_may_allow_faster_speech(film, monkeypatch, fastest):
         assert s.status(seen["id"]) == "blocked" and "too long" in s.film(seen["id"])["blocked_why"]
 
 
-def test_the_wide_picture_is_told_its_own_place(film, monkeypatch, tmp_path):
+def test_the_wide_picture_is_told_its_own_place(film, monkeypatch):
+    """A place of this film's own album, all the way from the plan to the words for the painter."""
     import pictures
-    from luxe import editions
-    asked = []
-    monkeypatch.setitem(pictures.CAST["places"], "shop", {"look": "a tiny shop with a teak counter."})
-    monkeypatch.setattr(pictures, "picture", lambda text, *a, **k: asked.append(text) or str(tmp_path / "x.png"))
-    monkeypatch.setattr(editions, "unfilled", lambda f: False)
-    Image.new("RGB", (576, 1024), "red").save(tmp_path / "tall.png")
-    p._wide({"who": [], "place": "shop"}, "words", tmp_path / "tall.png", 1)
-    assert "The place: a tiny shop with a teak counter. " in asked[0] and "tree" not in asked[0]
+    s, seen = film
+    seen["plan"] = plan(places=[{"id": "shop", "look": "a tiny shop with a teak counter."}])
+    for x in seen["plan"]["shots"]:
+        x["place"] = "shop"
+    asked, real = [], pictures.picture
+    monkeypatch.setattr(pictures, "picture", lambda w, *a, **k: asked.append(w) or real(w, *a, **k))
+    s.yes(seen["id"], "script")
+    s.drain(s.runner())
+    wide = [w for w in asked if "wide film picture" in w]
+    assert wide and all("The place: a tiny shop with a teak counter. " in w and "tree" not in w for w in wide)

@@ -483,8 +483,10 @@ def stills(db, f: dict, s: dict) -> dict:
     from luxe.runner import output
     _tools()
     p, k = output(db, f["id"], "plan", s["round"]), look(f)
+    import pictures
     painted, own = [], posters(db, f)
     made, out, note = _cast(f, p), [], core.folder(f["id"]) / "simpler.json"
+    places = {**pictures.CAST["places"], **album(f)["places"]}
     simpler = json.loads(note.read_text()) if note.exists() else {}
     for n, x in enumerate(p["shots"], 1):
         if i := x.get("poster"):
@@ -521,7 +523,7 @@ def stills(db, f: dict, s: dict) -> dict:
         if not good:
             raise RuntimeError(f"Shot {n} has no usable picture: {seen[-1]['faults']}")
         weak = "" if good.get("passed", True) else good["faults"]     # a small fault is told to the owner
-        wide, whole = _wide(base, x["picture"], good["file"], first)
+        wide, whole = _wide(base, x["picture"], good["file"], first, places.get(x["place"], {}).get("look", ""))
         painted.append({editions.TALL: Path(good["file"]), editions.WIDE: wide})
         out.append({"shot": n, "file": _rel(good["file"]), "score": good["score"], "weak": weak, "tries": len(seen), "wide": _rel(wide), "wide_whole": whole})
     for shape, seen in _faces(f, painted).items():
@@ -530,13 +532,13 @@ def stills(db, f: dict, s: dict) -> dict:
     return {"shots": out}
 
 
-def _wide(base: dict, words: str, tall: str | Path, first: int) -> tuple[Path, bool]:
+def _wide(base: dict, words: str, tall: str | Path, first: int, place: str) -> tuple[Path, bool]:
     """The tall picture grows to the left and to the right, so the characters stay exactly the ones that were checked, with all their room.
     Painting the shot again from its words changed ears and faces. True if no try was right and the tall picture is shown whole, with soft sides."""
     import pictures
     size, key = editions.PAINT[editions.WIDE], _key(core.sha(Path(tall)))
     canvas = editions.room(Path(tall), _made("wide", f"room_{key}.png"))
-    place = pictures.CAST["places"].get(base["place"], {}).get("look", "").strip().rstrip(".")
+    place = place.strip().rstrip(".")
     # Say what the place is. "Walls, trees and sky" for every shot once put trees inside a shop and left a hard edge beside the characters.
     text = ("Image 1 is a wide film picture that is only painted in the middle. The flat grey areas on the left and on the right are empty. Fill all grey with more of the very same place. "
             + (f"The place: {place}. " if place else "") +
