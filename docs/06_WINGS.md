@@ -3,7 +3,7 @@
 `docs/00_BIBLE.md` says what to build. This file says how the parts fit, so they can be built side by side.
 
 ## Shared rules
-- A wing is one module in `luxe/wings/` with `SCHEMA`, `router(db)`, `tick(db)`. Its pages are in `web/src/wings/<wing>/`, its mock answers in `web/src/mock/wings/<wing>.ts`, its tests in `tests/test_<wing>.py`.
+- A wing is one module in `luxe/wings/` with `SCHEMA`, `router(db)`, `tick(db)`. Its pages are in `web/src/wings/<wing>/`, its examples in `scripts/demo.py`, its tests in `tests/test_<wing>.py`.
 - Refuse with `core.Refused("plain English sentence")`. Rules that must never break are also triggers in the database.
 - No film is produced without the owner's script approval, none is released without his final approval. A wing never sets those approvals itself.
 - Times are the Mac's local time (India). `tick` only starts things that are due and returns quickly. Slow or Claude work is a step of a film, or runs in a thread that saves its state.

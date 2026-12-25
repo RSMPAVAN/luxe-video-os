@@ -1,7 +1,8 @@
 style: "Polished 3D animated feature film: characters with real skin, hair and cloth detail, warm cinema light, true colours, gentle depth of field, no text."
 rules: |
   The presenter is `reviewer`, at his desk with a microphone and popcorn. He is seen in at least half of the shots, each time closer, wider or from another side, always reacting.
-  The other shots suggest the idea with our own new characters. Never the film's scenes, posters or anyone who looks like its actors.
+  The other shots suggest the idea with our own new characters. Never paint the film's scenes, posters or anyone who looks like its actors.
+  An official poster or still is shown only when it is in the list of pictures, as it came and with its credit.
 characters: []
 places: []
 people:
@@ -13,7 +14,8 @@ people:
     refs:
       - {image: data/characters/reviewer/sheet.png, crop: [430, 0, 150, 380], height: 768}
       - {image: data/characters/reviewer/sheet.png, crop: [1340, 0, 332, 384], height: 512}
-voices: [te_movie_a, te_char_young_man, te_char_young_woman, te_tale_c]
-cast: {Presenter: te_movie_a, Reviewer: te_movie_a, Narrator: te_tale_a}
-english: {others: en_movie}
+voices: [gem_movie, gem_story, gem_woman, gem_woman_2, gem_man, gem_man_2, gem_old_woman, gem_old_man, gem_young_woman, gem_young_man]
+cast: {Presenter: gem_movie, Reviewer: gem_movie, Narrator: gem_story}
 tempo: 100
+realistic: false      # true burns a small AI label into the film
+long: {sunday: [30, 180]}      # seconds. Only the Sunday special may be longer than the other films

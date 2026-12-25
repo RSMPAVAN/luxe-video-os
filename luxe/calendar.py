@@ -11,6 +11,8 @@ from luxe.config import LIMITS
 from luxe.db import DB, event
 
 COLUMNS = ("date", "show", "topic", "language", "platforms", "notes")
+# Rows of a plan that was set aside (luxe/wings/daily.py). They stay in the table and can come back.
+HELD = "SELECT row_id FROM on_hold WHERE undone IS NULL AND row_id IS NOT NULL"
 PLATFORMS = {"instagram", "youtube", "whatsapp", "facebook", "x", "linkedin"}
 
 
@@ -41,8 +43,8 @@ def check(db: DB, rows: list[dict], today: date | None = None) -> list[dict]:
     today = today or date.today()
     shows = {s["name"].lower(): s for s in db.all("SELECT * FROM shows")}
     status = {p["id"]: p for p in packs.all_packs()}
-    taken = {(r["date"], r["show"]) for r in db.all("SELECT date, show FROM calendar_rows WHERE sample=0")}
-    topics = {r["topic"].lower() for r in db.all("SELECT topic FROM calendar_rows WHERE topic<>'' AND sample=0")}
+    taken = {(r["date"], r["show"]) for r in db.all(f"SELECT date, show FROM calendar_rows WHERE sample=0 AND id NOT IN({HELD})")}
+    topics = {r["topic"].lower() for r in db.all(f"SELECT topic FROM calendar_rows WHERE topic<>'' AND sample=0 AND id NOT IN({HELD})")}
     out, dates, seen = [], set(), set()
     for r in rows:
         r, bad = {c: str(r.get(c) or "").strip() for c in COLUMNS}, []
@@ -96,17 +98,19 @@ def accept(db: DB, rows: list[dict]) -> int:
 
 
 def plan(db: DB) -> int:
-    """Starts films by date, up to three the crew works on at once. Films that wait for the owner do not count, so waiting never stops the others."""
+    """Starts films by date, up to three written at once. Films that wait for the owner do not count, and neither do films in production:
+    a picture or voice engine that waits for hours must not stop tomorrow's screenplays."""
+    from luxe.wings import daily
     n = 0
     with db.tx() as c:
-        busy = c.execute("SELECT COUNT(*) FROM films f WHERE kind='film' AND status IN('writing','producing') "
+        busy = c.execute("SELECT COUNT(*) FROM films f WHERE kind='film' AND status='writing' "
                          "AND EXISTS(SELECT 1 FROM steps s WHERE s.film_id=f.id AND s.round=f.round AND s.status IN('queued','running'))").fetchone()[0]
         rows = c.execute("SELECT r.*, s.format FROM calendar_rows r JOIN shows s ON s.id=r.show WHERE r.sample=0 AND r.date BETWEEN date('now','localtime') AND date('now','localtime',?) "
-                         "AND NOT EXISTS(SELECT 1 FROM films f WHERE f.row_id=r.id) ORDER BY r.date", (f"+{LIMITS['write_ahead_days']} days",)).fetchall()
+                         f"AND NOT EXISTS(SELECT 1 FROM films f WHERE f.row_id=r.id) AND r.id NOT IN({HELD}) ORDER BY r.date", (f"+{LIMITS['write_ahead_days']} days",)).fetchall()
         for r in rows:
             if busy + n >= LIMITS["parallel_films"]:
                 break
-            if r["format"] not in packs.ENGINES:
+            if r["format"] not in packs.ENGINES or not daily.may_start(c, r):
                 continue
             f = core.new_film(c, kind="film", show=r["show"], title=r["topic"] or "Topic to choose", due=r["date"], row_id=r["id"],
                               language="te" if "Telugu" in r["languages"] else "en")

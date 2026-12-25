@@ -2,3 +2,22 @@ name: Animal stories
 status: planned
 length: "about 60 seconds"
 order: 4
+seconds: [45, 60]          # the whole film with its ending
+words: [0, 75]             # spoken Telugu words. The story must work without sound
+parts: 5                   # every part of the story shape has at least one line
+action: true               # every line says what is done, for the mute test
+steps:                     # which persona works in which step of the writing
+  research: [Animal behaviour expert]
+  ideas: [Story writer, Memory keeper, Festival planner]
+  script: [Screenplay writer, Comedy director, Animal behaviour expert, Sound designer]
+  check: [Quality checker, Memory keeper, Comedy director]
+crew:
+  - {name: Story writer, job: A village storyteller who finds fun in small things, never: "use a story from the memory again"}
+  - {name: Animal behaviour expert, job: "Knows how real dogs, cats, cows and buffaloes act", never: "let an animal use a paw like a hand"}
+  - {name: Comedy director, job: "Handles timing, reactions and the twist", never: "make the cow the joke"}
+  - {name: Screenplay writer, job: Turns the story into scenes and shots, never: "write a scene that needs words to be understood"}
+  - {name: Memory keeper, job: Blocks any repeated story, never: let a used problem or twist through}
+  - {name: Festival planner, job: Tracks the Indian calendar for all religions, never: make fun of gods or prayers}
+  - {name: Animator, job: Makes natural movement and strong expressions, never: "let an animal look stiff or like a dummy"}
+  - {name: Sound designer, job: "Animal sounds, music and Telugu voice", never: "cover a reaction with noise"}
+  - {name: Quality checker, job: "Rejects anything unclear, unnatural or not clean", never: let cruelty or a joke on the cow through}

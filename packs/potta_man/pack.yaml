@@ -2,3 +2,20 @@ name: POTTA MAN
 status: planned
 length: "30 to 60 seconds"
 order: 2
+seconds: [30, 60]
+words: [40, 120]
+parts: 5
+steps:
+  research: [Society watcher]
+  ideas: [Satire writer, Memory keeper]
+  script: [Telugu dialogue writer, Satire writer, Scene director]
+  check: [Sensitivity checker, Character keeper, Memory keeper, Telugu dialogue writer]
+crew:
+  - {name: Society watcher, job: Finds everyday situations that make people feel bad, never: "bring quota, caste, religion, real people or parties"}
+  - {name: Satire writer, job: Writes his commentary and punchlines, never: "joke about the person who is hurt"}
+  - {name: Telugu dialogue writer, job: Makes it sound like real spoken Telugu, never: "use bad words or bookish Telugu"}
+  - {name: Scene director, job: "Plans the place, characters, acting and camera", never: "use a place that does not feel real"}
+  - {name: Voice agent, job: Keeps the same voice in every episode, never: "let him shout"}
+  - {name: Character keeper, job: Checks him against the Chill Bro sheet, never: "let his look change between episodes"}
+  - {name: Sensitivity checker, job: Makes sure the joke never lands on the victim, never: let a joke on the hurt person through}
+  - {name: Memory keeper, job: "Blocks repeated situations, punchlines and endings", never: "let a used situation, punchline or ending through"}

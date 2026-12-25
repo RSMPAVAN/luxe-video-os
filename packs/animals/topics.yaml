@@ -1,0 +1,18 @@
+# The 300 episodes. `first` is the owner's list; type, lead, place, problem and twist were filled in from it so that later stories cannot repeat them.
+by: type
+target: 300
+targets: {Daily chaos: 90, Friendship and cute love: 60, Fights and teasing: 45, Babies: 40, Festivals: 35, Seasons and weather: 30}
+leads: [Dog, Cat, Cow, Buffalo]
+examples:
+  Daily chaos: The dog steals one slipper and the whole house searches
+  Friendship and cute love: The cat hates the dog, but sleeps on him when it is cold
+  Fights and teasing: Dog and cat fight over a mat, then the buffalo sits on it
+  Babies: A chick decides the buffalo is its mother
+  Festivals: "Dasara: the marigold garlands keep vanishing, and the buffalo is chewing"
+  Seasons and weather: "First rain: the buffalo dances, the cat panics"
+first:
+  - {title: The dung incident, type: Fights and teasing, lead: Cat, want: respect, place: yard, problem: The cat gets hit by dung and the dog laughs at her, twist: Then the dog is hit by dung himself, ending: ""}
+  - {title: Night security, type: Daily chaos, lead: Dog, want: praise, place: yard at night, problem: The dog guards the house all night from a stranger, twist: The stranger was his own shadow, ending: ""}
+  - {title: "Who drank the milk?", type: Fights and teasing, lead: Cat, want: milk and respect, place: kitchen, problem: The milk is gone and the cat investigates everyone, twist: The milk is on the cat's own whiskers, ending: ""}
+  - {title: The mud pond, type: Friendship and cute love, lead: Buffalo, want: his mud pond, place: mud pond, problem: The cat falls into the buffalo's mud pond, twist: The cat secretly likes the mud, ending: ""}
+  - {title: Power cut, type: Daily chaos, lead: Dog, want: praise, place: house in the dark, problem: A power cut leaves all four scared in the dark, twist: Each one pretends not to be scared, ending: ""}

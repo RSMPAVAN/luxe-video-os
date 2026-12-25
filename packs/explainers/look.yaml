@@ -2,10 +2,11 @@ style: "Stylised 3D animated feature film: expressive faces with big living eyes
 rules: |
   A story from history with human feeling, never a museum. Clothes, weapons, buildings and tools must fit the year and the region.
   The narrator is never seen. Every other speaker is seen while speaking. A stone, a river or a tent can carry a shot without people.
-  The last line is the glimpse of the next episode: give it its own shot, darker and closer than the rest.
+  A topic is told in three linked episodes. The same people, places and the object look the same in all three.
+  When another episode follows, the last line is its hook: give it its own shot, darker and closer than the rest. The third episode ends on the object and closes the story.
 characters: []
 places: []
-voices: [te_tale_a, te_tale_b, te_tale_c, te_char_king, te_char_young_man, te_char_queen, te_char_young_woman]
-cast: {Narrator: te_tale_a}
-english: {Narrator: en_story_kokoro_indian, others: en_story_bhava}
+voices: [gem_story, gem_woman, gem_woman_2, gem_man, gem_man_2, gem_old_woman, gem_old_man, gem_young_woman, gem_young_man]
+cast: {Narrator: gem_story}
 tempo: 88
+realistic: false      # true burns a small AI label into the film

@@ -120,3 +120,47 @@ def test_a_film_can_never_be_approved_by_checks(studio):
     with pytest.raises(sqlite3.IntegrityError), studio.db.tx() as c:
         c.execute("INSERT INTO approvals(film_id,kind,version_id,decision,at,decided_by) VALUES(?,'final',?,'approve',1,'checks')", (i, v))
     assert studio.status(i) == "final_wait"
+
+
+# The change that luxe/db.py needs for the time rule. When it is there, this only writes the same trigger again.
+GOOD = [{"check": n, "ok": True, "value": ""} for n in ("outro", "studio mark", "Anchor looks real", "Copyright")]
+
+
+def _bulletin(studio, kind="bulletin", checks=GOOD, due="2026-01-01 09:00", careful=""):
+    with studio.db.tx() as c:
+        i = core.new_film(c, kind=kind, show="grey", title="Bulletin", due=due)
+        c.execute("UPDATE films SET status='writing' WHERE id=?", (i,))
+        v = core.script_ready(c, i, {"lines": [], "sources": []})
+        c.execute("INSERT INTO approvals(film_id,kind,version_id,decision,at) VALUES(?,'script',?,'approve',0)", (i, v))
+        c.execute("UPDATE films SET status='producing' WHERE id=?", (i,))
+        p = core.folder(i) / "film.mp4"
+        p.write_bytes(b"x")
+        core.final_ready(c, i, p, checks, {})
+        if careful:
+            c.execute("UPDATE films SET careful=? WHERE id=?", (careful, i))
+    return i
+
+
+def test_a_bulletin_goes_out_at_its_time_and_never_as_his_yes(studio):
+    i = _bulletin(studio)
+    core.by_time(studio.db, i)
+    a = studio.db.one("SELECT * FROM approvals WHERE film_id=? AND kind='final'", i)
+    assert studio.status(i) == "in_reserve" and a["decided_by"] == "time rule"
+
+
+@pytest.mark.parametrize("change,why", [({"due": "2099-01-01 09:00"}, "not time"), ({"due": None}, "not time"), ({"kind": "film"}, "Only a news bulletin"), ({"careful": "court"}, "needs your answer"),
+                                        ({"checks": GOOD[:3]}, "copyright"), ({"checks": [*GOOD[:2], GOOD[3]]}, "anchor")])
+def test_the_time_rule_has_firm_conditions_in_code_and_database(studio, change, why):
+    i = _bulletin(studio, **change)
+    with pytest.raises(core.Refused, match=why):
+        core.by_time(studio.db, i)
+    with pytest.raises(sqlite3.IntegrityError), studio.db.tx() as c:
+        c.execute("INSERT INTO approvals(film_id,kind,version_id,decision,at,decided_by) VALUES(?,'final',?,'approve',1,'time rule')", (i, studio.ver(i, "final")["id"]))
+    assert studio.status(i) == "final_wait"
+
+
+def test_a_failed_check_never_goes_out_by_time(studio):
+    i = _bulletin(studio, checks=[*GOOD, {"check": "loudness", "ok": False, "value": ""}])
+    with pytest.raises(core.Refused, match="not waiting"):
+        core.by_time(studio.db, i)
+    assert studio.status(i) == "blocked"

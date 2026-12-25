@@ -1,0 +1,18 @@
+# The 300 episodes. `after`: this area is allowed only after that episode number.
+by: area
+target: 300
+targets: {Jobs and money: 50, Marriage and relationships: 45, Family and relatives: 45, Body and looks: 40, Phones and social media: 35, Public behaviour: 35, Education: 30, Serious topics: 20}
+after: {Serious topics: 10}
+examples:
+  Jobs and money: "Salary, layoffs, EMI, office politics. \"No job yet?\": he interviews them for the post of full-time adviser"
+  Marriage and relationships: "\"When is the wedding?\", dowry, wedding show-off"
+  Family and relatives: "Comparing cousins. \"Still no children?\": he opens a public enquiry counter for the neighbours"
+  Body and looks: "Weight, height, skin colour, hair loss. \"You've become so dark\": he asks the sun to apologise in writing"
+  Phones and social media: Reels, fake lifestyles, trolling
+  Public behaviour: Queues, traffic, staring, littering
+  Education: "Marks, ranks, \"only engineering\""
+  Serious topics: "Victim-blaming and harassment. \"What was she wearing?\": he puts the person asking on trial, not the woman"
+first:
+  - {title: "When will your potta reduce?", area: Body and looks, place: "", problem: Someone asks when his potta will reduce, twist: "", ending: "", punchline: It has started from Colorado and is coming by RTC bus with slight traffic}
+  - {title: "When are you getting married?", area: Marriage and relationships, place: "", problem: Relatives ask when you are getting married, twist: "", ending: "", punchline: "He hands over a form: attach your own marriage's success report"}
+  - {title: "Only this much salary?", area: Jobs and money, place: "", problem: Someone looks down on a small salary, twist: "", ending: "", punchline: He asks them to sponsor the balance of the salary}

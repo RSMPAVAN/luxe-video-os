@@ -2,7 +2,9 @@
 
 A separate space with ten agents. It watches the news all day, makes picture posts, and produces a five-minute bulletin with an anchor at 9 am and 9 pm. It shares the app's core (approvals, budget, voice, library, release) but runs on the clock, not on the 30-day calendar.
 
-**Covers:** world politics, Indian politics, central government, Andhra Pradesh, Telangana, and major incidents and events.
+**Covers** (the owner, 25 December 2026): politics, government decisions and orders (GOs), state, national and international news, technology and AI, and the subjects from before (weather, science, sport results, jobs, prices and so on).
+**Never:** reality shows of any kind. **Tone:** neutral, no judgement, no predictions, no loud words.
+
 
 ## 1. The ten agents
 
@@ -109,25 +111,50 @@ Never take a photo from a newspaper's site or feed. One copyright complaint can 
 - Anchor: a realistic human, never a cartoon. An invented person, made only from the owner's assets. Same face, desk, light and framing every day.
 - A clear "AI anchor" label stays on screen.
 
+### How the film is put together
+`news/bulletin_video.py`, with ffmpeg, in 16:9 and 9:16. Our own look, no other channel's.
+- The anchor on one side, beside her the picture of the story she talks about, below the headline in the colour of the subject. In the opening the three headlines stand beside her. The end is our own.
+- "AI anchor" is drawn on every card. There is no switch for it.
+- It works with any anchor clip that is as long as the sound. The finished file is measured: size, black or frozen frames, loudness, the right picture beside each story, letters, end.
+
+### Two checks that stop a bulletin
+| Check | What it measures | If it fails |
+|---|---|---|
+| **anchor** (`news/anchor.py`) | Blinks, the head's way and turn, the body, the hands and their gestures, on the real clip | No bulletin. The clip the owner refused fails here |
+| **copyright** (`news/rights.py`) | Every picture is our own drawing or a photo with a free licence, a page and a credit | No post and no bulletin |
+
+Not measured by code: whether the face shows the right feeling, and whether a gesture fits the word. The owner sees that in the hour he has.
+**Today no movement engine is good enough, so no bulletin is made.** The hourly posts go on.
+
 ### Clock
 
-| Step | 9 am and 9 pm, every day |
-|---|---|
-| Story list closes | 7:15 |
-| Script ready and checked | 7:35 |
-| Video made | 45 to 60 minutes after the script passes its checks |
-| Final checks | Done by 8:55 |
-| Publish | At 9:00. By hand from the release folder until posting is set up |
+| Step | Morning (news from 9 pm to 9 am) | Night (news from 9 am to 9 pm) |
+|---|---|---|
+| Story list closes | 6:30 | 18:30 |
+| Script checked | 7:15 | 19:15 |
+| Emailed to the owner | 8:00 | 20:00 |
+| Goes out | 9:00 | 21:00 |
 
-- Graphics for likely stories are prepared before approval. Anchor lips and voice are made only after it.
-- Making the video in 45 to 60 minutes on the Mac is a **target that has not been tested**.
-- If a big story breaks after approval, the owner is offered two choices: keep the bulletin, or replace one story.
+- News that comes after the list closes goes into the next bulletin. Only a major story (score 88 or more) changes the emailed one, once, and only until 50 minutes before its time. If the new film is not ready in time, the emailed one is used and the story leads the next bulletin.
+- Making the film in 45 to 60 minutes on the Mac is a **target that has not been tested** with a full five minutes.
 - News is never held in the seven-film reserve, because it goes stale.
+
+### The time rule
+- The owner may approve, reject or comment. **No answer by 9 means that it goes out**, but only when the anchor check and the copyright check passed.
+- After a rejection it never goes out. After a comment only his own yes sends it out.
+- It is written down as "went out by the time rule", never as his approval.
+- A film that was ready late waits at least 30 minutes for him. Three hours after its time it is old news and stays home.
+- Triggers in the database (`news/db.py`) hold these limits too, so no code can go around them.
+
+### Picture posts, every hour
+- Every hour the most important new story becomes one post, if there is a good one. At most 24 a day, 9 for one area, 6 for one subject. A story told in the last four days is not told again.
+- It is "Ready, waiting for accounts" until an account is connected (`news/channels.py`). It is "posted" only when somebody marked it so. The program posts nothing.
 
 ### Late approvals and expiry
 
-- News needs no approval from the owner (his decision, 24 December 2026). Only safe subjects are chosen: weather, science, space, official health advice, sport results, transport, exams and jobs, prices, culture, technology, good news, public services.
-- Never chosen: party politics, religion or caste, communal tension, crime and accused people, court cases, private deaths, sexual violence, suicide, war claims, unproven health claims, gossip, share tips. A doubtful story is dropped.
+- Picture posts need no approval from the owner (his decision, 24 December 2026).
+- Never chosen: reality shows, quarrels between parties, opinion polls and forecasts, religion or caste, communal tension, crime and accused people, court cases, private deaths, sexual violence, suicide, war claims, unproven health claims, gossip, share tips. A doubtful story is dropped. The rule is code: `news/safe.py`.
+- Our own words are checked in Telugu, Hindi and English for loud words and predictions.
 - A second agent reads the finished text only to find a reason to stop it.
 - He can pull any item back in the News Desk before it is posted.
 - When a newer bulletin is ready, an older one that never passed its checks is marked **expired** and is not posted.
@@ -203,12 +230,19 @@ Try these in order. All are free.
 | `claims` | Each fact, with its sources |
 | `posts`, `bulletins` | Versions, approvals, publish time, corrections |
 
+### Added on 25 December 2026
+| Source | Result |
+|---|---|
+| NASA, Akashvani World, TRAI | Work, in use |
+| NITI Aayog, President of India | Work, but reproduction needs permission. Off |
+| Andhra Pradesh government, ISRO, MeitY, MyGov, IndiaAI | No working feed found |
+
 ## 9. Decisions made on 24 December 2026
 
 | Question | Decision |
 |---|---|
 | Posts while he is at work | News goes to ready to post by itself after its checks |
-| 9 pm bulletin | The same as every news item: checks, no approval |
+| 9 pm bulletin | Changed on 25 December: emailed at 8, his answer counts, no answer means the time rule. The same for 9 am |
 | Studio mark in news | Corner mark and outro only |
 | Channel | Same channel for now. News keeps its own design, voice and playlist |
 | Cost | $0. Everything runs on the Mac |

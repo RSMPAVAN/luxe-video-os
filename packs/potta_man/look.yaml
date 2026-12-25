@@ -3,7 +3,7 @@ rules: |
   POTTA MAN is potta_man. His shades never come off. He is calm in every shot while the world around him is not. Hold on his face one moment longer than is comfortable: that is the joke.
 characters: [potta_man]
 places: []
-voices: [te_potta_a, te_char_king, te_char_young_man, te_char_queen, te_char_young_woman, te_tale_c]
-cast: {POTTA MAN: te_potta_a, Narrator: te_tale_a}
-english: {others: en_story_bhava}
+voices: [gem_potta, gem_story, gem_woman, gem_woman_2, gem_man, gem_man_2, gem_old_woman, gem_old_man, gem_young_woman, gem_young_man]
+cast: {POTTA MAN: gem_potta, Narrator: gem_story}
 tempo: 92
+realistic: false      # true burns a small AI label into the film

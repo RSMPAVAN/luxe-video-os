@@ -137,3 +137,12 @@ def test_news_says_who_passed_it(web):
 
 def test_missing_film(web):
     assert web[1].get("/api/films/99/journey").status_code == 404
+
+
+def test_every_answer_says_what_he_does_now_and_what_comes_next(studio):
+    import small
+    i = small.written(studio)
+    x = journey.short(studio.db, studio.film(i))
+    assert "script" in x["needs"] and "film is made" in x["then"] and "2027-01-15" in x["then"]
+    b = {**studio.film(i), "kind": "bulletin", "status": "final_wait"}
+    assert "do not answer" in journey.then(b) and "10 days" in journey.then({**b, "kind": "film", "status": "in_reserve"})

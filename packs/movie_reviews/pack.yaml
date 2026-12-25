@@ -2,3 +2,24 @@ name: Movie reviews
 status: planned
 length: "30 to 60 seconds"
 order: 6
+seconds: [30, 60]          # the whole film with its ending
+words: [55, 125]           # spoken Telugu words
+steps:                     # which persona works in which step of the writing
+  research: [Movie researcher]
+  ideas: [Review writer]
+  script: [Review writer]
+  check: [Review checker]
+crew:
+  - {name: Movie researcher, job: "Finds the week's releases, and the cast, director, language and runtime from pages that prove them", never: fill a gap from memory}
+  - {name: Public Talk agent, job: "Collects, cleans, groups and checks what the audience and published reviews say", never: "count a point that fewer than three different sources say, or copy a post"}
+  - {name: My Review agent, job: "Writes the owner's own review as a screenplay in his words", never: "add an opinion he did not give, or change his level"}
+  - {name: Review writer, job: "A funny film lover who makes every review clear and kind", never: "give star ratings, box office numbers or spoilers"}
+  - {name: Review checker, job: "Checks facts, spoilers and that every opinion is allowed to be there", never: let an invented quote through}
+# When the week starts things by itself. Nothing starts alone before first_day. A test can always be started by hand.
+first_day: 2026-12-31
+script_ready: "11:00"      # Friday
+writing_starts: "08:30"    # Friday, so the script is there at 11
+second_look: "12:15"       # Friday, the public talk once more before the video is approved
+friday_release: "14:00"
+sunday_release: "18:00"
+sunday_days_before: 3      # the special needs no fresh talk, so its script comes on Thursday

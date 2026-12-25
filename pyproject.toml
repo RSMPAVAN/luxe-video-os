@@ -6,6 +6,6 @@ dependencies = ["fastapi>=0.115,<1", "uvicorn>=0.30,<1", "python-multipart>=0.0.
 [project.optional-dependencies]
 dev = ["pytest>=8,<9", "pytest-xdist>=3,<4"]
 [tool.setuptools]
-packages = ["luxe", "news"]
+packages = ["luxe", "luxe.wings", "luxe.ops", "news"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]

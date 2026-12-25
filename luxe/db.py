@@ -68,10 +68,17 @@ CREATE TRIGGER IF NOT EXISTS {t}_no_{w} BEFORE {op} ON {t} BEGIN SELECT RAISE(AB
 
 
 # 24 December 2026, the owner: news needs no approval. Only news, only when nothing is marked careful, and never written down as his own yes.
+# The owner's two exceptions (docs/00_BIBLE.md): news that passed its checks, and a bulletin at its time after the anchor and copyright checks. Written new each time, so an old database gets the same rule.
 NEWS_RULE = """
-CREATE TRIGGER IF NOT EXISTS only_news_without_owner BEFORE INSERT ON approvals WHEN NEW.decided_by<>'owner' AND NOT (
-  NEW.decided_by='checks' AND NEW.decision='approve' AND EXISTS(SELECT 1 FROM films WHERE id=NEW.film_id AND kind IN('post','bulletin') AND careful='')
-  AND (NEW.kind='script' OR (NEW.kind='final' AND EXISTS(SELECT 1 FROM versions WHERE id=NEW.version_id AND checks_ok=1))))
+DROP TRIGGER IF EXISTS only_news_without_owner;
+CREATE TRIGGER only_news_without_owner BEFORE INSERT ON approvals WHEN NEW.decided_by<>'owner' AND NOT (NEW.decision='approve' AND (
+  (NEW.decided_by='checks' AND EXISTS(SELECT 1 FROM films WHERE id=NEW.film_id AND kind IN('post','bulletin') AND careful='')
+   AND (NEW.kind='script' OR (NEW.kind='final' AND EXISTS(SELECT 1 FROM versions WHERE id=NEW.version_id AND checks_ok=1))))
+  OR (NEW.decided_by='time rule' AND NEW.kind='final'
+   AND EXISTS(SELECT 1 FROM films WHERE id=NEW.film_id AND kind='bulletin' AND careful='' AND due IS NOT NULL AND due<=strftime('%Y-%m-%d %H:%M','now','localtime'))
+   AND EXISTS(SELECT 1 FROM versions v WHERE v.id=NEW.version_id AND v.checks_ok=1
+    AND EXISTS(SELECT 1 FROM json_each(v.checks) WHERE lower(json_extract(value,'$.check')) LIKE 'anchor%' AND json_extract(value,'$.ok'))
+    AND EXISTS(SELECT 1 FROM json_each(v.checks) WHERE lower(json_extract(value,'$.check')) LIKE 'copyright%' AND json_extract(value,'$.ok'))))))
  BEGIN SELECT RAISE(ABORT,'only the owner can approve this'); END;"""
 
 
@@ -91,6 +98,8 @@ class DB:
         for m in wings.modules():
             c.executescript(m.SCHEMA)
         c.close()
+        from luxe.ops import store
+        store.setup(self)                           # the day and month limits hold for every script, not only for the app
 
     def connect(self) -> sqlite3.Connection:
         c = sqlite3.connect(self.path, timeout=20, isolation_level=None)

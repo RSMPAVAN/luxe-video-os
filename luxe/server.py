@@ -3,26 +3,31 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import shutil
+import sys
 import threading
 import time
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta
 from pathlib import Path
-from urllib.parse import urlparse
 
 from fastapi import Body, FastAPI, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
 
-from luxe import backup, calendar, core, crew, journey, mailbox, packs, scout, wings
+from luxe import backup, calendar, claude, config, core, crew, journey, mailbox, packs, scout, wings
 from luxe.config import BRAND, DATA, LIMITS, ROOT, load
 from luxe.db import DB, event
+from luxe.ops import access, alerts, evals, faults, guard, logs, status
+from luxe.ops.watch import Watch
 from luxe.runner import Runner, usage
 
-PORT = 8899
+PORT = int(os.environ.get("LUXE_PORT", 8899))
 HOSTS = {f"127.0.0.1:{PORT}", f"localhost:{PORT}", "testserver"}
 AGENT = Path.home() / "Library/LaunchAgents/studio.luxe.videoos.plist"
 log = logging.getLogger("luxe")
+WINGS = {"memory": "Story memory", "daily": "Daily shows", "movies": "Movies", "encounter": "The Encounter", "brand": "Brand requests", "characters": "Characters", "approvals": "Approval list",
+         "postpack": "Post packs", "rerelease": "Re-releases", "requests": "Request details", "ideas": "Your own ideas"}
 
 
 def item(db: DB, f: dict) -> dict:
@@ -67,25 +72,39 @@ def health() -> list[dict]:
 
 def create(db: DB | None = None, background: bool = True) -> FastAPI:
     db = db or DB()
-    runner = Runner(db)
+    watch, runner = Watch(db), Runner(db)
 
     def clockwork():
+        jobs = [("Calendar", lambda: calendar.plan(db)), ("Daily backup", lambda: backup.due() and backup.run(db)), ("News collection", lambda: _news_tick(db)),
+                ("Email", lambda: mailbox.tick(db)), ("Topic scout", lambda: scout.tick(db)),
+                *((WINGS.get(n := m.__name__.rsplit(".", 1)[-1], n), lambda m=m: m.tick(db)) for m in wings.modules())]
         while not runner.stop.is_set():
-            for job in (lambda: calendar.plan(db), lambda: backup.due() and backup.run(db), lambda: _news_tick(db), lambda: mailbox.tick(db), lambda: scout.tick(db),
-                        *(lambda m=m: m.tick(db) for m in wings.modules())):
-                try:
-                    job()
-                except Exception:  # noqa: BLE001
-                    log.exception("background job")
+            for name, job in jobs:
+                if runner.stop.is_set():
+                    return
+                watch.job(name, job)
             runner.stop.wait(20)
+
+    def lookout():
+        """In its own thread, so that it also sees a job that never comes back."""
+        while not runner.stop.wait(60):
+            try:
+                alerts.tick(db, watch, tell=alerts.notify if sys.platform == "darwin" else None)
+                watch.save()
+            except Exception as e:  # noqa: BLE001
+                log.exception("alerts")
+                faults.record(db, "Alerts", e)
 
     @asynccontextmanager
     async def life(_):
         if background:
             runner.start()
-            threading.Thread(target=clockwork, daemon=True).start()
+            claude.sink = status.call_sink(db)
+            for work in (clockwork, lookout):
+                threading.Thread(target=work, daemon=True, name=f"luxe-{work.__name__}").start()
         yield
         runner.stop.set()
+        watch.save(force=True)
 
     app = FastAPI(lifespan=life, docs_url=None, redoc_url=None, openapi_url=None)
 
@@ -93,16 +112,41 @@ def create(db: DB | None = None, background: bool = True) -> FastAPI:
     async def refused(_, e):
         return JSONResponse({"detail": str(e)}, 400)
 
-    @app.middleware("http")
-    async def only_this_app(req: Request, go):
-        """No login, so another website open in the browser must not be able to press the buttons."""
-        origin, site = req.headers.get("origin"), req.headers.get("sec-fetch-site", "same-origin")
-        if req.headers.get("host") not in HOSTS or (origin and urlparse(origin).netloc not in HOSTS) or (
-                req.method != "GET" and site not in ("same-origin", "none")):
-            return JSONResponse({"detail": "This app answers only on this Mac."}, 403)
-        r = await go(req)
-        r.headers["X-Frame-Options"] = "DENY"
-        return r
+    app.add_middleware(guard.Guard, db=db, watch=watch, hosts=HOSTS, owner=access.Owner() if config.MODE == "online" else None)
+
+    @app.get("/healthz")
+    def alive():
+        """For an outside watcher: it says only that the app and its database answer."""
+        db.one("SELECT 1 FROM films LIMIT 1")
+        return {"ok": True}
+
+    @app.get("/api/system")
+    def system(days: int = 7):
+        return status.system(db, watch, runner, health(), days, live=background)
+
+    @app.get("/api/system/film/{i}")
+    def system_film(i: int):
+        return status.trace(db, i)
+
+    @app.post("/api/system/evals")
+    def system_evals():
+        return {"started": evals.start(db)}
+
+    @app.post("/api/system/fault")
+    async def system_fault(req: Request):
+        """A fault in the page itself, sent by the page."""
+        raw = await req.body()
+        if len(raw) > 8000:
+            raise core.Refused("This report is too long.")
+        try:
+            b = json.loads(raw)
+            what, where = str(b.get("what") or "").strip(), str(b.get("where") or "the page")
+        except (ValueError, AttributeError):
+            raise core.Refused("This report cannot be read.") from None
+        if not what:
+            raise core.Refused("Say what went wrong.")
+        faults.record(db, f"Page {where[:80]}", what, detail=str(b.get("detail") or ""))
+        return {"ok": True}
 
     def films(where: str, *a) -> list[dict]:
         return [item(db, f) for f in db.all(f"SELECT * FROM films WHERE {where}", *a)]
@@ -125,7 +169,7 @@ def create(db: DB | None = None, background: bool = True) -> FastAPI:
                 "blocked": lined(films("status='blocked' ORDER BY since")), "ready": lined(ready),
                 "reserve": {"ready": real, "target": LIMITS["reserve_target"], "warning": real <= LIMITS["reserve_warning"]},
                 "claude": {"paused": bool(lim["paused"]), "kind": lim["kind"], "resets_at": lim["resets_at"], "continues_at": lim["next_try"],
-                           "five": lim["five"], "week": lim["week"], "five_resets": lim["five_resets"], "week_resets": lim["week_resets"]},
+                           "five": lim["five"], "week": lim["week"], "five_resets": lim["five_resets"], "week_resets": lim["week_resets"], "sentence": claude.sentence(lim)},
                 "warnings": warnings, "next_bulletin": nxt}
 
     @app.get("/api/films/{i}")
@@ -183,7 +227,8 @@ def create(db: DB | None = None, background: bool = True) -> FastAPI:
 
     @app.get("/api/calendar")
     def cal():
-        rows = db.all("SELECT r.*, s.name show_name FROM calendar_rows r LEFT JOIN shows s ON s.id=r.show ORDER BY r.date")
+        rows = db.all("SELECT r.*, s.name show_name FROM calendar_rows r LEFT JOIN shows s ON s.id=r.show "
+                      f"WHERE r.id NOT IN({calendar.HELD}) ORDER BY r.date")
         for r in rows:
             f = db.one("SELECT * FROM films WHERE row_id=? AND parent_id IS NULL", r["id"])
             r.update(item=item(db, f) if f else None, sample=bool(r["sample"]), show_name=r["show_name"] or r["show"])
@@ -252,7 +297,11 @@ def create(db: DB | None = None, background: bool = True) -> FastAPI:
         return {"ok": True}
 
     for m in wings.modules():
-        app.include_router(m.router(db), prefix="/api")
+        try:
+            app.include_router(m.router(db), prefix="/api")
+        except Exception as e:  # noqa: BLE001 - one broken wing must not close the whole studio
+            log.exception("wing %s", m.__name__)
+            faults.record(db, f"Wing {m.__name__}", e)
 
     @app.get("/files/{path:path}")
     def files(path: str):
@@ -282,10 +331,25 @@ def _news_tick(db: DB) -> None:
     tick(db)
 
 
+def released() -> Path | None:
+    """The release folder to run from, if scripts/release.py made one and this is not already it. LUXE_WORK_COPY=1 stays here."""
+    now = ROOT.parent / "releases" / "current"
+    if os.environ.get("LUXE_WORK_COPY") == "1" or (ROOT / "VERSION").exists() or not (now / "luxe" / "server.py").is_file():
+        return None
+    return now.resolve()
+
+
 def main() -> None:
     import uvicorn
+    if to := released():
+        os.chdir(to)
+        os.execv(sys.executable, [sys.executable, "-m", "luxe.server"])
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
-    uvicorn.run(create(), host="127.0.0.1", port=PORT, log_level="warning")
+    logs.setup(DATA / "logs")
+    log.info("started, %s, port %d", config.version(), PORT)
+    # the test copy has no background work: no mail, no Claude, no news, no posts
+    # online: only the address inside the server's own container is open, and every request needs Google's signature
+    uvicorn.run(create(background=not config.STAGING), host=os.environ.get("LUXE_BIND", "127.0.0.1") if config.MODE == "online" else "127.0.0.1", port=PORT, log_level="warning")
 
 
 if __name__ == "__main__":

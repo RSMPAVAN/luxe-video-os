@@ -1,0 +1,36 @@
+# Ways to tell an explainer, chosen on 25 December 2026 from the owner's list of 40 formats.
+# The format is the shape of the story. The bible's rules stay: 30 to 60 seconds, 3D, one real object opens and closes,
+# hook in 3 seconds, every claim has a source. One format per film. Not one of the last 5 formats again.
+use:
+  let_me_guess: {name: Let me guess, shape: "Says what the viewer believes, then shows the opposite"}
+  before_after: {name: Before and after, shape: "The same place on one day before and one day after the change, then the cause"}
+  day_in_the_life: {name: Day in the life, shape: "Follow one object from morning to night, each stop shows one fact"}
+  myth_fact: {name: Myth versus fact, shape: "A belief everybody shares, the proof against it, what is true"}
+  teardown: {name: Teardown, shape: "Open the thing layer by layer, the last layer holds the surprise"}
+  step_by_step: {name: Step by step, shape: "Three to five steps, each one builds on the one before"}
+  story_hook: {name: Story time, shape: "Start at the most tense moment, go back, return to it"}
+  nobody_tells: {name: Things nobody tells you, shape: "One hidden reason behind something everybody sees"}
+  pov: {name: Point of view, shape: "The camera is the object or a person of that time"}
+  case_study: {name: Case study, shape: "One real case with its numbers, then what it means for all"}
+  this_or_that: {name: This or that, shape: "Two choices side by side, one clear answer at the end"}
+  wrong_right: {name: Wrong versus right, shape: "The usual way fails on screen, then the right way works"}
+  day_1_day_30: {name: Day 1 versus day 30, shape: "Time passes in one place and the change is seen"}
+  ranking: {name: Ranking, shape: "Three things from small to big by one measured fact with a source"}
+  experiment: {name: Experiment, shape: "A 3D test of an idea. Says clearly that it is a simulation"}
+  question: {name: Question and answer, shape: "One question people really ask. Never an invented viewer"}
+  comment_reply: {name: Comment reply, shape: "Answers a real comment on our own video", needs: real comments}
+  behind_scenes: {name: Behind the scenes, shape: "How the hidden side of an ordinary place works"}
+never:
+  reacting_to, stitch_reply and green_screen: they need other people's clips, which can bring a copyright strike
+  hot_take, unpopular_opinion and roast_mine: an explainer tells facts and does not judge people
+  proof_of_results, i_tried and if_i_started_over: they need a real person's own experience, and we would have to invent it
+  free_template, cheat_sheet, rating_setups and rules_follow: made for creators who sell tips, not for our stories
+first_films:
+  - {topic: "How the ₹1 sachet changed what India buys", format: before_after}
+  - {topic: "Chilli is not originally Indian", format: myth_fact}
+  - {topic: "How one tea stall runs a whole street", format: day_in_the_life}
+  - {topic: "Stepwells, the buildings that go down", format: teardown}
+  - {topic: "Why Indian weddings invite the whole town", format: nobody_tells}
+  - {topic: "How the Vedas survived without writing", format: step_by_step}
+  - {topic: "Lepakshi's hanging pillar", format: let_me_guess}
+  - {topic: "The Indian cloth that Europe banned", format: story_hook}

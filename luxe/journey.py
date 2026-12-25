@@ -44,6 +44,11 @@ STEPS = {
     "write": ("script", "written", "writing the words"),
     "standards": ("script", "written", "reading the words and looking for a reason to stop them"),
     "reader": ("script", None, "reading it as a stranger and looking for a reason to stop it"),
+    "talk": ("research", "checked", "reading what people say about the movie"),
+    "opinions": ("script", "written", "checking that every opinion is a real one"),
+    "gate": ("places", "designed", "asking for the guest's permission, face and voice"),
+    "cards": ("shots", "designed", "making the pictures of the stories"),
+    "anchor": ("shots", "designed", "making the anchor"),
     "cast": ("places", "designed", "choosing the characters"),
     "characters": ("places", "designed", "making pictures of the characters"),
     "places": ("places", "designed", "making pictures of the places"),
@@ -139,6 +144,13 @@ def _here(f: dict, d: dict, ids: list[str]) -> tuple[str, str, dict | None]:
     return (mine[-1]["stage"] if mine else ids[0]), "ended", None
 
 
+def _brand_waits(db: DB, f: dict) -> str:
+    from luxe.wings import brand
+    if not db.one("SELECT 1 FROM shows WHERE id=? AND format='brand'", f["show"]):
+        return ""
+    return brand.allowed(db, f["id"], "script" if f["status"] == "producing" else "final") or ""
+
+
 def _sentence(db: DB, f: dict, state: str, step: dict | None, paused: bool) -> str:
     st, news = f["status"], f["kind"] in NEWS
     if step and state in ("now", "queued"):
@@ -154,11 +166,32 @@ def _sentence(db: DB, f: dict, state: str, step: dict | None, paused: bool) -> s
         return ("Ended. " + why) if why else "Expired. It will not be posted." if st == "expired" else "You rejected it."
     if st == "idea_wait":
         return "Waiting for you: choose the idea."
+    if st in ("producing", "in_reserve", "approved") and not news and (why := _brand_waits(db, f)):
+        return why
     if st in ("script_wait", "final_wait"):
         return ("Waiting for you: it did not pass the news checks by itself." if news else
                 "Waiting for you: read the script." if st == "script_wait" else "Waiting for you: watch the film.")
     return {"planned": "Planned. Work has not started.", "writing": "Work starts soon.", "producing": "Approved. Waiting for the picture engine.",
             "released": "Posted.", "approved": "Approved.", "in_reserve": "Checked automatically. Ready to post by hand." if news else "Ready. Post it by hand."}.get(st, "")
+
+
+def needs(f: dict) -> str:
+    """What the owner has to do now, or ""."""
+    news = f["kind"] in NEWS
+    return {"idea_wait": "Choose the idea.", "script_wait": "Read the script and answer.", "final_wait": "Watch it and answer.", "in_reserve": "Post it by hand, then press Posted.",
+            "blocked": "Look at why it stopped."}.get(f["status"], "") if not (news and f["status"] == "in_reserve") else "Post it by hand, or pull it back."
+
+
+def then(f: dict) -> str:
+    """What happens after this, and when."""
+    due = f" It is planned for {f['due']}." if f["due"] else ""
+    if f["kind"] == "bulletin" and f["status"] == "final_wait":
+        return f"If you do not answer, it goes on at its time, {f['due']}, but only with the anchor and copyright checks passed."
+    if f["kind"] in NEWS:
+        return {"in_reserve": "It is out only after you post it.", "released": "Nothing more. News is never released again."}.get(f["status"], "")
+    return {"planned": "The crew starts with the research a few days before the date." + due, "writing": "The script comes to you." + due, "script_wait": "After your yes the film is made." + due,
+            "producing": "The film comes to you." + due, "final_wait": "After your yes it goes to the release folder with its post pack." + due, "approved": "Its post pack is made." + due,
+            "in_reserve": "After you post it, it comes back in 10 days with a new hook." + due, "released": "It goes out again every 10 days. The dates are in the release calendar."}.get(f["status"], "")
 
 
 def _states(f: dict, d: dict, table: list) -> tuple[str, str, dict | None, dict[str, str]]:
@@ -194,7 +227,7 @@ def short(db: DB, f: dict, paused: bool = False) -> dict:
     table = NEWS_STAGES if f["kind"] in NEWS else FILM
     d = _load(db, f)
     here, state, step, out = _states(f, d, table)
-    return {"here": here, "sentence": _sentence(db, f, state, step, paused), "stages": [{"id": i, "name": n, "state": out[i]} for i, n, _, _ in table]}
+    return {"here": here, "sentence": _sentence(db, f, state, step, paused), "needs": needs(f), "then": then(f), "stages": [{"id": i, "name": n, "state": out[i]} for i, n, _, _ in table]}
 
 
 # -- what a stage made --------------------------------------------------------------------------------------
@@ -334,14 +367,15 @@ def journey(db: DB, f: dict, paused: bool = False) -> dict:
         own = [s for s in d["steps"] if s["stage"] == sid]
         last = [s for s in own if s["round"] == max(x["round"] for x in own)] if own else []
         kind = {"script": "written", "final": "ready"} if d["news"] else {"script": "yes_script", "final": "yes_final"}
-        said = [{"decision": a["decision"], "at": a["at"], "words": a["words"], "by": a.get("decided_by") or "owner",
+        said = [{"decision": a["decision"], "at": a["at"], "words": a["words"], "by": a.get("decided_by") or "owner",       # owner, checks (news) or time rule (a bulletin)
+                 
                  "version": next((v["number"] for v in d["versions"] if v["id"] == a["version_id"]), None)} for a in d["approvals"] if kind.get(a["kind"]) == sid]
         stages.append({"id": sid, "name": name, "state": states[sid], "who": list(dict.fromkeys(s["agent"] for s in own if s["agent"])) or [who], "what": what,
                        "started": min((s["started"] for s in last if s["started"]), default=None),
                        "ended": max(s["ended"] or 0 for s in last) if last and all(s["status"] == "done" for s in last) else None,
                        "steps": [{k: s[k] for k in ("name", "agent", "status", "round", "error", "started", "ended", "known")} for s in own],
                        "from_other": bool(own) and own[0]["film_id"] != f["id"], "made": _made(db, f, d, sid, own), "decisions": said, "back": [x for x in loops if x["to"] == sid]})
-    r = {"kind": f["kind"], "here": here, "sentence": _sentence(db, f, state, step, paused), "stages": stages, "loops": loops}
+    r = {"kind": f["kind"], "here": here, "sentence": _sentence(db, f, state, step, paused), "needs": needs(f), "then": then(f), "stages": stages, "loops": loops}
     posted = db.one("SELECT at FROM events WHERE film_id=? AND what='released' ORDER BY id DESC LIMIT 1", f["id"])
     if posted:
         r["posted_at"] = posted["at"]

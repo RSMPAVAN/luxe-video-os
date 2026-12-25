@@ -1,0 +1,14 @@
+# Explainers. The first one is the test: other topics start only after the owner approved that film.
+# The order of the first films and the way each is told are in formats.yaml.
+by: area
+avoid: [Kohinoor]
+targets: {History: 1, Social: 1, Economics: 1, Real Indian society: 1, Vedas and ancient India: 1, Tourism: 1, Food: 1, Engineering: 1}   # equal shares, there is no fixed number of films
+first:
+  - {title: How the ₹1 sachet changed what India buys, area: Economics, lead: ₹1 sachet, problem: How the ₹1 sachet changed what India buys}
+  - {title: The Indian cloth that Europe banned, area: History, problem: The Indian cloth that Europe banned}
+  - {title: Chilli is not originally Indian, area: Food, problem: Chilli is not originally Indian}
+  - {title: "Stepwells, the buildings that go down", area: Engineering, problem: Stepwells are buildings that go down}
+  - {title: Why Indian weddings invite the whole town, area: Social, problem: Why Indian weddings invite the whole town}
+  - {title: Lepakshi's hanging pillar, area: Tourism, problem: The hanging pillar of Lepakshi}
+  - {title: How one tea stall runs a whole street, area: Real Indian society, problem: How one tea stall runs a whole street}
+  - {title: How the Vedas survived without writing, area: Vedas and ancient India, problem: How the Vedas survived without writing}

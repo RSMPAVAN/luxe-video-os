@@ -6,6 +6,7 @@ import json
 import shutil
 import sqlite3
 import time
+from datetime import datetime
 from pathlib import Path
 
 from luxe.config import DATA, load
@@ -74,6 +75,24 @@ def add_version(c: sqlite3.Connection, film_id: int, kind: str, path: Path, *, c
                      (film_id, kind, n, str(Path(path).relative_to(DATA)), sha(path), change_plan, js(checks or []), int(ok), js(meta or {}), time.time())).lastrowid
 
 
+def stop_steps(c: sqlite3.Connection, film_id: int, why: str) -> None:
+    """The unfinished steps of a round that is replaced. Without this an old step would still be picked up later."""
+    c.execute("UPDATE steps SET status='failed', error=? WHERE film_id=? AND status IN('queued','running')", (why, film_id))
+
+
+def blocked_by(db: DB, f: dict, what: str) -> str:
+    """Why a guest's or a brand's own rules forbid this step, or "". what: script, final or rerelease.
+    A rule that cannot be asked counts as a no: a real person's face or a brand's film must not go on by accident."""
+    fmt = f.get("format")
+    if fmt not in ("podcasts", "brand") or (fmt == "podcasts" and what == "script"):
+        return ""                                             # a guest is asked with the approved script; triggers stop face, voice and film before the yes
+    from luxe.wings import brand, encounter
+    m, args = (encounter, ()) if fmt == "podcasts" else (brand, (what,))
+    if not hasattr(m, "allowed"):
+        return "The permission check for this show is not ready yet, so this film cannot go on."
+    return m.allowed(db, f["id"], *args) or ""
+
+
 def script_problems(script: dict) -> list[str]:
     """A factual line without a source number that exists cannot pass."""
     known = {s["number"] for s in script.get("sources", [])}
@@ -97,6 +116,8 @@ def script_ready(c: sqlite3.Connection, film_id: int, script: dict, change_plan:
 
 
 def final_ready(c: sqlite3.Connection, film_id: int, path: Path, checks: list[dict], meta: dict, change_plan: str = "") -> int:
+    if meta.get("editions"):                                  # both shapes are fixed now, so the file he approves is the file that goes out
+        meta = {**meta, "editions_sha": {k: sha(DATA / p) for k, p in meta["editions"].items() if p and (DATA / p).is_file()}}
     v = add_version(c, film_id, "final", path, checks=checks, change_plan=change_plan, meta=meta)
     f = film(c, film_id)
     if not all(x["ok"] for x in checks):
@@ -132,10 +153,50 @@ def _news_goes_on(c: sqlite3.Connection, film_id: int, version_id: int, kind: st
         release(c, film_id)
 
 
+# what a bulletin must have passed before it may go out at its time without a reply: any check whose name starts with these words
+TIME_CHECKS = ("anchor", "copyright")
+
+
+def by_time(db: DB, film_id: int, now: datetime | None = None) -> dict:
+    """The owner's one exception for films with a voice: a bulletin goes out at its time if he did not answer.
+    Only a bulletin, only at or after its time, only with every check passed and the anchor and copyright checks among them.
+    It is written down as 'time rule', never as his yes."""
+    now = now or datetime.now()
+    try:
+        with db.tx() as c:
+            f, v = film(c, film_id), latest(c, film_id, "final")
+            if f["kind"] != "bulletin":
+                raise Refused("Only a news bulletin may go out without your answer.")
+            if f["status"] != "final_wait" or not v:
+                raise Refused("This bulletin is not waiting for an answer.")
+            if not f["due"] or now.strftime("%Y-%m-%d %H:%M") < f["due"]:
+                raise Refused("It is not time for this bulletin yet.")
+            if f["careful"]:
+                raise Refused(f"This bulletin needs your answer: {f['careful']}")
+            checks = json.loads(v["checks"])
+            for need in TIME_CHECKS:
+                if not any(x["ok"] and x["check"].lower().startswith(need) for x in checks):
+                    raise Refused(f"The {need} check did not pass, so this bulletin waits for you.")
+            if not v["checks_ok"]:
+                raise Refused("A check did not pass, so this bulletin waits for you.")
+            c.execute("INSERT INTO approvals(film_id,kind,version_id,decision,words,at,decided_by) VALUES(?,'final',?,'approve','',?,'time rule')", (film_id, v["id"], time.time()))
+            event(c, film_id, "no answer until its time, sent on by the time rule")
+            set_status(c, film_id, "approved")
+            release(c, film_id)
+            return film(c, film_id)
+    except sqlite3.IntegrityError as e:
+        raise Refused(str(e).capitalize() + ".") from e
+
+
 def decide(db: DB, film_id: int, version_id: int, decision: str, comments: list[dict] | None = None, words: str = "") -> dict:
     """The owner's click. comments: [{"t": seconds or None, "text": str, "changes_words": bool}]"""
     from luxe import packs
     comments = [x for x in comments or [] if x.get("text", "").strip()]
+    if decision == "approve":                                 # asked before the approval is saved, so a no changes nothing
+        with db.tx() as c:
+            f = film(c, film_id)
+        if why := blocked_by(db, f, f["status"].removesuffix("_wait")):
+            raise Refused(why)
     try:
         with db.tx() as c:
             f = film(c, film_id)
@@ -160,7 +221,9 @@ def decide(db: DB, film_id: int, version_id: int, decision: str, comments: list[
                 start_round(c, film_id, "producing", packs.production(f))
             elif decision == "approve":
                 set_status(c, film_id, "approved")
-                release(c, film_id)
+                from luxe.wings import encounter
+                if not encounter.hold(c, film_id):            # a living guest looks at the finished film before it is released
+                    release(c, film_id)
                 _english(c, f)
             elif decision == "rework":
                 if kind == "script" or any(x.get("changes_words") for x in comments):
@@ -174,29 +237,35 @@ def decide(db: DB, film_id: int, version_id: int, decision: str, comments: list[
         raise Refused(str(e).capitalize() + ".") from e
 
 
+WORDS, SHOWN = ("te", "te_script", "en"), ("speaker", "picture", "feeling", "action", "sound", "camera", "scene")
+
+
 def edit_lines(db: DB, film_id: int, version_id: int, edits: list[dict]) -> int:
-    """The owner changed words by hand. It becomes a new script version, which still needs his approval."""
+    """The owner changed the script by hand. It becomes a new script version, which still needs his approval.
+    A finished film can be edited too: its words change, so its script needs a new yes."""
     with db.tx() as c:
         f, v = film(c, film_id), latest(c, film_id, "script")
-        if f["status"] != "script_wait" or not v or v["id"] != version_id:
+        if f["status"] not in ("script_wait", "final_wait") or not v or v["id"] != version_id:
             raise Refused("This script is not waiting for you any more, or there is a newer version.")
-        script, by_id, changed = json.loads((DATA / v["path"]).read_text()), {e.get("id"): e for e in edits}, []
+        script, by_id, changed, spoken = json.loads((DATA / v["path"]).read_text()), {e.get("id"): e for e in edits}, [], []
         for x in script["lines"]:
             e = by_id.get(x["id"]) or {}
-            new = {k: str(e[k]).strip() for k in ("te", "te_script", "en") if str(e.get(k) or "").strip() and str(e[k]).strip() != x[k]}
+            new = {k: str(e[k]).strip() for k in (*WORDS, *SHOWN) if str(e.get(k) or "").strip() and str(e[k]).strip() != x.get(k)}
             if new:
                 x.update(new, edited=True)
                 changed.append(x["id"])
+                if set(new) & {*WORDS, "speaker"}:          # another speaker makes it another person's words
+                    spoken.append(x["id"])
         if not changed:
             raise Refused("Nothing was changed.")
         # an edited factual line must be compared with its source again: the pack does that when it has a fact check
         from luxe import packs
-        plan = packs.fact_check(f)
+        plan = packs.fact_check(f) if spoken else []          # a new camera or action states no fact
         note = f"You changed line {', '.join(map(str, changed))}."
         if not plan:
             return script_ready(c, film_id, script, note)
         p = folder(film_id) / "edited.json"
-        p.write_text(json.dumps({"script": script, "changed": changed, "note": note}, ensure_ascii=False))
+        p.write_text(json.dumps({"script": script, "changed": spoken, "note": note}, ensure_ascii=False))
         start_round(c, film_id, "writing", plan)
         return 0
 
@@ -213,6 +282,13 @@ def _english(c: sqlite3.Connection, f: dict) -> None:
     start_round(c, kid, "producing", packs.production({**f, "id": kid, "language": "en"}), new_round=False)
 
 
+def release_folder(f: dict) -> Path:
+    """One folder for each item. After a date change the old folder is still the one, so nothing is ever in two places."""
+    base, tail = DATA / "release", f"_{f['id']}_{f['language']}"
+    old = next((p for p in sorted(base.glob(f"*{tail}")) if p.is_dir()), None)
+    return old or base / f"{f['due'] or 'undated'}{tail}".replace(":", "-").replace(" ", "_")
+
+
 def release(c: sqlite3.Connection, film_id: int) -> Path:
     """Copies an approved item to its release folder. Refused without final approval, outro and studio mark."""
     f, v = film(c, film_id), latest(c, film_id, "final")
@@ -225,10 +301,22 @@ def release(c: sqlite3.Connection, film_id: int) -> Path:
     src = DATA / v["path"]
     if sha(src) != v["sha256"]:
         raise Refused("The file changed after approval.")
-    dst = DATA / "release" / f"{f['due'] or 'undated'}_{film_id}_{f['language']}".replace(":", "-").replace(" ", "_")
+    dst = release_folder(f)
     dst.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(src, dst / src.name)
     meta = json.loads(v["meta"])
+    files = {src.name: src}
+    for shape, p in (meta.get("editions") or {}).items():
+        one = DATA / p
+        if one.is_file() and one != src:
+            if sha(one) != (meta.get("editions_sha") or {}).get(shape):
+                raise Refused(f"The {shape} file changed after approval.")
+            files[one.name] = one
+    for old in dst.glob("*.mp4"):                             # an earlier version is kept, but can not be posted by mistake
+        if old.name not in files:
+            (dst / "older versions").mkdir(exist_ok=True)
+            old.replace(dst / "older versions" / old.name)
+    for name, one in files.items():
+        shutil.copy2(one, dst / name)
     if meta.get("texts"):                                     # a news post: one folder for each language with both pictures and the text to paste
         (dst / src.name).unlink()
         for x in meta["files"]:
@@ -241,18 +329,25 @@ def release(c: sqlite3.Connection, film_id: int) -> Path:
         (dst / "where it comes from.txt").write_text("\n".join(meta["links"] + ([f"Photo: {meta['photo']['page']}"] if meta.get("photo") else [])) + "\n")
         set_status(c, film_id, "in_reserve")
         return dst
-    (dst / "post.txt").write_text(f"{json.loads(v['meta']).get('caption') or f['title']}\n\n---\nPosting is not set up yet. Post this file by hand.\n"
+    (dst / "post.txt").write_text(f"{meta.get('caption') or f['title']}\n\n---\nPosting is not set up yet. Post this file by hand.\n"
                                   "Switch on the platform's AI-content label if the film shows realistic people or places.\n")
     set_status(c, film_id, "in_reserve")
     return dst
 
 
 def mark_released(db: DB, film_id: int) -> None:
+    """His click after he posted it by hand. Permission is asked again: it may have ended since he approved the film."""
+    from luxe.wings import rerelease
+    with db.tx() as c:
+        f = film(c, film_id)
+    if f["status"] == "in_reserve" and (why := blocked_by(db, f, "final")):
+        raise Refused(why)
     try:
         with db.tx() as c:
             if film(c, film_id)["status"] != "in_reserve":
                 raise Refused("Only an item in the release folder can be marked as posted.")
             set_status(c, film_id, "released")
+            rerelease.released(c, film_id, time.time())
     except sqlite3.IntegrityError as e:
         raise Refused(str(e)) from e
 

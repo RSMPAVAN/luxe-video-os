@@ -1,0 +1,32 @@
+# Festivals from 25 December 2026 to the end of 2027. Looked up on 25 December 2026.
+# Main source: Telangana government holidays 2027, G.O.Rt.No.1743 of 28 November 2026, read in the Deccan Chronicle and valuefirstconsultancy.com, compared with timeanddate.com/holidays/india/2027.
+# moon: true means that the date depends on seeing the moon and can move by a day. note: the sources differ or something needs care.
+# rank 1 gets a festival story first when two festivals are on days next to each other, because the same type never comes two days in a row.
+festivals:
+  - {date: 2026-12-25, name: Christmas, faith: Christian, rank: 1, see: "star lamps, plum cake, a small tree"}
+  - {date: 2027-01-14, name: Bhogi, faith: Hindu, rank: 1, see: "bonfire of old things at dawn, muggulu, kites, sugarcane, ariselu being fried for Sankranti"}
+  - {date: 2027-01-15, name: Sankranti, faith: Hindu, rank: 2, see: "kites, big muggulu with gobbemmalu, pongal boiling over, new clothes", note: "Telangana says 15 January, timeanddate.com says 14 January"}
+  - {date: 2027-01-16, name: Kanuma, faith: Hindu, rank: 1, leads: [Cow, Buffalo], see: "cattle are washed, their horns painted, garlands and bells, special food for them. The cow and buffalo are the heroes"}
+  - {date: 2027-03-06, name: Maha Shivaratri, faith: Hindu, rank: 2, see: "a house awake all night, fruit plates, sleepy faces"}
+  - {date: 2027-03-10, name: Ramzan (Eid-ul-Fitr), faith: Muslim, rank: 1, moon: true, see: "sheer khurma, new clothes, neighbours sharing sweets"}
+  - {date: 2027-03-22, name: Holi, faith: Hindu, rank: 1, see: "colour powder, water guns, coloured paw prints. Safe colours only", note: "Telangana's holiday is 23 March, timeanddate.com says 22 March"}
+  - {date: 2027-03-28, name: Easter, faith: Christian, rank: 1, see: "painted eggs, sweet buns, curious hens"}
+  - {date: 2027-04-07, name: Ugadi, faith: Hindu, rank: 1, see: "ugadi pachadi with six tastes, mango leaves on the door, neem flowers"}
+  - {date: 2027-04-14, name: Vaisakhi, faith: Sikh, rank: 2, see: "harvest, drums, big shared meals"}
+  - {date: 2027-04-15, name: Sri Rama Navami, faith: Hindu, rank: 1, see: "panakam and vadapappu, a palm-leaf pandal in the street"}
+  - {date: 2027-04-19, name: Mahavir Jayanti, faith: Jain, rank: 2, see: "kindness to every small animal, water bowls and grain put out"}
+  - {date: 2027-05-17, name: Bakrid (Eid-ul-Adha), faith: Muslim, rank: 1, moon: true, see: "sharing food with neighbours, visitors, sweets", note: "Never show or mention the sacrifice"}
+  - {date: 2027-05-20, name: Buddha Purnima, faith: Buddhist, rank: 1, see: "lamps, quiet, a full moon"}
+  - {date: 2027-06-16, name: Muharram, faith: Muslim, rank: 9, moon: true, story: false, note: "A day of mourning. No funny story about it"}
+  - {date: 2027-08-02, name: Bonalu, faith: Hindu, rank: 1, see: "decorated pots, turmeric and neem leaves, drums, a street full of people"}
+  - {date: 2027-08-13, name: Varalakshmi Vratham, faith: Hindu, rank: 2, see: "nine kinds of food, banana leaves, bangles"}
+  - {date: 2027-08-15, name: Milad-un-Nabi, faith: Muslim, rank: 9, moon: true, story: false, note: "Only food shared in the street may be shown. No story about the day itself"}
+  - {date: 2027-08-17, name: Rakhi, faith: Hindu, rank: 1, see: "threads and sweets. They are not a family, so a rakhi is a promise between friends"}
+  - {date: 2027-08-25, name: Krishna Janmashtami, faith: Hindu, rank: 1, see: "butter pots hung high, small painted footprints on the floor", note: "Telangana's holiday is 26 August, timeanddate.com says 25 August"}
+  - {date: 2027-09-04, name: Vinayaka Chavithi, faith: Hindu, rank: 1, see: "undrallu and kudumulu, leaves, a noisy pandal"}
+  - {date: 2027-09-12, name: Onam, faith: Hindu, rank: 2, see: "flower carpets, a long meal on a banana leaf"}
+  - {date: 2027-10-07, name: Saddula Bathukamma, faith: Hindu, rank: 1, see: "tall stacks of tangedu and marigold flowers, women singing in circles"}
+  - {date: 2027-10-09, name: Dasara, faith: Hindu, rank: 1, see: "marigold garlands on every door and vehicle, jammi leaves"}
+  - {date: 2027-10-29, name: Diwali, faith: Hindu, rank: 1, see: "rows of lamps, sweets, crackers far away. Animals fear crackers, so the story cares for them"}
+  - {date: 2027-11-14, name: Guru Nanak Jayanti, faith: Sikh, rank: 1, see: "langar, everybody eats together in one row"}
+  - {date: 2027-12-25, name: Christmas, faith: Christian, rank: 1, see: "star lamps, plum cake, a small tree"}

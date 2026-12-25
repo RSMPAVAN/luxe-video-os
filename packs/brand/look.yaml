@@ -1,0 +1,20 @@
+style: "Polished 3D animated feature film: characters with real skin, fur, hair and cloth detail, warm natural light, true colours, gentle depth of field, no text except the words on Potta Man's hoodie."
+rules: |
+  This film is made for a brand. Never draw its product, pack, label or logo, and never write its name: the brand's own pictures are put in later, exactly as they came.
+  Only the characters of this story appear. The four animals stand, walk and lie like real animals and never use a paw like a hand. POTTA MAN is potta_man, his shades never come off.
+no_poses: [back, side]
+characters: [dog, cat, cow, buffalo, potta_man]
+places: [outside, yard, inside, mud]
+people:
+  reviewer:
+    label: man
+    look: "big Indian man with a round face, thick black curly hair, full black curly beard and moustache, black rectangular glasses, open dark red and brown checked shirt over a black t-shirt, olive cargo trousers, white sneakers, black watch"
+    must: ["thick curly black hair and full beard", "black rectangular glasses", "checked shirt over a black t-shirt", "big round build"]
+    counts: {legs: 2, hands: 2, ears: 2, eyes: 2}
+    refs:
+      - {image: data/characters/reviewer/sheet.png, crop: [430, 0, 150, 380], height: 768}
+      - {image: data/characters/reviewer/sheet.png, crop: [1340, 0, 332, 384], height: 512}
+voices: [gem_dog, gem_cat, gem_cow, gem_buffalo, gem_potta, gem_movie, gem_story, gem_woman, gem_woman_2, gem_man, gem_man_2, gem_old_woman, gem_old_man, gem_young_woman, gem_young_man]
+cast: {Dog: gem_dog, Cat: gem_cat, Cow: gem_cow, Buffalo: gem_buffalo, POTTA MAN: gem_potta, Potta Man: gem_potta, Movie reviewer: gem_movie, Narrator: gem_story}
+tempo: 92
+realistic: false      # true burns a small AI label into the film

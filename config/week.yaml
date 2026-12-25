@@ -1,0 +1,18 @@
+# The owner's weekly calendar, 25 December 2026. `plan` is used by luxe/wings/daily.py. The other wings plan themselves; `week` is what the pages show.
+plan:
+  animals: {days: [mon, tue, wed, thu, fri, sat, sun], ready: "09:00"}
+  potta_man: {days: [mon, tue, wed, thu, fri, sat, sun], ready: "09:00"}
+  explainers: {days: [mon, wed, sat], ready: "09:00"}
+days_ahead: 3              # screenplays are planned at most this many days ahead
+week:
+  - {when: Every hour, what: News image post}
+  - {when: Daily 9 am and 9 pm, what: News bulletin}
+  - {when: Daily 9 am, what: Animal story and Potta Man screenplays arrive in one message}
+  - {when: "Daily, after approval", what: Animal story and Potta Man videos}
+  - {when: Daily, what: "Re-releases that reach their 10-day mark, from every show except news"}
+  - {when: Monday, what: Pick 1 of 5 guests for The Encounter. Explainer 1 of 3 (Wednesday and Saturday for the other two)}
+  - {when: Friday 11 am, what: Movie review script}
+  - {when: Friday 2 pm, what: Movie review release}
+  - {when: Sunday 10 am, what: The Encounter}
+  - {when: Sunday 6 pm, what: Movie special}
+  - {when: When a request comes, what: Brand videos}

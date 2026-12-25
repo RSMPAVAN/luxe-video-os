@@ -6,7 +6,7 @@ rules: |
 no_poses: [back, side]
 characters: [dog, cat, cow, buffalo]
 places: [outside, yard, inside, mud]
-voices: [te_dog_a, te_cat_a, te_cow_a, te_buffalo_a, te_tale_a]
-cast: {Dog: te_dog_a, Cat: te_cat_a, Cow: te_cow_a, Buffalo: te_buffalo_a, Narrator: te_tale_a}
-english: {Dog: en_dog, Cat: en_cat, Cow: en_cow, Buffalo: en_buffalo, others: en_story_kokoro_indian}
+voices: [gem_dog, gem_cat, gem_cow, gem_buffalo, gem_story, gem_woman, gem_woman_2, gem_man, gem_man_2, gem_old_woman, gem_old_man, gem_young_woman, gem_young_man]
+cast: {Dog: gem_dog, Cat: gem_cat, Cow: gem_cow, Buffalo: gem_buffalo, Narrator: gem_story}
 tempo: 96
+realistic: false      # true burns a small AI label into the film

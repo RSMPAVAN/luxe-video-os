@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from importlib import import_module
 
-NAMES = ("memory", "daily", "movies", "encounter", "brand", "characters", "approvals", "postpack", "rerelease", "requests")
+NAMES = ("memory", "daily", "movies", "encounter", "brand", "characters", "approvals", "postpack", "rerelease", "requests", "ideas")
 
 
 def modules() -> list:
