@@ -4,6 +4,7 @@ import { count, describe, isNews, percent, span, when, words } from '../format'
 import { go, refreshAll, say, usePoll, useRoute, useWide } from '../hooks'
 import { Icon } from '../icons'
 import { Marker, STATE } from '../journey/Line'
+import { Track } from '../journey/Track'
 import { CameBack, Careful, Decisions, MadeView, stamp } from '../journey/Made'
 import { Fold, Loading, Problem, Sample } from '../parts'
 import { markOpened } from '../store'
@@ -23,7 +24,7 @@ export function FilmScreen({ id }: { id: string }) {
   return <><Loading error={error} has /><JourneyPage key={film.data.item.since} film={film.data} journey={journey.data} /></>
 }
 
-const Back = ({ news = false }: { news?: boolean }) => <a className="back" href={news ? '#/news' : '#/tonight'}><Icon.back />{news ? 'News Desk' : 'Tonight'}</a>
+const Back = ({ news = false }: { news?: boolean }) => <a className="back" href={news ? '#/news' : '#/tonight'}><Icon.back />{news ? 'News Desk' : 'Today'}</a>
 
 function JourneyPage({ film, journey: j }: { film: Film; journey: Journey }) {
   const { item } = film
@@ -73,8 +74,9 @@ function JourneyPage({ film, journey: j }: { film: Film; journey: Journey }) {
         <div>
           <h1>{item.title} <Sample on={item.sample} /></h1>
           <p className="lead">{describe(item)}{item.due ? `, planned for ${when(item.due)}` : ''}</p>
-          <p className={`now-line is-${j.stages[here]?.state}`} role="status"><strong>Stage {here + 1} of {j.stages.length}, {j.stages[here]?.name}.</strong> {j.sentence}</p>
+          {!atDecision && <p className={`now-line is-${j.stages[here]?.state}`} role="status"><strong>Stage {here + 1} of {j.stages.length}, {j.stages[here]?.name}.</strong> {j.sentence}</p>}
         </div>
+        <Track journey={j} />
       </header>
 
       <div className="journey">
@@ -213,8 +215,8 @@ function DecisionBar({ film, versionId, decide, edits, general }: { film: Film; 
     <div className="decision" role="group" aria-label="Your decision">
       <Problem>{error || edits.error}</Problem>
       {ask === 'reject' ? <>
-        <p>Reject this for good? It will not be made or posted. Its files are kept.</p>
-        <button className="btn btn-red" disabled={busy} onClick={() => void decide.send('reject', versionId)}>Yes, reject it</button>
+        <p>Stop this film for good? It will not be made or posted. Its files are kept. To change something, send it back with comments.</p>
+        <button className="btn btn-red" disabled={busy} onClick={() => void decide.send('reject', versionId)}>Yes, stop it</button>
         <button className="btn btn-quiet" autoFocus onClick={() => setAsk('')}>Keep it</button>
       </> : ask === 'unsent' && n > 0 ? <>
         <p>The crew has not seen your {count(n, 'comment')}. Approving leaves {n === 1 ? 'it' : 'them'} out.</p>
@@ -227,8 +229,8 @@ function DecisionBar({ film, versionId, decide, edits, general }: { film: Film; 
         <button className="btn btn-quiet" disabled={edits.busy} onClick={edits.undo}>Undo my edits</button>
       </> : <>
         <button className="btn btn-gold" disabled={busy} onClick={() => (n ? setAsk('unsent') : void decide.send('approve', versionId))}>Approve</button>
-        <button className={`btn ${n ? 'btn-teal' : ''}`} disabled={busy} onClick={rework}>{n ? `Send back with ${count(n, 'comment')}` : script ? 'Send back with comments' : 'Rework with my comments'}</button>
-        <button className="btn btn-quiet" disabled={busy} onClick={() => setAsk('reject')}>Reject</button>
+        <button className={`btn ${n ? 'btn-teal' : ''}`} disabled={busy} onClick={rework}>{n ? `Send back with ${count(n, 'comment')}` : script ? 'Send back with comments' : 'Send back with comments'}</button>
+        <button className="btn btn-quiet" disabled={busy} onClick={() => setAsk('reject')}>Stop this film</button>
       </>}
     </div>
   )

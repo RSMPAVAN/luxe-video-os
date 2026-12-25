@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { acceptCalendar, ApiError, checkCalendar } from '../api'
 import { count, dayName, isoDay, isWaiting, itemStatus, monthName } from '../format'
 import { refreshAll, say, usePoll } from '../hooks'
-import { Fold, Loading, Page, Problem, Sample, StatusText } from '../parts'
+import { Fold, Loading, Page, Tabs, Problem, Sample, StatusText } from '../parts'
 import { useStored } from '../store'
 import type { CalendarRow, CheckedRow, Shows } from '../types'
 
@@ -57,7 +57,8 @@ export function Calendar() {
   const shown = rows.filter(r => r.date >= isoDay(days[0]!) && r.date <= isoDay(days[29]!)).length
   const later = rows.filter(r => r.date > isoDay(days[29]!)).length
   return (
-    <Page title="Calendar" lead={data ? `${count(shown, 'film')} planned in these 30 days${later ? `, ${later} after that` : ''}.` : undefined} side={picker}>
+    <Page title="Schedule" lead={data ? `${count(shown, 'film')} planned in these 30 days${later ? `, ${later} after that` : ''}.` : undefined} side={picker}>
+      <Tabs label="Schedule" here="calendar" tabs={[['calendar', 'Plan'], ['releases', 'Releases']]} />
       <Problem>{problem}</Problem>
       <Loading error={error} has={!!data} />
       {data && <>

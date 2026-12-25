@@ -27,6 +27,11 @@ export function day(d: Date, now = new Date()): string {
   if (gap > 1 && gap < 7) return dayName(d)
   return `${d.getDate()} ${monthName(d)}${d.getFullYear() === now.getFullYear() ? '' : ' ' + d.getFullYear()}`
 }
+/** For narrow columns: "today", "Sunday", "2 Jan". */
+export function shortDay(w: When): string {
+  const d = toDate(w)
+  return d ? day(d).replace(/^(\d+ \w{3})\w*( \d{4})?$/, '$1') : ''
+}
 export function when(w: When): string {
   const d = toDate(w)
   if (!d) return ''

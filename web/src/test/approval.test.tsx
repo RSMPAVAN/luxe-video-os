@@ -69,49 +69,50 @@ const row = (title: string) => waitFor(() => {
 })
 const poll = () => act(async () => { refreshAll(); await new Promise(r => setTimeout(r, 10)) })
 
-test('Approve in the list opens an item he has not seen, and sends nothing', async () => {
+test('the list only opens a film; it can not be approved unseen', async () => {
   const user = userEvent.setup()
   render(<App />)
-  await user.click(within(await row('The sea king')).getByRole('button', { name: 'Approve' }))
-  expect(location.hash).toBe('#/film/1')
+  const li = await row('The sea king')
+  expect(screen.queryByRole('button', { name: /approve/i })).toBeNull()
+  expect(within(await row('The iron pillar')).getByRole('link', { name: 'Read script' }).getAttribute('href')).toBe('#/film/2')
+  await user.click(within(li).getByRole('link', { name: 'Watch film' }))
+  expect(await screen.findByRole('button', { name: 'Approve' })).toBeTruthy()
   expect(sent).toHaveLength(0)
 })
 
-test('after opening, Approve in the list acts on exactly the version he saw', async () => {
+test('Approve acts on exactly the version on the screen', async () => {
   const user = userEvent.setup()
   location.hash = '#/film/1'
   render(<App />)
-  await screen.findByRole('group', { name: 'Your decision' })
-  version = 51                                        // a newer one appears that he has not seen
-  act(() => { location.hash = '#/tonight' })
-  await user.click(within(await row('The sea king')).getByRole('button', { name: 'Approve' }))
+  await user.click(await screen.findByRole('button', { name: 'Approve' }))
   await waitFor(() => expect(sent).toHaveLength(1))
   expect(sent[0]!.body).toMatchObject({ version_id: 50, decision: 'approve', comments: [] })
 })
 
-test('rework needs a comment', async () => {
+test('sending back needs a comment', async () => {
   const user = userEvent.setup()
+  location.hash = '#/film/2'
   render(<App />)
-  const li = await row('The iron pillar')
-  await user.click(within(li).getByRole('button', { name: 'Rework with my comments' }))
-  await user.click(within(li).getByRole('button', { name: 'Send to the crew' }))
-  expect(within(li).getByRole('alert').textContent).toMatch(/at least one comment/)
+  await user.click(await screen.findByRole('button', { name: 'Send back with comments' }))
+  expect(screen.getByRole('alert').textContent).toMatch(/at least one comment/)
   expect(sent).toHaveLength(0)
-  await user.type(within(li).getByRole('textbox'), 'Make it shorter')
-  await user.click(within(li).getByRole('button', { name: 'Send to the crew' }))
+  const box = document.activeElement as HTMLTextAreaElement
+  expect(box.tagName).toBe('TEXTAREA')
+  await user.type(box, 'Make it shorter')
+  await user.click(screen.getByRole('button', { name: 'Send back with 1 comment' }))
   await waitFor(() => expect(sent).toHaveLength(1))
   expect(sent[0]!.body).toEqual({ version_id: 92, decision: 'rework', comments: [{ t: null, text: 'Make it shorter', changes_words: false }], words: '' })
 })
 
-test('reject asks once before it sends', async () => {
+test('stopping a film asks once before it sends', async () => {
   const user = userEvent.setup()
+  location.hash = '#/film/1'
   render(<App />)
-  const li = await row('The sea king')
-  await user.click(within(li).getByRole('button', { name: 'Reject' }))
+  await user.click(await screen.findByRole('button', { name: 'Stop this film' }))
   expect(sent).toHaveLength(0)
-  await user.click(within(li).getByRole('button', { name: 'Keep it' }))
-  await user.click(within(li).getByRole('button', { name: 'Reject' }))
-  await user.click(within(li).getByRole('button', { name: 'Yes, reject it' }))
+  await user.click(screen.getByRole('button', { name: 'Keep it' }))
+  await user.click(screen.getByRole('button', { name: 'Stop this film' }))
+  await user.click(screen.getByRole('button', { name: 'Yes, stop it' }))
   await waitFor(() => expect(sent[0]?.body).toMatchObject({ version_id: 50, decision: 'reject' }))
 })
 
@@ -192,18 +193,22 @@ test('a script shows who speaks, how, and what we see, and older scripts still o
   expect(document.querySelector('.who, .picture')).toBeNull()
 })
 
-test('an approved script without steps says it waits for the picture engine', async () => {
+test('an approved script without steps is counted as waiting to start', async () => {
   items = [{ ...other, status: 'producing' }]
   render(<App />)
-  expect(await screen.findByText('Approved. Waiting for the picture engine.')).toBeTruthy()
+  expect(await screen.findByText('1 film approved or planned, waiting to start.')).toBeTruthy()
 })
 
-test('Tonight says the stage of every film in words, and marks each state with its own shape', async () => {
+test('a film in work says its step in words, and production shows each film in its column', async () => {
+  items = [...items, { ...base, id: 3, title: 'The salt road', status: 'producing', steps_total: 5, steps_done: 1 }]
   render(<App />)
-  expect(await screen.findByRole('img', { name: 'Stage 11 of 13: Your yes to the film, needs you.' })).toBeTruthy()
-  expect(screen.getByRole('img', { name: /^Stage 5 of 13: Your yes to the script/ })).toBeTruthy()
-  const shape = (s: string) => document.querySelector(`.line-of .marker.is-${s}`)!.innerHTML
-  expect(new Set(['done', 'waiting', 'later'].map(shape)).size).toBe(3)
+  expect(within(await row('The salt road')).getByRole('img', { name: /^Step 4 of 6: Making, / })).toBeTruthy()
+  act(() => { location.hash = '#/production' })
+  const column = (name: string) => within(screen.getByRole('region', { name }))
+  await screen.findByRole('heading', { level: 1, name: 'Production' })
+  expect(column('Your yes to the script').getByText('The iron pillar')).toBeTruthy()
+  expect(column('Making').getByText('The salt road')).toBeTruthy()
+  expect(column('Your yes to the film').getByText('The sea king')).toBeTruthy()
 })
 
 test('the film opens at the stage that needs him, and other stages show what they made', async () => {
@@ -233,14 +238,14 @@ test('the film opens at the stage that needs him, and other stages show what the
   expect(await screen.findByRole('button', { name: 'Approve' })).toBeTruthy()
 })
 
-test('opening another stage does not count as seeing the film', async () => {
+test('on another stage he can not approve; he goes to the film first', async () => {
   const user = userEvent.setup()
   location.hash = '#/film/1/research'
   render(<App />)
   await screen.findByRole('heading', { level: 2, name: 'Research' })
-  act(() => { location.hash = '#/tonight' })
-  await user.click(within(await row('The sea king')).getByRole('button', { name: 'Approve' }))
-  expect(location.hash).toBe('#/film/1')
+  expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull()
+  await user.click(screen.getByRole('button', { name: 'Go to it' }))
+  expect(await screen.findByRole('button', { name: 'Approve' })).toBeTruthy()
   expect(sent).toHaveLength(0)
 })
 

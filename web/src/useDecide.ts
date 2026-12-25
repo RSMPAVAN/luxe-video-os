@@ -8,7 +8,7 @@ import type { Decision, Item } from './types'
 const DONE: Record<Decision, (i: Item) => string> = {
   approve: i => i.status === 'script_wait' ? 'Approved. Production starts now.' : 'Approved. It goes out at its planned time, or to the release folder.',
   rework: () => 'Sent. The crew makes a new version from your comments.',
-  reject: () => 'Rejected. The files are kept.',
+  reject: () => 'Stopped. The files are kept.',
 }
 
 /** One place for the three buttons, used by the list and by the review screen. */

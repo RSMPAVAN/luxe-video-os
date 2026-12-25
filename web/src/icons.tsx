@@ -1,10 +1,13 @@
 import type { ReactNode } from 'react'
 
-const Svg = ({ children, size = 24 }: { children: ReactNode; size?: number }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="square" strokeLinejoin="round" aria-hidden="true">{children}</svg>
+const Svg = ({ children, size = 20 }: { children: ReactNode; size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="square" strokeLinejoin="round" aria-hidden="true">{children}</svg>
 )
 // Square ends and straight cuts, like the letters of the logo.
 export const Icon = {
+  script: () => <Svg><path d="M6 3h9l4 4v14H6zM9 11h7M9 15h7" /></Svg>,
+  film: () => <Svg><path d="M3 5h18v14H3zM10 9l5 3-5 3z" /></Svg>,
+  production: () => <Svg><path d="M4 5h4v14H4zM10 5h4v9h-4zM16 5h4v6h-4z" /></Svg>,
   tonight: () => <Svg><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z" /></Svg>,
   calendar: () => <Svg><path d="M4 6h16v14H4zM4 11h16M8 3v4M16 3v4" /></Svg>,
   shows: () => <Svg><path d="M4 4h7v7H4zM13 13h7v7h-7zM13 4h7v7h-7zM4 13h7v7H4z" /></Svg>,
