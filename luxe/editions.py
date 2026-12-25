@@ -58,6 +58,20 @@ def room(still: Path, to: Path) -> Path:
     return to
 
 
+def join(sides: Path, canvas: Path, to: Path, soft: int = 36) -> Path:
+    """The painted sides with the checked tall picture laid back over the middle, its two edges blended. So no character can change or vanish."""
+    w, h = PAINT[WIDE]
+    with Image.open(sides) as a, Image.open(canvas) as b:
+        a, b = a.convert("RGB").resize((w, h)), b.convert("RGB").resize((w, h))
+        mid = round(h * SIZE[TALL][0] / SIZE[TALL][1])
+        row = Image.new("L", (w, 1))
+        row.putdata([max(0, min(255, 255 * (x - (w - mid) // 2) // soft, 255 * ((w - mid) // 2 + mid - 1 - x) // soft)) for x in range(w)])
+        t = to.with_suffix(f".{os.getpid()}.png")
+        Image.composite(b, a, row.resize((w, h))).save(t)
+    _swap(t, to)
+    return to
+
+
 def unfilled(p: Path) -> bool:
     """True when a side is still the empty grey."""
     with Image.open(p) as i:

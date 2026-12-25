@@ -523,7 +523,7 @@ def stills(db, f: dict, s: dict) -> dict:
         if not good:
             raise RuntimeError(f"Shot {n} has no usable picture: {seen[-1]['faults']}")
         weak = "" if good.get("passed", True) else good["faults"]     # a small fault is told to the owner
-        wide, whole = _wide(base, x["picture"], good["file"], first, places.get(x["place"], {}).get("look", ""))
+        wide, whole = _wide(x["picture"], good["file"], first, places.get(x["place"], {}).get("look", ""))
         painted.append({editions.TALL: Path(good["file"]), editions.WIDE: wide})
         out.append({"shot": n, "file": _rel(good["file"]), "score": good["score"], "weak": weak, "tries": len(seen), "wide": _rel(wide), "wide_whole": whole})
     for shape, seen in _faces(f, painted).items():
@@ -532,24 +532,46 @@ def stills(db, f: dict, s: dict) -> dict:
     return {"shots": out}
 
 
-def _wide(base: dict, words: str, tall: str | Path, first: int, place: str) -> tuple[Path, bool]:
-    """The tall picture grows to the left and to the right, so the characters stay exactly the ones that were checked, with all their room.
-    Painting the shot again from its words changed ears and faces. True if no try was right and the tall picture is shown whole, with soft sides."""
+LIGHT = re.compile(r"\b(light|lit|sun\w*|dust|colou?rs?|morning|evening|night|dark\w*|dim|blue|gold\w*|shadows?|sky|moon\w*|candle|flame|storm\w*)\b", re.I)
+SIDES = {"type": "object", "additionalProperties": False, "required": ["seam", "same_light", "somebody_new", "same_place", "why"], "properties": {
+    **{n: {"type": "boolean"} for n in ("seam", "same_light", "somebody_new", "same_place")}, "why": {"type": "string"}}}
+
+
+def _sides(picture: Path) -> bool:
+    """Looks only at what was added left and right. The middle is the tall picture itself, which was checked before."""
+    r = claude.run(f"Open this picture with the Read tool: {picture}\nIt is a wide film picture. The middle third is finished and right. The left and the right part were painted on later. Look closely at both joins and both sides.\n"
+                   "seam: a hard or clearly visible edge, a washed-out or blurred panel, or a sudden jump of brightness or colour where a side meets the middle. A soft change that a viewer would take for light or shadow is no seam.\n"
+                   "same_light: both sides have the time of day and the light of the middle.\nsomebody_new: a person or animal in the left or right part who is not a natural part of someone in the middle.\n"
+                   "same_place: the sides belong to the place of the middle, for example no trees growing inside a room.\nwhy: one short sentence.", schema=SIDES, model="sonnet", tools="Read", cwd=str(ROOT), timeout=600)
+    if r.limited:
+        raise Limited(r)
+    if not r.ok or not isinstance(r.data, dict):
+        raise RuntimeError(f"The sides of a wide picture could not be checked: {r.error[:200]}")
+    return r.data["seam"] is False and r.data["same_light"] is True and r.data["somebody_new"] is False and r.data["same_place"] is True
+
+
+def _wide(words: str, tall: str | Path, first: int, place: str) -> tuple[Path, bool]:
+    """The tall picture grows to the left and to the right. Only the sides are painted: the middle is laid back over them, so the characters stay
+    exactly the ones that were checked. True if no try was right and the tall picture is shown whole, with soft sides."""
     import pictures
-    size, key = editions.PAINT[editions.WIDE], _key(core.sha(Path(tall)))
+    key = _key(core.sha(Path(tall)))
     canvas = editions.room(Path(tall), _made("wide", f"room_{key}.png"))
-    place = place.strip().rstrip(".")
-    # Say what the place is. "Walls, trees and sky" for every shot once put trees inside a shop and left a hard edge beside the characters.
-    text = ("Image 1 is a wide film picture that is only painted in the middle. The flat grey areas on the left and on the right are empty. Fill all grey with more of the very same place. "
+    # The place says what is there, the shot says how it is lit: "morning light" in the place once turned a night shot into day.
+    place = ", ".join(q.strip() for q in place.rstrip(" .").split(",") if not re.search(r"\b(light|sun|dust|colou?rs)\b", q, re.I))
+    light = " ".join(q for q in re.split(r"(?<=[.])\s+", words) if LIGHT.search(q))[:260]
+    text = ("Image 1 is a wide film picture that is only painted in the middle. The flat grey areas on the left and on the right are empty. Fill all grey with more of the very same place, a quiet background with nobody in it. "
             + (f"The place: {place}. " if place else "") +
-            "Everything behind the characters runs on from the painted middle without a break, in the same colours, the same light and the same softness. Only things that belong to this place, nothing from outside it. "
-            "Complete any body or object that is cut off at the grey edge. One single seamless wide picture, no grey left, no visible edge, no frame, no border. "
-            "The middle stays exactly as it is: the same characters with the same faces, ears, bodies, poses, size and position. No other animal or person.")
+            f"The light, the darkness, the time of day and the colour of the walls are exactly those of the painted middle{': ' + light if light else '.'} "
+            "Everything runs on from the painted middle without a break, with the same softness. Only things that belong to this place, nothing from outside it. "
+            "One single seamless wide picture, no grey left, no visible edge, no frame, no border. The middle stays exactly as it is.")
     for seed in range(first, first + 4):
-        p = Path(pictures.picture(text, [str(canvas)], seed, size))
-        if editions.unfilled(p):
+        raw = Path(pictures.picture(text, [str(canvas)], seed, editions.PAINT[editions.WIDE]))
+        if editions.unfilled(raw):
             continue
-        if not base["who"] or _right(pictures.judge([p], {**base, "size": size, "text": words}, _ask(1, base["who"]))[0], base["who"]):
+        p = editions.join(raw, canvas, _made("wide", f"joined_{_key(core.sha(raw), key)}.png"))
+        good = p.with_suffix(".good")                         # a picture that passed is not asked about again
+        if good.exists() or _sides(p):
+            good.touch()
             return p, False
     return editions.whole(Path(tall), _made("wide", f"{key}.png")), True
 

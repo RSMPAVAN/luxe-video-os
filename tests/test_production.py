@@ -117,6 +117,9 @@ def film(studio, monkeypatch, tmp_path):
         if "Subtitles must not cover faces" in prompt:
             box = lambda a, b: [{"shot": n, "top": a if n == 3 else 0, "bottom": b if n == 3 else 0} for n in range(1, 5)]
             return claude.Reply(ok=True, data={"tall": box(.3, .75), "wide": box(.2, .6)})
+        if "both joins and both sides" in prompt:
+            seen["sides"] = seen.get("sides", 0) + 1
+            return claude.Reply(ok=True, data={"seam": bool(seen.get("seam")), "same_light": True, "somebody_new": False, "same_place": True, "why": ""})
         return claude.Reply(ok=True, data={"picture": "simpler words"})
 
     def animate(d, units):
@@ -312,3 +315,27 @@ def test_the_wide_picture_is_told_its_own_place(film, monkeypatch):
     s.drain(s.runner())
     wide = [w for w in asked if "wide film picture" in w]
     assert wide and all("The place: a tiny shop with a teak counter. " in w and "tree" not in w for w in wide)
+
+
+def test_the_middle_of_a_wide_picture_is_the_checked_one(tmp_path):
+    from luxe import editions
+    Image.new("RGB", (576, 1024), "red").save(tmp_path / "tall.png")
+    w, h = editions.PAINT[editions.WIDE]
+    Image.new("RGB", (w, h), "blue").save(tmp_path / "sides.png")
+    canvas = editions.room(tmp_path / "tall.png", tmp_path / "room.png")
+    im = Image.open(editions.join(tmp_path / "sides.png", canvas, tmp_path / "out.png"))
+    assert im.size == (w, h) and im.getpixel((w // 2, h // 2)) == (255, 0, 0) and im.getpixel((5, 5)) == im.getpixel((w - 5, 5)) == (0, 0, 255)
+
+
+def test_a_wide_picture_with_a_seam_is_refused_and_the_shot_words_give_the_light(film, monkeypatch, tmp_path):
+    import pictures
+    s, seen = film
+    asked, real = [], pictures.picture
+    monkeypatch.setattr(pictures, "picture", lambda w, *a, **k: asked.append(w) or real(w, *a, **k))
+    monkeypatch.setattr(p, "DATA", tmp_path)
+    Image.new("RGB", (576, 1024), "red").save(tmp_path / "tall.png")
+    seen["seam"] = True
+    assert p._wide("A door. A dark night sky.", tmp_path / "tall.png", 1, "a lane, low morning light, red roofs")[1] is True and seen["sides"] == 4
+    assert "The place: a lane, red roofs. " in asked[0] and "A dark night sky." in asked[0] and "morning" not in asked[0]
+    seen["seam"] = False
+    assert p._wide("A door. A dark night sky.", tmp_path / "tall.png", 1, "a lane")[1] is False
