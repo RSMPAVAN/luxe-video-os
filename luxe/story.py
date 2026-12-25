@@ -11,6 +11,7 @@ import yaml
 from luxe import claude, core, production
 from luxe.config import DATA, ROOT
 from luxe.greybox import comments, prev, script_of
+from luxe.ops import untrusted
 
 WRITING = [["research", "agent", "Researcher"], ["ideas", "agent", "Story Writer"], ["script", "agent", "Dialogue Writer"], ["check", "agent", "Script Supervisor"]]
 REWRITING = WRITING[2:]                       # facts and ideas are kept, the script changes from the owner's comments
@@ -283,7 +284,7 @@ def agent(db, f: dict, s: dict) -> claude.Reply:
                           schema=FACTS, model="sonnet", tools=WEB)
     facts = _j(_facts(db, f))
     if step == "ideas":
-        return _ideas(db, f, claude.run(brief + f"\nFacts:\n{facts}\n\nYou are the Story Writer. {persona(f, step)}Offer ideas that differ in kind, not in wording: three, or more if the show asks for more. "
+        return _ideas(db, f, claude.run(brief + f"\n{untrusted.wrap('facts from web pages', facts)}\n\nYou are the Story Writer. {persona(f, step)}Offer ideas that differ in kind, not in wording: three, or more if the show asks for more. "
                           "hook: the first moment. story: who wants what, what goes wrong, how it turns. why_it_holds: why someone stops, and why they are still there at second twenty. "
                           "problem, twist, ending, punchline: each in one short simple English sentence; the memory compares them with every used story. "
                           "pick: the number of the best one, counting from 1. Be hard on yourself.", schema=IDEAS, model="opus"))
@@ -292,11 +293,11 @@ def agent(db, f: dict, s: dict) -> claude.Reply:
         old, notes = prev(db, f, "script"), [c["text"] for c in comments(db, f)]
         change = (f"\nThe last script:\n{_j({k: v for k, v in script_of(db, f).items() if k not in ('sources', 'episode')})}\nThe owner's comments: {_j(notes)}\nDo what they ask. Keep every other line as it is, word for word."
                   if old and notes else "")
-        return _written(db, f, brief + f"\nFacts:\n{facts}\n\nThe ideas:\n{_j(i['options'])}\nChosen: number {i['pick']}, because {i['why']}\n{change}\n\n"
+        return _written(db, f, brief + f"\n{untrusted.wrap('facts from web pages', facts)}\n\nThe ideas:\n{_j(i['options'])}\nChosen: number {i['pick']}, because {i['why']}\n{change}\n\n"
                         f"You are the Dialogue Writer. {persona(f, step)}Write the whole film as a full screenplay, {length(f)}.\n{LANGUAGE}\n{SCREENPLAY}\n"
                         "title: short, for the approval list, in English letters.", SCRIPT)
     if step == "check":
-        return _written(db, f, brief + f"\nFacts:\n{facts}\n\nThe script:\n{_j(output(db, f['id'], 'script', s['round']))}\n\n"
+        return _written(db, f, brief + f"\n{untrusted.wrap('facts from web pages', facts)}\n\nThe script:\n{_j(output(db, f['id'], 'script', s['round']))}\n\n"
                         f"You are the Script Supervisor. {persona(f, step)}Read as a stranger with a thumb on the screen, and as a careful Telugu speaker. Return the whole script, corrected only where needed:\n"
                         "- a factual line says no more than its facts say, and carries their numbers. Mark every line that states something about the real world as factual\n"
                         "- te and te_script are the same words, spelled correctly, and sound spoken\n"
@@ -304,7 +305,7 @@ def agent(db, f: dict, s: dict) -> claude.Reply:
                         f"- the shape, rules and limits of the show are kept: {length(f)}\n"
                         f"{LANGUAGE}\n{SCREENPLAY}\nchanged: what you changed and why, short. careful: what the owner should look at before he approves, or an empty string.", CHECKED)
     e = _edited(f)
-    return claude.run(brief + f"\nFacts:\n{facts}\n\nThe owner changed these lines by hand:\n{_j([x for x in e['script']['lines'] if x['id'] in e['changed']])}\n\n"
+    return claude.run(brief + f"\n{untrusted.wrap('facts from web pages', facts)}\n\nThe owner changed these lines by hand:\n{_j([x for x in e['script']['lines'] if x['id'] in e['changed']])}\n\n"
                       "Check only these lines. supported: true if the line states no real-world fact, or a fact in the list or on a page you find and open now supports it. "
                       f"New facts go in new_facts and are numbered from {len(json.loads(facts)) + 1}. note: if not supported, say why in one simple sentence.", schema=RECHECKED, model="sonnet", tools=WEB)
 

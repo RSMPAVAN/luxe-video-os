@@ -19,6 +19,7 @@ from luxe import claude, core, ff, production, story
 from luxe.config import DATA, ROOT
 from luxe.db import event
 from luxe.greybox import comments, prev, script_of
+from luxe.ops import untrusted
 from luxe.story import FACT_CHECK, PRODUCTION, work  # noqa: F401
 from luxe.wings import movies_rules as rules
 from luxe.wings import movies_talk as talk
@@ -139,7 +140,7 @@ def brief(db, f: dict) -> str:
             out.append('We did not watch it. One line says "The talk is..." in en, and uses the word టాక్ in te_script. The presenter never says that he watched it. Say it in our own words, never in the words of a post.')
             if t:
                 out.append(f"The public talk, from {t['sources']} different sources ({t['liked']} liked it, {t['mixed']} are mixed, {t['disliked']} did not). Use only these points. A line that tells one is factual and carries the number of its fact:\n"
-                           + "\n".join(f"- {p['group']}, {p['tone']}: {p['point']} ({len(p['sources'])} sources)" for p in t["points"] if p["counts"]))
+                           + untrusted.wrap("public talk", [{"about": p["group"], "tone": p["tone"], "point": p["point"], "sources": len(p["sources"])} for p in t["points"] if p["counts"]]))
         else:
             out.append(f'The owner watched the movie. These are his own words, sentence by sentence:\n{_j([{"sentence": i, "text": x} for i, x in enumerate(_his(db, f, k), 1)])}\n'
                        f'One line says in en exactly "{rules.I_WATCHED}", and the same thing in Telugu. Write in his words, in the first person. Every opinion must stand in one of his sentences. '
