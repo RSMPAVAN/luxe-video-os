@@ -31,6 +31,9 @@ A pack holds everything that makes one type of video different. The core never c
 - **Shows:** The Encounter, brand podcasts, celebrity podcasts.
 - **Engine:** talking people, on a rented GPU. Lip-sync has not been tested by this project on a real GPU.
 - **Checks:** lip-sync, eye line, same face in every shot. A real person needs an approval file.
+- **Voice of a known guest (owner, 25 December 2026):** the sample method, already proven in English in The Encounter with a 1931 recording. 1) Take a clear real recording that is free to use, clean it, cut about 30 seconds. 2) Gemini speaks the new line at the guest's own age and pace. 3) Seed-VC on RunPod changes it to the guest's voice. Telugu is not tested yet.
+- **Before any guest voice is made:** an approval file is attached. A living guest also needs their own permission, kept in that file. The film carries an "AI voice" label. Only documented words are given as real quotes.
+- **No recording exists:** the voice is designed from a description. All other formats keep their current voice method: one designed voice per character.
 - **Length:** decided later. The $5 limit must be proven first.
 
 ### 3. Family sitcoms. M7
