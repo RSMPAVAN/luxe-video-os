@@ -9,13 +9,25 @@ import { FilmScreen } from './screens/Film'
 import { LibraryScreen } from './screens/Library'
 import { NewsDesk } from './screens/NewsDesk'
 import { SettingsScreen } from './screens/Settings'
-import { ShowsScreen } from './screens/Shows'
 import { Tonight } from './screens/Tonight'
+import { Approvals } from './wings/approvals'
+import { BrandRequest, StoryBuilder } from './wings/brand'
+import { Characters } from './wings/characters'
+import { Encounter, Permission } from './wings/encounter'
+import { AddReview, Movies } from './wings/movies'
+import { PostPack } from './wings/postpack'
+import { Releases } from './wings/releases'
+import { RequestDetails } from './wings/requests'
+import { ShowsRoom } from './wings/shows'
 
 const NAV = [
-  ['tonight', 'Tonight', Icon.tonight], ['calendar', 'Calendar', Icon.calendar], ['news', 'News Desk', Icon.news], ['library', 'Library', Icon.library],
-  ['shows', 'Shows', Icon.shows], ['crew', 'Crew', Icon.crew], ['settings', 'Settings', Icon.settings],
+  ['tonight', 'Tonight', Icon.tonight], ['approvals', 'Approvals', Icon.approvals], ['news', 'News Desk', Icon.news], ['shows', 'Shows', Icon.shows],
+  ['movies', 'Movies', Icon.movies], ['encounter', 'The Encounter', Icon.encounter], ['brand', 'Brand studio', Icon.brand],
+  ['releases', 'Release calendar', Icon.releases], ['calendar', 'Calendar', Icon.calendar], ['characters', 'Characters', Icon.characters],
+  ['library', 'Library', Icon.library], ['crew', 'Crew', Icon.crew], ['settings', 'Settings', Icon.settings],
 ] as const
+// Pages that open from another page. The menu keeps the page they belong to marked.
+const PARENT: Record<string, string> = { film: 'approvals', review: 'movies', permission: 'encounter', story: 'brand', pack: 'releases', request: 'approvals' }
 
 export function App() {
   const [screen = 'tonight', id] = useRoute()
@@ -31,7 +43,7 @@ export function App() {
     else document.getElementById('main')?.focus({ preventScroll: true })
   }, [screen, id])
   useEffect(() => { document.title = waiting ? `(${waiting}) LUXE Video OS` : 'LUXE Video OS' }, [waiting])
-  const here = screen === 'film' ? 'tonight' : screen
+  const here = PARENT[screen] ?? screen
 
   return (
     <div className={`app ${screen === 'film' ? 'in-film' : ''}`}>
@@ -42,7 +54,7 @@ export function App() {
           {NAV.map(([to, label, I], n) => (
             <li key={to} className={n > 3 ? 'extra' : ''}>
               <a href={`#/${to}`} aria-current={here === to ? 'page' : undefined}><I /><span>{label}</span>
-                {(to === 'tonight' ? waiting : to === 'news' ? newsWaiting : 0) > 0 && <b className="badge">{to === 'news' ? newsWaiting : waiting}<span className="sr"> need you</span></b>}</a>
+                {(to === 'approvals' ? waiting : to === 'news' ? newsWaiting : 0) > 0 && <b className="badge">{to === 'news' ? newsWaiting : waiting}<span className="sr"> need you</span></b>}</a>
             </li>
           ))}
           <li className="more"><button aria-expanded={more} onClick={() => setMore(!more)} className={NAV.slice(4).some(n => n[0] === here) ? 'is-here' : ''}><Icon.more /><span>More</span></button></li>
@@ -51,7 +63,18 @@ export function App() {
       <main id="main" tabIndex={-1}>
         {screen === 'film' && id ? <FilmScreen key={id} id={id} />
           : screen === 'calendar' ? <Calendar />
-          : screen === 'shows' ? <ShowsScreen />
+          : screen === 'shows' ? <ShowsRoom key={id} id={id} />
+          : screen === 'approvals' ? <Approvals />
+          : screen === 'movies' ? <Movies />
+          : screen === 'review' ? <AddReview key={id} id={id} />
+          : screen === 'encounter' ? <Encounter key={id} id={id} />
+          : screen === 'permission' ? <Permission key={id} id={id} />
+          : screen === 'brand' ? <BrandRequest key={id} id={id} />
+          : screen === 'story' ? <StoryBuilder key={id} id={id} />
+          : screen === 'characters' ? <Characters />
+          : screen === 'pack' ? <PostPack key={id} id={id} />
+          : screen === 'releases' ? <Releases />
+          : screen === 'request' ? <RequestDetails key={id} id={id} />
           : screen === 'library' ? <LibraryScreen />
           : screen === 'news' ? <NewsDesk />
           : screen === 'crew' ? <CrewScreen />

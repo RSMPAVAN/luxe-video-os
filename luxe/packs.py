@@ -5,9 +5,10 @@ import yaml
 
 from luxe import greybox, story
 from luxe.config import ROOT
+from luxe.wings import brand, encounter, movies
 from news import bulletin, post
 
-ENGINES = {"greybox": greybox, "explainers": story, "animals": story, "potta_man": story, "movie_reviews": story,
+ENGINES = {"greybox": greybox, "explainers": story, "animals": story, "potta_man": story, "movie_reviews": movies, "podcasts": encounter, "brand": brand,
            "news": post, "news_bulletin": bulletin}
 
 

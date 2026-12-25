@@ -6,7 +6,7 @@ os.environ["LUXE_DATA"] = tempfile.mkdtemp(prefix="luxe-test-")
 
 import pytest  # noqa: E402
 
-from luxe import claude, config, core, greybox  # noqa: E402
+from luxe import claude, config, core, greybox, wings  # noqa: E402
 from luxe.db import DB  # noqa: E402
 from luxe.runner import Runner  # noqa: E402
 
@@ -86,6 +86,9 @@ def studio(tmp_path, monkeypatch, tmp_path_factory):
     (tmp_path / "cache").symlink_to(shared)
     for m in ("config", "core", "greybox", "story", "mailbox", "production", "db"):
         monkeypatch.setattr(f"luxe.{m}.DATA", tmp_path)
+    for m in wings.modules():
+        if hasattr(m, "DATA"):
+            monkeypatch.setattr(m, "DATA", tmp_path)
     fake = FakeClaude()
     monkeypatch.setattr(claude, "run", fake)
     db = DB(tmp_path / "luxe.db")

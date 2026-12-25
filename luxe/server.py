@@ -14,7 +14,7 @@ from urllib.parse import urlparse
 from fastapi import Body, FastAPI, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
 
-from luxe import backup, calendar, core, crew, journey, mailbox, packs, scout
+from luxe import backup, calendar, core, crew, journey, mailbox, packs, scout, wings
 from luxe.config import BRAND, DATA, LIMITS, ROOT, load
 from luxe.db import DB, event
 from luxe.runner import Runner, usage
@@ -71,7 +71,8 @@ def create(db: DB | None = None, background: bool = True) -> FastAPI:
 
     def clockwork():
         while not runner.stop.is_set():
-            for job in (lambda: calendar.plan(db), lambda: backup.due() and backup.run(db), lambda: _news_tick(db), lambda: mailbox.tick(db), lambda: scout.tick(db)):
+            for job in (lambda: calendar.plan(db), lambda: backup.due() and backup.run(db), lambda: _news_tick(db), lambda: mailbox.tick(db), lambda: scout.tick(db),
+                        *(lambda m=m: m.tick(db) for m in wings.modules())):
                 try:
                     job()
                 except Exception:  # noqa: BLE001
@@ -249,6 +250,9 @@ def create(db: DB | None = None, background: bool = True) -> FastAPI:
             c.execute("UPDATE calendar_rows SET date='2000-01-01' WHERE sample=1")
             event(c, None, "sample items cleared")
         return {"ok": True}
+
+    for m in wings.modules():
+        app.include_router(m.router(db), prefix="/api")
 
     @app.get("/files/{path:path}")
     def files(path: str):

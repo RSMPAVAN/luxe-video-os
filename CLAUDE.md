@@ -1,6 +1,6 @@
 # LUXE Video OS: rules for Claude Code
 
-You are building a private AI video studio for one owner. Read `docs/01_SYSTEM_DESIGN.md` first. It is the source of truth. If code and design disagree, stop and ask.
+You are building a private AI video studio for one owner. Read `docs/00_BIBLE.md` first: the owner's plan of 25 December 2026. It wins over every other file. `docs/01_SYSTEM_DESIGN.md` explains how the machine works.
 
 ## The owner
 
@@ -18,7 +18,7 @@ You are building a private AI video studio for one owner. Read `docs/01_SYSTEM_D
 6. **A real person's voice or face is used only when an approval file is attached to that project.** Until then use an original designed voice or character, in tests too. One exception, by the owner: a person of history who died 100 years ago or more may be shown as a stylised 3D character, made from real portraits with a free licence. Prophets are never pictured. The voice is always an invented one.
 7. **Nothing is posted, pushed or deleted without the owner's yes.**
 8. Everything lives in the project folder. Keys live only in `.env`, which is never committed.
-9. News follows `docs/05_NEWS_DESK.md`. No story without two independent sources or one official source. No newspaper photos. No realistic AI picture of a real event or person. News needs no approval from the owner: only safe subjects, nothing controversial, and two checks named "Safe subject" and "Second reader" must pass. A doubtful story is dropped. It is never recorded as approved by him. The news budget is $0: refuse every paid call.
+9. News follows the bible, then `docs/05_NEWS_DESK.md`. Politics and government news is covered, neutral, without judging and without predictions; never reality shows. An hourly post needs no approval. A bulletin goes out at its time without a reply, but only after the anchor and copyright checks. No story without two independent sources or one official source. No newspaper photos. No realistic AI picture of a real event or person. News needs no approval from the owner: only safe subjects, nothing controversial, and two checks named "Safe subject" and "Second reader" must pass. A doubtful story is dropped. It is never recorded as approved by him. The news budget is $0: refuse every paid call.
 10. Old film restoration appears as "Coming soon". Build nothing behind it.
 11. Every realistic picture of a person, place or event made with AI carries a clear AI label.
 

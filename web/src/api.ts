@@ -27,6 +27,7 @@ const send: Send =
   import.meta.env.VITE_MOCK === '1' ? async (m, p, b) => (await import('./mock')).mock(m, p, b) : http
 
 export const get = <T,>(path: string) => send('GET', path) as Promise<T>
+export const post = <T,>(path: string, body?: unknown) => send('POST', path, body) as Promise<T>
 export const decide = (id: number, body: DecisionBody) => send('POST', `/films/${id}/decision`, body) as Promise<Item>
 export const saveLines = (id: number, version_id: number, lines: LineEdit[]) =>
   send('POST', `/films/${id}/lines`, { version_id, lines }) as Promise<Item>

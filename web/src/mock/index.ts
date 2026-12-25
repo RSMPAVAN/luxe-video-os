@@ -2,6 +2,7 @@
 // Everything here is invented sample content. The sources and outlets are not real.
 import type { CalendarRow, CheckedRow, Crew, DecisionBody, Film, Health, Home, Item, Library, LineEdit, News, Settings, Shows, Version } from '../types'
 import { journeyOf } from './journey'
+import { wings } from './wings'
 import bulletinJpg from './media/bulletin.jpg'
 import bulletinMp4 from './media/bulletin.mp4'
 import postJpg from './media/post.jpg'
@@ -157,6 +158,8 @@ export async function mock(method: string, path: string, body?: unknown): Promis
   return structuredClone(await answer(method, path, body))
 }
 async function answer(method: string, path: string, body?: unknown): Promise<unknown> {
+  const other = wings(method, path, body)
+  if (other !== undefined) return other
   const m = /^\/films\/(\d+)(?:\/(\w+))?$/.exec(path)
   if (m) {
     const f = films.find(x => x.item.id === Number(m[1]))

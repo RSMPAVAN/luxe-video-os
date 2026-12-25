@@ -87,6 +87,9 @@ class DB:
         if "wait_until" not in {r["name"] for r in c.execute("PRAGMA table_info(steps)")}:
             c.execute("ALTER TABLE steps ADD COLUMN wait_until REAL")
         c.executescript(NEWS_RULE)
+        from luxe import wings                      # here, because the wings use the database too
+        for m in wings.modules():
+            c.executescript(m.SCHEMA)
         c.close()
 
     def connect(self) -> sqlite3.Connection:
