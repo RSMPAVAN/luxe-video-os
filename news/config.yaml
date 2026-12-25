@@ -1,7 +1,12 @@
 # How much the News Desk may do in one day. Claude is only used for stories inside these numbers.
-stories_per_day: 8          # picture posts started in one day, all areas together
-per_area_per_day: 3         # so that one area cannot take the whole day
-waiting_max: 6              # no new posts while this many are being made or are waiting
+posts_per_hour: 1          # the owner: at least one new image post every hour, when there is a good story
+tries_per_hour: 3          # a story that is stopped on the way makes room for the next one, but not without end: every try uses Claude
+stories_per_day: 24        # tries that became a post or are on their way, all areas together
+tries_per_day: 40
+per_area_per_day: 9        # so that one area cannot take the whole day
+per_subject_per_day: 6     # and no subject either
+waiting_max: 3             # no new posts while this many are being made
+same_story_days: 4         # a story like one we posted in these days is not posted again
 min_score: 45               # importance, 0 to 100, needed before Claude is asked anything
 max_age_hours: 18           # an older story is not started
 window_hours: 36            # items further apart than this are never the same event
@@ -11,7 +16,15 @@ keep_days: 30               # collected items older than this are removed, unles
 models: {verify: sonnet, write: sonnet, standards: sonnet, reader: sonnet, design: sonnet, bulletin: sonnet}
 # Feeds whose terms say "personal, non-commercial use only" stay off until the owner decides. See feeds.yaml.
 allow_personal_terms: false
-# Bulletin scripts start by themselves only when this is true. Off until the anchor and video part exist (N2),
-# because an approved script would have nothing to make the film.
-bulletins: false
-clock: {next: ["09:00", "21:00"], list_closes: 105, script_by: 60, final_by: 5}   # minutes before the bulletin
+# The two bulletins a day. They start by themselves only when an anchor that passed the movement check is there (news/anchor.py),
+# because a script without an anchor would use Claude for nothing.
+bulletins: true
+# minutes before the bulletin goes out. The owner: ready and emailed at 8, out at 9
+clock: {next: ["09:00", "21:00"], list_closes: 150, script_by: 105, email_by: 60, final_by: 60, major_until: 50}
+major_score: 88            # after the email only news this important changes the bulletin. Everything else goes into the next one
+owner_minutes: 30          # a bulletin that is ready late waits at least this long for his answer
+too_late_hours: 3          # after this it is old news and does not go out
+voice: te_nithya_a         # engines/voice/voices.yaml. The owner has not chosen the news voice yet
+tall: true                 # the bulletin is also made as 9:16
+anchor:
+  engine: ""               # the name of a movement engine in news/anchor.py. Empty: none is good enough yet, and no bulletin is made

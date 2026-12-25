@@ -28,7 +28,9 @@ FIX = {"te": "సవరణ", "hi": "सुधार", "en": "Correction"}
 SUBJECT = {"weather": ("వాతావరణం", "मौसम", "Weather", "#1B4F7A"), "space": ("అంతరిక్షం", "अंतरिक्ष", "Space", "#35307F"), "science": ("సైన్స్", "विज्ञान", "Science", "#35307F"),
            "health advice from an official body": ("ఆరోగ్యం", "स्वास्थ्य", "Health", "#7A2348"), "sport result": ("ఆటలు", "खेल", "Sport", "#0C5A2E"), "transport": ("ప్రయాణం", "यातायात", "Transport", "#1B4F7A"),
            "exams and jobs": ("చదువు, ఉద్యోగాలు", "शिक्षा और नौकरी", "Education and jobs", "#8C3414"), "prices": ("ధరలు", "दाम", "Prices", "#0B5F59"), "culture": ("సంస్కృతి", "संस्कृति", "Culture", "#7A2348"),
-           "technology": ("టెక్నాలజీ", "तकनीक", "Technology", "#35307F"), "government service": ("ప్రభుత్వ సేవ", "सरकारी सेवा", "Public service", "#0B5F59"), "good news": ("మంచి వార్త", "अच्छी खबर", "Good news", "#8C3414")}
+           "technology": ("టెక్నాలజీ", "तकनीक", "Technology", "#35307F"), "government service": ("ప్రభుత్వ సేవ", "सरकारी सेवा", "Public service", "#0B5F59"), "good news": ("మంచి వార్త", "अच्छी खबर", "Good news", "#8C3414"),
+           "government decision": ("ప్రభుత్వ నిర్ణయం", "सरकारी फ़ैसला", "Government", "#0B5F59"), "politics": ("రాజకీయం", "राजनीति", "Politics", "#1B4F7A"),
+           "international news": ("అంతర్జాతీయం", "अंतरराष्ट्रीय", "World", "#35307F"), "economy": ("ఆర్థికం", "अर्थव्यवस्था", "Economy", "#8C3414")}
 OTHER = ("వార్త", "खबर", "News", "#0B5F59")
 MONTHS = {"te": "జనవరి ఫిబ్రవరి మార్చి ఏప్రిల్ మే జూన్ జులై ఆగస్టు సెప్టెంబర్ అక్టోబర్ నవంబర్ డిసెంబర్".split(), "hi": "जनवरी फ़रवरी मार्च अप्रैल मई जून जुलाई अगस्त सितंबर अक्टूबर नवंबर दिसंबर".split(),
           "en": "January February March April May June July August September October November December".split()}
@@ -251,8 +253,8 @@ def draw(d: dict, out: Path, lang: str = "te", shape: str = "wide") -> dict:
         base = [browser(), "--headless", "--disable-gpu", "--no-first-run", "--hide-scrollbars", "--force-device-scale-factor=1", f"--window-size={w},{h}",
                 "--virtual-time-budget=4000", f"--user-data-dir={t}/profile"]
         shot = Path(t) / "post.png"
-        subprocess.run([*base, f"--screenshot={shot}", p.as_uri()], capture_output=True, timeout=90, check=True)
-        dom = subprocess.run([*base, "--dump-dom", p.as_uri()], capture_output=True, text=True, timeout=90, check=True).stdout
+        subprocess.run([*base, f"--screenshot={shot}", p.as_uri()], capture_output=True, timeout=240, check=True)
+        dom = subprocess.run([*base, "--dump-dom", p.as_uri()], capture_output=True, text=True, timeout=240, check=True).stdout
         m = re.search(r'data-m="([^"]*)"', dom)
         if not shot.exists() or not m:
             raise RuntimeError("The picture could not be drawn.")

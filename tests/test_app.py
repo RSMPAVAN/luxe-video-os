@@ -114,7 +114,10 @@ def test_backup_opens(web):
 
 def test_crew_is_complete():
     rooms = crew.rooms()
-    assert [len(r["agents"]) for r in rooms] == [3, 5, 1, 9, 6, 7, 10] and all(a["job"] and a["never"] for r in rooms for a in r["agents"])
+    own, shows = rooms[:7], rooms[7:]
+    assert [len(r["agents"]) for r in own] == [3, 5, 1, 9, 6, 7, 10] and all(a["job"] and a["never"] for r in own for a in r["agents"])
+    # the owner described these two crews himself, and gave only some of them a "never"
+    assert [(r["name"], len(r["agents"])) for r in shows] == [("Animal stories", 9), ("Potta Man", 8)] and all(a["job"] for r in shows for a in r["agents"])
 
 
 def test_scripts_are_written_only_a_few_days_ahead(studio):

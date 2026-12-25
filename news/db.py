@@ -25,7 +25,25 @@ CREATE TABLE IF NOT EXISTS news_corrections(id INTEGER PRIMARY KEY, film_id INT 
   note_te TEXT NOT NULL DEFAULT '', said_in INT REFERENCES films(id));
 CREATE TABLE IF NOT EXISTS news_lineups(film_id INT NOT NULL REFERENCES films(id), pos INT NOT NULL, part TEXT NOT NULL, story_id INT NOT NULL REFERENCES news_stories(id),
   seconds INT NOT NULL, PRIMARY KEY(film_id,pos));
+CREATE TABLE IF NOT EXISTS news_majors(film_id INTEGER PRIMARY KEY REFERENCES films(id), story_id INT NOT NULL REFERENCES news_stories(id), at REAL NOT NULL, left_out INT NOT NULL DEFAULT 0);
+
+-- The owner, 25 December 2026: a bulletin goes out at its time when he does not answer, but only after the anchor and the copyright check,
+-- and never when he said no or wrote a comment. Kept here, so that no code can go around it.
+CREATE TRIGGER IF NOT EXISTS bulletin_time_rule BEFORE INSERT ON approvals WHEN NEW.kind='final' AND NEW.decided_by<>'owner' AND NEW.decision='approve'
+  AND EXISTS(SELECT 1 FROM films WHERE id=NEW.film_id AND kind='bulletin') BEGIN
+ SELECT RAISE(ABORT,'the bulletin did not pass the anchor check and the copyright check') WHERE (SELECT COUNT(DISTINCT json_extract(j.value,'$.check')) FROM versions v, json_each(v.checks) j
+  WHERE v.id=NEW.version_id AND json_extract(j.value,'$.check') IN('anchor','copyright') AND json_extract(j.value,'$.ok'))<2;
+ SELECT RAISE(ABORT,'the owner said no or wrote a comment, so this bulletin needs his yes') WHERE EXISTS(SELECT 1 FROM approvals WHERE film_id=NEW.film_id AND decided_by='owner' AND decision<>'approve');
+ SELECT RAISE(ABORT,'it is not yet time for this bulletin') WHERE COALESCE((SELECT due FROM films WHERE id=NEW.film_id),'9')>strftime('%Y-%m-%d %H:%M',NEW.at,'unixepoch','localtime');
+ SELECT RAISE(ABORT,'it was ready late, so the owner first has half an hour to answer') WHERE NEW.at<(SELECT made_at FROM versions WHERE id=NEW.version_id)+1800;
+ SELECT RAISE(ABORT,'it is too late for this news') WHERE strftime('%Y-%m-%d %H:%M',NEW.at-10800,'unixepoch','localtime')>(SELECT due FROM films WHERE id=NEW.film_id);
+END;
+CREATE TRIGGER IF NOT EXISTS bulletin_checks_always BEFORE UPDATE ON films WHEN NEW.kind='bulletin' AND NEW.status IN('approved','in_reserve','released') AND (SELECT COUNT(DISTINCT json_extract(j.value,'$.check'))
+  FROM versions v, json_each(v.checks) j WHERE v.id=(SELECT id FROM versions WHERE film_id=NEW.id AND kind='final' ORDER BY number DESC LIMIT 1) AND json_extract(j.value,'$.check') IN('anchor','copyright') AND json_extract(j.value,'$.ok'))<2
+ BEGIN SELECT RAISE(ABORT,'a bulletin needs a passed anchor check and a passed copyright check'); END;
 """
+PARTS = [("main", 70), ("andhra", 55), ("telangana", 55), ("india", 45), ("world", 35)]     # seconds of a bulletin, from section 4 of the design
+OPENING, CLOSE = 25, 15
 SHOWS = (("news", "News Desk", "news"), ("bulletin", "News Bulletin", "news_bulletin"))
 
 

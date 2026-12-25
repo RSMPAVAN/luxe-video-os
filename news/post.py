@@ -12,7 +12,7 @@ from PIL import Image
 from luxe import claude, core
 from luxe.config import DATA
 from luxe.db import event
-from news import grouping, photo, picture, safe
+from news import grouping, photo, picture, rights, safe
 from news.db import config, feeds
 from news.words import (DATA_RULE, DESIGN, LANGS, POST, READER, SAFETY, STANDARDS, STYLE, VERIFY, copied, in_source, judge, merge_careful, numbers, tag, tidy, unsourced_numbers, wrap)
 
@@ -22,7 +22,7 @@ WRITING = RESEARCH + WORDS
 PICTURE = [["picture", "work", "Visual Editor"], ["reader", "agent", "Second Reader"], ["checks", "work", "Standards Editor"]]
 PRODUCTION = [["design", "agent", "Visual Editor"]] + PICTURE     # used when the owner's comment is about the look, not the words
 AUTO_ROUNDS = 3
-DROP = {"Safe subject", "Second reader", "sources", "every fact has a source", "numbers", "own words"}     # any other failed check is a fault in the picture and stays visible
+DROP = {"Safe subject", "Second reader", "sources", "every fact has a source", "numbers", "own words", "neutral words", "copyright"}     # any other failed check is a fault in the picture and stays visible
 
 
 LONGEST = {"hook": 22, "headline": 54, "line": 110, "point": 78, "summary": 125}      # characters. The writer is asked for less
@@ -119,6 +119,8 @@ def word_problems(w: dict, research: dict, rs: list[dict]) -> list[dict]:
                 out.append({"where": f"{name} {part}", "what": f"Numbers that are in no report: {', '.join(bad)}", "fix": "Use only numbers from the claims."})
             if numbers(text) != numbers(plain := _part(w["te"], part)) and lang != "te" and not in_source(text) >= numbers(plain):
                 out.append({"where": f"{name} {part}", "what": f"Not the same numbers as in Telugu: {text} / {plain}", "fix": "Say exactly the same in all three languages, numbers in digits."})
+            if (why := safe.own_words(text, research.get("subject", "")))[0]:
+                out.append({"where": f"{name} {part}", "what": f"This has {why[0]}: {why[1]}", "fix": "Say calmly what is decided or done, without that word."})
             if len(text) > LONGEST[part.split()[0]]:
                 out.append({"where": f"{name} {part}", "what": f"Too long: {len(text)} characters", "fix": f"At most {LONGEST[part.split()[0]] * 4 // 5} characters."})
             if lang != "en" and part != "hook" and not re.search(SCRIPT_OF[lang], text):
@@ -154,7 +156,7 @@ def verify_prompt(rs: list[dict], political: bool) -> str:
 {safe.RULES}
 
 Do this:
-0. subject: the safe subject this story is about, or "none". With "none" the verdict is "hold".
+0. subject: which of the subjects we cover this story is about, or "none". With "none" the verdict is "hold".
 1. same_event: the numbers of the reports that are about exactly the same event. Leave out reports about a different event, even a related one.
 2. claims: every fact the desk may use, in plain English, one fact each, with the reports it comes from. Every number, date, time, place and quote must be in a claim, written as in the report. Do not make claims that are only a name. Say whose words a statement is ("The minister said ...").
    When reports differ (for example 12 or 14 dead), do not choose: list it in conflicts, and write the claim with its source ("UNI reports at least 12").
@@ -255,12 +257,12 @@ Your only task is to find a reason to stop it. You do not repair, praise or sugg
 {safe.RULES}
 
 Stop it if:
-- it is not about a safe subject, or it touches the never list, or a reasonable reader could feel insulted or start a quarrel about it
+- it is about none of the subjects we cover, or it touches the never list, or a reasonable reader could feel insulted or start a quarrel about it
 - a fact, number, name, date or place is not in the reports, or is said more strongly than there
 - it could frighten, mislead or harm a reader who acts on it, or it is already out of date
 - the Telugu, Hindi or English says something other than the writer meant, has a serious language mistake, or the three do not say the same thing
 Then fill in names: every person, place, body, company and scheme named in the finished text, once each and not again for every language, with the number of a report that has it and words: the exact words copied from that report where the name stands (at most 10 words, in the report's own language).
-subject: the safe subject it is about, or "none". never: every item of that list it touches. reason: one short English sentence, "" if you found nothing.
+subject: which of the subjects we cover it is about, or "none". never: every item of that list it touches. reason: one short English sentence, "" if you found nothing.
 
 {wrap("finished", finished)}
 {wrap("reports", for_claude(rs))}"""
@@ -409,6 +411,7 @@ def checks(db, story: dict, research: dict, w: dict, p: dict, rows: list[dict]) 
     bars = [f"{b['value']:g}" for b in p["visual"]["bars"]] if p["visual"]["kind"] == "chart" else []
     bad = unsourced_numbers(" ".join(said), *texts, *map(text_of, items)) + [b for b in bars if b not in {f"{float(n):g}" for t in texts for n in numbers(t)}]
     copy = next((c for t in said if (c := copied(t, texts[:2 * len(items)]))), "")
+    loud = next((w_ for v in said if (w_ := safe.own_words(v, research["subject"]))[0]), ("", ""))
     s = grouping.sources([r for r in items if r["id"] in same], {f["id"]: f for f in feeds()})
     row = lambda check, good, value: {"check": check, "ok": bool(good), "value": value}
     small = named(lambda m: m["hook"] < 84 or m["head"] < 48 or m["small"] < 33)
@@ -422,6 +425,8 @@ def checks(db, story: dict, research: dict, w: dict, p: dict, rows: list[dict]) 
             row("every fact has a source", rows and all(c["reports"] for c in research["claims"]), f"{len(research['claims'])} claims, {len(rows)} reports"),
             row("numbers", not bad, ", ".join(bad) or "all found in the reports"),
             row("own words", not copy, copy or "no long run of a report's words"),
+            row("neutral words", not loud[0], f"{loud[0]}: {loud[1]}" if loud[0] else "no loud words and no predictions"),
+            rights.row([rights.of_photo(p["photo"]) if p.get("photo") else rights.own(p["visual"]["kind"])]),
             row("photo", all(m["photos"] == (1 if p.get("photo") else 0) for m in ms), f"{p['photo']['name']}: {p['photo']['credit']}" if p.get("photo") else f"no free photo, our own {p['visual']['kind']}")]
 
 

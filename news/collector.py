@@ -162,4 +162,5 @@ def tick(db: DB, now: float | None = None) -> int:
         tidy(db, now)
     desk.start_posts(db, now)
     desk.start_bulletin(db, now)
+    desk.clock(db, now)
     return new

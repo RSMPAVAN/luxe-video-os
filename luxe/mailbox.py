@@ -102,6 +102,10 @@ def compose(db: DB, f: dict, v: dict, code: str, address: str) -> EmailMessage:
     m["Subject"] = f"{'Script' if script else 'Film'} for your yes: {f['title']} [{code}]"
     note = f"Look at this first: {f['careful']}\n\n" if f["careful"] else ""
     note += f"What changed: {v['change_plan']}\n\n" if v["change_plan"] else ""
+    if f["kind"] == "bulletin" and not script and f["due"]:   # the same limits as the time rule in news/desk.py
+        spoke = f["careful"] or db.one("SELECT 1 FROM approvals WHERE film_id=? AND decided_by='owner' AND decision<>'approve'", f["id"])
+        note += ("This bulletin goes out only after your yes.\n\n" if spoke else
+                 f"If you do not answer, it goes out at {f['due'][-5:]}, but never sooner than half an hour after it was made. A comment or stop holds it back.\n\n")
     file = None if script else _preview(v)
     body = _script(v) if script else ("The film is attached, in a smaller size.\nFor a comment on one moment, start the line with its time, like 0:12 the music is too loud."
                                       if file else f"The film is too big for an email. It is in the app, and here on the Mac:\n{DATA / v['path']}")

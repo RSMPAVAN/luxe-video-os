@@ -154,7 +154,7 @@ CAREFUL = [
     ("suicide", r"suicide|ends? (?:his|her) life|self-?immolat|ఆత్మహత్య|బలవన్మరణ"),
     ("deaths, must be confirmed", r"\bkill|\bdead\b|\bdies?\b|\bdied\b|\bdeaths?\b|dead body|మృతి|మరణ|చనిపో|దుర్మరణ|మృతదేహ|ప్రాణాలు"),
     ("court matter", r"\bcourt|\bbail\b|\bverdict|\btrial\b|petition|కోర్టు|బెయిల్|పిటిషన్|న్యాయస్థాన"),
-    ("election claim", r"\belection|\bpolls?\b|\bbypoll|\bvoter|electoral|ఎన్నిక|ఓటర|ఓట్ల|పోలింగ్"),
+    ("election claim", r"opinion poll|exit poll|\brigg(?:ed|ing)|\bbogus vot|vote theft|vote chori|\bevms?\b|\btamper|voters?'? (?:list|roll|name)|electoral roll|vote bank|cash for vote|ఓటర్ల జాబితా|ఓటరు జాబితా|దొంగ ఓట్ల|ఓట్ల చోరీ|రిగ్గింగ్|ఎగ్జిట్ పోల్|ఈవీఎం"),
 ]
 CAREFUL = [(n, re.compile(p, re.I)) for n, p in CAREFUL]
 

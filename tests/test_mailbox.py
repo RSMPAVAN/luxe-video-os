@@ -195,3 +195,16 @@ def test_a_late_screenplay_is_waited_for_until_half_past_nine(two):
         c.execute("UPDATE films SET status='script_wait' WHERE id=?", (b,))
     mailbox.tick(s.db, box, ME, at("10:00"))
     assert len(box.sent) == 2 and "2. Potta" not in box.sent[0].get_content() and "Potta Man 3" in str(box.sent[1]["Subject"])
+
+
+def test_a_bulletin_says_when_it_goes_out(waiting, monkeypatch):
+    monkeypatch.setattr(mailbox, "_preview", lambda v: None)     # there is no film here, only its words matter
+    studio, i, _ = waiting
+    v = studio.db.one("SELECT * FROM versions WHERE film_id=?", i)
+    f = {**studio.film(i), "kind": "bulletin", "due": "2026-12-26 09:00", "careful": ""}
+    say = lambda **more: mailbox.compose(studio.db, {**f, **more}, {**v, "kind": "final"}, "C", ME).get_content()
+    assert "goes out at 09:00" in say()
+    assert "only after your yes" in say(careful="Look at line 2")
+    with studio.db.tx() as c:
+        c.execute("INSERT INTO approvals(film_id,version_id,kind,decision,words,at) VALUES(?,?,'script','rework','too long',1)", (i, v["id"]))
+    assert "only after your yes" in say() and "goes out at" not in say()

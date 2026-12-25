@@ -1,5 +1,5 @@
 """The five-minute bulletin, as an engine for the core. Built here: story order, lengths, facts checked, anchor script with sources for every line.
-The video part comes with the anchor (milestone N2): fill in make_video()."""
+Then the film: sound, pictures, anchor, assembly (news/bulletin_video.py), checks. It stops with a plain sentence when the anchor does not move like a person."""
 from __future__ import annotations
 
 import json
@@ -7,17 +7,16 @@ import json
 from luxe import claude, core
 from luxe.config import DATA
 from luxe.db import event
-from news import grouping, safe
-from news.db import config, feeds
-from news.desk import CLOSE, OPENING
+from news import anchor, bulletin_video, grouping, rights, safe, spoken
+from news.db import CLOSE, OPENING, config, feeds
 from news.post import today, check_research, for_claude, notes, output, reader_prompt, reader_row, reports, subject_row, text_of
 from news.telugu import latin
 from news.words import DATA_RULE, READER, SAFETY, SCRIPT, STANDARDS, STYLE, VERIFY_MANY, copied, judge, merge_careful, unsourced_numbers, wrap
 
 WRITING = [["research", "agent", "Verifier"], ["write", "agent", "Bulletin Producer"], ["standards", "agent", "Standards Editor"], ["reader", "agent", "Second Reader"]]
 FACT_CHECK = [["standards", "agent", "Standards Editor"]]         # after the owner changed words by hand
-PRODUCTION = [["video", "work", "Bulletin Producer"], ["checks", "work", "Bulletin Producer"]]
-WORDS_PER_SECOND = 1.7                                             # calm Telugu news reading. A guess until the voice is chosen: measure it in N2
+PRODUCTION = [["voice", "work", "Bulletin Producer"], ["cards", "work", "Visual Editor"], ["anchor", "work", "Bulletin Producer"], ["video", "work", "Bulletin Producer"], ["checks", "work", "Standards Editor"]]
+WORDS_PER_SECOND = 1.7                                             # calm Telugu news reading. Measured on the anchor test: 1.66
 AUTO_ROUNDS = 2
 
 
@@ -43,6 +42,10 @@ def script_problems(d: dict, research: dict, line: list[dict], items: dict[int, 
     for n, x in enumerate(d["lines"], 1):
         if x["factual"] and not set(x["claims"]) & set(claims):
             out.append({"where": f"line {n}", "what": "A fact without a claim number", "fix": "Name the claims it stands on, or cut the line."})
+        if lost := spoken.problem(x["te_script"]):
+            out.append({"where": f"line {n}", "what": f"The voice can not say: {lost}", "fix": "Write it in Telugu letters. Only short names in capitals, like BSNL, may stay."})
+        if (why := safe.own_words(x["te_script"] + " " + x.get("en", ""), next((s["subject"] for s in research["stories"] if s["story"] == x.get("story")), "")))[0]:
+            out.append({"where": f"line {n}", "what": f"This has {why[0]}: {why[1]}", "fix": "Say calmly what is decided or done, without that word."})
         if run := copied(x["te_script"], texts):
             out.append({"where": f"line {n}", "what": f"These words are taken from a report: {run}", "fix": "Say it in your own words."})
         if bad := unsourced_numbers(x["te_script"], *[c["claim"] for c in claims.values()], *map(text_of, items.values())):
@@ -83,7 +86,7 @@ def agent(db, f: dict, s: dict) -> claude.Reply:
 {DATA_RULE}
 
 {safe.RULES}
-For each story: subject = the safe subject it is about, or "none" (then hold). same_event = the reports about exactly the same event. claims = every fact the bulletin may use, plain English, one fact each, with its reports, and with whose words it is.
+For each story: subject = which of the subjects we cover it is about, or "none" (then hold). same_event = the reports about exactly the same event. claims = every fact the bulletin may use, plain English, one fact each, with its reports, and with whose words it is.
 When reports differ, list it in conflicts and write the claim with its source. confirmed_by = the official who confirmed a death, accident or crime, or "". careful = every item that fits.
 verdict "hold" if the main fact stands on one report that is not official, is a rumour, or if the reports contradict each other on it. Political stories: {political}. They need two different media groups for the main fact.
 {wrap("reports", [{"story": k, "title": next(x["title"] for x in line if x["story_id"] == k), "reports": for_claude(v)} for k, v in rs.items()])}""",
@@ -114,6 +117,8 @@ verdict "hold" if the main fact stands on one report that is not official, is a 
     if s["name"] == "write":
         t = targets(line)
         old, last, more = output(db, f, "write"), output(db, f, "standards"), ""
+        if db.one("SELECT 1 FROM steps WHERE film_id=? AND round=? AND name='research'", f["id"], s["round"]):
+            old = None                                        # the stories were chosen anew, so the old script stands on other claim numbers
         if old:
             more = "\nYour last version:\n" + json.dumps(old, ensure_ascii=False)
             if last and not last["ok"]:
@@ -133,9 +138,10 @@ verdict "hold" if the main fact stands on one report that is not official, is a 
 
 Parts in this exact order, with length in seconds and about how many Telugu words: {", ".join(f"{k} {v} s ({v * WORDS_PER_SECOND:.0f} words)" for k, v in t.items())}.
 - opening: greeting, then the three main headlines in one short sentence each. close: what to watch next, only if the claims say it, then goodbye.
-- one line is one spoken sentence, at most 16 words. te_script in Telugu script, en its plain English meaning.
+- one line is one spoken sentence, at most 16 words. te_script in Telugu script, en its plain English meaning. The voice can not read Latin letters: write foreign names in Telugu letters, only short names in capitals like BSNL may stay. A score is written in words.
+- the manner: the calm, clear, everyday Telugu of a trusted evening newsreader. Whole sentences, the most important word early, the same tone for good and bad news. Each story starts with what happened, then who, when and where, then what it means for people if a claim says so. Not another channel's greeting, name or fixed phrases.
 - factual true for every line that states anything about the world, with the claim numbers it stands on. story: the story's number, 0 for greeting and goodbye.
-- on_screen: for the graphics team, in English, short: "anchor", "map: Kurnool", "number: 12 trains", "chart: ...", "headline card". Anchor only in opening, the first line of main, and close. Never a photo of the event.
+- on_screen: for the graphics team, in English, short: "anchor", "map: Kurnool", "number: 12 trains". The picture of the story is beside the anchor all the time.
 {wrap("stories", [{"part": x["part"], "story": x["story_id"], "claims": [{k: c[k] for k in ("number", "claim")} for c in good[x["story_id"]]["claims"]],
                    "differences": good[x["story_id"]]["conflicts"], "not_known": good[x["story_id"]]["not_known"]} for x in line])}
 {more}""", schema=SCRIPT, model=m["bulletin"], timeout=1200)
@@ -161,29 +167,85 @@ ok is false if a line says more than its claims, tells one side's words as a fac
     return r
 
 
-def make_video(db, f: dict, script: dict) -> dict:
-    """N2 fills this in. It gets the approved script and returns {"file": path inside DATA, "timeline": [{"shot","t0","t1"}]}.
+def script_of(db, f: dict) -> dict:
+    v = db.one("SELECT path FROM versions WHERE film_id=? AND kind='script' ORDER BY number DESC LIMIT 1", f["id"])
+    return json.loads((DATA / v["path"]).read_text())
 
-    What it needs is already in the script: every line has part, seconds, on_screen and sources."""
-    raise RuntimeError("The anchor and the bulletin video are not built yet. The script is approved and kept.")
+
+def headlines(db, line: list[dict]) -> dict[int, str]:
+    """Our own headline of each story: the one from its picture post, else the newest Telugu one we know, cleaned of loud words by not using it."""
+    out = {}
+    for x in line:
+        s = db.one("SELECT s.*, f.title post, f.status post_status FROM news_stories s LEFT JOIN films f ON f.id=s.film_id WHERE s.id=?", x["story_id"])
+        out[x["story_id"]] = s["post"] if s["post"] and s["post_status"] in ("in_reserve", "released") else ""
+    return out
 
 
 def work(db, f: dict, s: dict) -> dict:
+    """Every step looks first whether an earlier one stopped the bulletin. A stop is an answer and not a fault: it is not tried three times."""
+    at, script = core.folder(f["id"]), script_of(db, f)
+    got = lambda name: _round(db, f, name, s["round"])
+    if s["name"] == "voice":
+        if not anchor.engine() and not (at / f"anchor_r{s['round']}.mp4").exists():
+            return {"stop": anchor.NOT_YET}
+        return bulletin_video.voice(script, at)
+    if why := next((x["stop"] for n in ("voice", "cards", "anchor") if (x := got(n)) and x.get("stop")), ""):
+        return {"stop": why}
+    if s["name"] == "cards":
+        line, research = line_up(db, f["id"]), output(db, f, "research")
+        heads = headlines(db, line)
+        for x in script["lines"]:                             # no post yet: the story's first sentence is its headline
+            if x["story"] and not heads.get(x["story"]):
+                heads[x["story"]] = x["te_script"].rstrip(".")
+        return bulletin_video.cards(db, script, bulletin_video.segments(script, got("voice")), heads, {x["story"]: x["subject"] for x in research["stories"]}, f["due"], at / f"cards_r{s['round']}")
+    if s["name"] == "anchor":
+        try:
+            clip = anchor.perform(DATA / got("voice")["sound"], at / f"anchor_r{s['round']}.mp4")
+        except core.Refused as e:
+            return {"stop": str(e)}
+        r = anchor.check(clip)
+        return {"file": str(clip.relative_to(DATA)), "row": r, **({} if r["ok"] else {"stop": "The bulletin is stopped by the anchor check. " + r["value"] + "."})}
+    v, c, a = got("voice"), got("cards"), got("anchor")
     if s["name"] == "video":
-        v = db.one("SELECT path FROM versions WHERE film_id=? AND kind='script' ORDER BY number DESC LIMIT 1", f["id"])
-        return make_video(db, f, json.loads((DATA / v["path"]).read_text()))
-    from luxe import checks
-    e = output(db, f, "video")
-    v = db.one("SELECT path FROM versions WHERE film_id=? AND kind='script' ORDER BY number DESC LIMIT 1", f["id"])
-    # the film says the script and nothing else, so the script's two news checks are also the film's. Without them it waits for the owner
-    return {"checks": checks.film(DATA / e["file"], clean=DATA / e["clean"]) + json.loads((DATA / v["path"]).read_text()).get("checks", [])}
+        files = {n: bulletin_video.compose(c["segments"], DATA / c["folder"], DATA / a["file"], DATA / v["sound"], at / f"bulletin_r{s['round']}_{'16x9' if n == 'wide' else '9x16'}.mp4", n)
+                 for n in (bulletin_video.SIZES if config()["tall"] else ("wide",))}
+        return {"file": str(files["wide"].relative_to(DATA)), "editions": {("16:9" if n == "wide" else "9:16"): str(p.relative_to(DATA)) for n, p in files.items()},
+                "timeline": [{"shot": n, "t0": x["t0"], "t1": x["t1"], "part": x["part"], "story": x["story"]} for n, x in enumerate(c["segments"], 1)]}
+    e = got("video")["editions"]
+    rows = bulletin_video.checks(DATA / e["16:9"], c["segments"], DATA / c["folder"], c, "wide")
+    if "9:16" in e:
+        rows += [{**x, "check": x["check"] + " 9:16"} for x in bulletin_video.checks(DATA / e["9:16"], c["segments"], DATA / c["folder"], c, "tall")]
+    said = script.get("checks", [])
+    # The two news checks were made on the script and are named here in one line. The film itself waits for the owner until its time: desk.time_rule
+    rows += [{"check": "script", "ok": bool(said) and all(x["ok"] for x in said), "value": "Safe subject and Second reader passed" if said else "the script has no news checks"},
+             {k: a["row"][k] for k in ("check", "ok", "value")}, rights.row([{k: x for k, x in r.items() if k != "story"} for r in c["rights"]] + [rights.own("anchor", "our invented anchor")])]
+    return {"checks": rows}
+
+
+def _round(db, f: dict, name: str, rnd: int) -> dict | None:
+    from luxe.runner import output as o
+    return o(db, f["id"], name, rnd)
+
+
+def post_words(c, f: dict, script: dict, cards: dict, voice: dict) -> str:
+    """The text under the video: what it is, the headlines with their time, where it comes from, and the names we must give."""
+    clock_ = lambda t: f"{int(t // 60)}:{int(t % 60):02d}"
+    rows = [f"{clock_(x['t0'])} {x['headline']}" for x in cards["segments"] if x["story"]]
+    outlets = list(dict.fromkeys(x["title"].split(":")[0] for x in script["sources"]))
+    photos = list(dict.fromkeys(r["credit"] + ", Wikimedia Commons" for r in cards["rights"] if r["kind"] == "photo"))
+    return "\n".join([f"{bulletin_video.NAME.get(f['due'][-5:], 'వార్తలు')}, LUXE STUDIOS", "", *rows, "", "ఆధారం: " + ", ".join(outlets), *(["ఫోటోలు: " + "; ".join(photos)] if photos else []),
+                      f"Voice: {voice['credit']}", "వార్తలు చదివేది AI యాంకర్. The news reader is an AI anchor.", "", "#TeluguNews #తెలుగువార్తలు #AndhraPradesh #Telangana #LUXESTUDIOS"])
 
 
 def finish(c, f: dict) -> None:
     rows = {r["name"]: json.loads(r["output"]) for r in c.execute("SELECT name,output FROM steps WHERE film_id=? AND round=?", (f["id"], f["round"]))}
     if f["status"] == "producing":
-        v = rows["video"]
-        core.final_ready(c, f["id"], DATA / v["file"], rows["checks"]["checks"], {"timeline": v["timeline"]})
+        if why := rows["checks"].get("stop"):
+            core.set_status(c, f["id"], "blocked", why)
+            return
+        v, script = rows["video"], json.loads((DATA / core.latest(c, f["id"], "script")["path"]).read_text())
+        core.final_ready(c, f["id"], DATA / v["file"], rows["checks"]["checks"], {"timeline": v["timeline"], "editions": v["editions"], "rights": rows["cards"]["rights"],
+                                                                                 "caption": post_words(c, f, script, rows["cards"], rows["voice"])})
         return
     s = rows["standards"]
     c.execute("UPDATE films SET careful=? WHERE id=?", (merge_careful(f["careful"], s["careful"]), f["id"]))

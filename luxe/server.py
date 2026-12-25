@@ -302,6 +302,8 @@ def create(db: DB | None = None, background: bool = True) -> FastAPI:
         except Exception as e:  # noqa: BLE001 - one broken wing must not close the whole studio
             log.exception("wing %s", m.__name__)
             faults.record(db, f"Wing {m.__name__}", e)
+    from news.api import router as news_router
+    app.include_router(news_router(db), prefix="/api")
 
     @app.get("/files/{path:path}")
     def files(path: str):
