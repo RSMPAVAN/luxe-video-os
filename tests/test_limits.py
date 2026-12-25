@@ -126,3 +126,66 @@ def test_a_missing_claude_program_waits_and_costs_no_try(studio):
         assert r.tick("agent") is False
     s.drain(r)
     assert s.status(i) == "script_wait" and s.db.one("SELECT tries FROM steps WHERE film_id=? AND name='research'", i)["tries"] == 1
+
+
+def test_claude_is_down_nothing_is_lost_and_the_pauses_grow(studio):
+    s, i, r = studio, studio.begin(), studio.runner()
+    down = lambda: claude.Reply(error="API Error: 529 Overloaded", trouble="down")
+    s.fake.first = [down()]
+    assert r.tick("agent")
+    waits = []
+    for _ in range(6):                                                # more often than a step has tries
+        lim, n = r.limit(), len(s.fake.calls)
+        assert lim["paused"] and lim["kind"] == "down" and "Nothing is lost" in claude.sentence(lim)
+        waits.append(lim["next_try"] - s.t)
+        s.t = lim["next_try"] - 1
+        assert not r.tick("agent") and len(s.fake.calls) == n
+        s.t += 1
+        s.fake.first = [down()]
+        assert not r.tick("agent") and s.fake.calls[n:] == ["probe"]  # one small question, never the queue
+    assert waits == [60, 120, 300, 900, 1800, 1800]
+    s.t = r.limit()["next_try"]
+    s.drain(s.runner())                                               # also after a restart
+    assert s.status(i) == "script_wait" and not r.limit()["paused"] and claude.sentence(r.limit()) == ""
+    assert all(x["tries"] == 1 for x in s.db.all("SELECT tries FROM steps WHERE film_id=?", i))
+    s.fake.first = [down()]
+    s.begin(due="2027-01-20")
+    r.tick("agent")
+    assert r.limit()["next_try"] - s.t == 60                          # the next trouble starts small again
+
+
+def test_a_task_that_is_always_too_slow_stops_after_three_tries(studio):
+    s, i, r = studio, studio.begin(), studio.runner()
+    for n in range(3):
+        if n:
+            s.t = r.limit()["next_try"]
+        s.fake.first = [*([claude.Reply(ok=True)] if n else []), claude.Reply(error="Claude took too long", trouble="slow")]
+        r.tick("agent")
+    assert s.status(i) == "blocked"
+
+
+def test_a_work_step_that_asked_claude_in_vain_keeps_its_tries(studio, monkeypatch):
+    from luxe import packs
+    s, i, r = studio, studio.begin(), studio.runner()
+    s.drain(r)
+    s.yes(i, "script")
+    real, n = packs.work, [0]
+
+    def work(*a):
+        n[0] += 1
+        if n[0] <= 5:
+            claude._here.trouble = "down"                             # what claude.run leaves behind
+            raise RuntimeError("API Error: 529 Overloaded")
+        return real(*a)
+    monkeypatch.setattr(packs, "work", work)
+    for _ in range(5):
+        assert r.tick("work")
+        s.t += 2000
+    assert s.status(i) == "producing" and s.db.one("SELECT MAX(tries) t FROM steps WHERE film_id=? AND kind='work'", i)["t"] == 0
+
+
+@pytest.mark.parametrize("error,status,kind", [("API Error: 529 Overloaded", 529, "down"), ("Connection error.", None, "down"), ("Internal server error", 500, "down"), ("Please run /login", 401, "signed_out"),
+                                               ("OAuth token has expired", None, "signed_out"), ("Claude's answer did not have the agreed shape", None, ""), ("Prompt is too long", 400, "")])
+def test_what_is_claudes_fault_and_what_is_not(error, status, kind):
+    r = claude.read([json.dumps({"type": "result", "is_error": True, "result": error, "api_error_status": status})])
+    assert r.trouble == kind and not r.limited

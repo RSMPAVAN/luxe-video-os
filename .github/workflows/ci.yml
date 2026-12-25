@@ -1,0 +1,88 @@
+# Runs only after the owner pushed. It needs no keys, posts nothing and changes nothing. Every tool is pinned to one exact version.
+name: checks
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  python:
+    # a Mac like the owner's: the films are made with its video tools
+    runs-on: macos-15
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+      - run: brew install ffmpeg
+      - run: python -m venv .venv && .venv/bin/python -m pip install -e ".[dev]"
+      - name: Tests, part ${{ matrix.part }} of 4
+        env:
+          PART: ${{ matrix.part }}
+        run: ls tests/test_*.py | awk -v p="$PART" 'NR % 4 == p' | xargs .venv/bin/python -m pytest -q -n 3
+      - if: matrix.part == 0
+        run: .venv/bin/python scripts/evals.py
+      - name: The public website can be built. A draft, nothing is published
+        if: matrix.part == 0
+        run: .venv/bin/python scripts/build_site.py
+  web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 12.29.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec tsc --noEmit
+      - run: pnpm test
+      - run: pnpm build
+  safety:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+      - name: Get the two official scanners and compare their fingerprints
+        run: |
+          curl -fsSL -o gitleaks.tar.gz https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          curl -fsSL -o osv-scanner https://github.com/google/osv-scanner/releases/download/v2.8.1/osv-scanner_linux_amd64
+          sha256sum -c <<'SUMS'
+          551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  gitleaks.tar.gz
+          57f5f728d1d2e5fe74c38e9e900d3ce707316b206360cfc3a798eb997d183b1f  osv-scanner
+          SUMS
+          mkdir -p "$RUNNER_TEMP/tools"
+          tar -xzf gitleaks.tar.gz -C "$RUNNER_TEMP/tools" gitleaks
+          install -m 755 osv-scanner "$RUNNER_TEMP/tools/osv-scanner"
+          rm gitleaks.tar.gz osv-scanner
+      - name: No keys in the code or its history
+        run: '"$RUNNER_TEMP/tools/gitleaks" git --redact --no-banner .'
+      - name: No package with a known hole
+        run: |
+          python -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/python" -m pip install -q .
+          "$RUNNER_TEMP/venv/bin/python" -m pip freeze --exclude luxe-video-os > "$RUNNER_TEMP/requirements.txt"
+          "$RUNNER_TEMP/tools/osv-scanner" scan source --lockfile "$RUNNER_TEMP/requirements.txt" --lockfile web/pnpm-lock.yaml

@@ -8,3 +8,20 @@ write_ahead_days: 5       # scripts are written this many days ahead, so the app
 motion: colab             # camera: only the camera moves over the pictures. colab: the characters move, on the owner's Colab
 motion_size: [480, 832]
 motion_units_per_film: 25
+
+# -- safe to run every day (luxe/ops) --
+day_limit_usd: 10.00          # all films together. Each paid call is checked against these before it is made
+month_limit_usd: 60.00
+prompt_most_tokens: 150000    # an estimate on the safe side. A longer task is refused, never cut in silence
+backups_keep: 14
+backup_second_folder: ""      # a second place for the daily copy, for example a USB disk: /Volumes/MyDisk/LUXE
+rates: {read: 1200, write: 240, upload: 60, files: 6000, fault: 30}     # most requests in one minute, by kind
+body_mb: {json: 2, upload: 45}
+alerts:
+  job_silent_minutes: 20
+  fault_repeats: 5            # the same fault this many times in one hour
+  disk_gb: 30
+  backup_hours: 36
+  claude_down_minutes: 30
+  spend_share: 0.8            # of a day or month limit
+  quiet_hours: 6              # the same alert does not knock again sooner

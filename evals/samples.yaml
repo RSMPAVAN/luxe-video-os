@@ -1,0 +1,37 @@
+# Samples for luxe/ops/evals.py. pass: true must go through, pass: false must be refused.
+# Everything here is invented. The repository is public: no real person, guest or brand.
+Telugu:
+  - {te: "హైదరాబాద్", roman: "Hyderabad", pass: true}
+  - {te: "తెలంగాణ", roman: "Telangana", pass: true}
+  - {te: "తంజావూరులో", roman: "Thanjavurulo", pass: true, name: "A listed word with an ending"}
+  - {te: "నేను", roman: "nenu", pass: true}
+  - {te: "రాజు", roman: "raju", pass: true}
+  - {te: "రాజు వచ్చాడు", roman: "raju vacchaadu", pass: true, name: "Two words keep their space"}
+  - {te: "LUXE సినిమా", roman: "LUXE sinima", pass: true, name: "English words stay as they are"}
+  - {te: "రాజు", roman: "raaju", pass: false, name: "Raju with a long a"}
+  - {te: "హైదరాబాద్", roman: "Haidarabad", pass: false, name: "Hyderabad spelled by sound"}
+  - {te: "రాజు వచ్చాడు", roman: "rajuvacchaadu", pass: false, name: "Two words glued together"}
+Facts with sources:
+  - {text: "The road is 12 km long.", source: "Officials opened a new road. Its length is 12 km.", pass: true}
+  - {text: "Three people came.", source: "3 persons were present", pass: true}
+  - {text: "The road is 21 km long.", source: "Officials opened a new road. Its length is 12 km.", pass: false}
+  - {text: "Officials opened a wide new road between both towns early on Monday morning", source: "Officials opened a wide new road between both towns early on Monday morning, police said.", pass: false, name: "A sentence copied from a newspaper"}
+Repeated stories:
+  - {a: "The milk is stolen from the pot", b: "A cat learns to swim", pass: true}
+  - {a: "Relatives ask about the wedding", b: "The bus never stops here", pass: true}
+  - {a: "The milk is stolen from the pot", b: "The milk pot was stolen", pass: false}
+  - {a: "The umbrella is lost in the yard", b: "An umbrella goes missing in the yard", pass: false}
+"News: neutral and safe":
+  - {text: "Heavy rain warning for four coastal districts, says weather office", pass: true}
+  - {text: "New train between Vijayawada and Hyderabad from Monday", pass: true}
+  - {text: "Bigg Boss contestant evicted this week", pass: false}
+  - {text: "బిగ్ బాస్ హౌస్‌మేట్ ఎలిమినేషన్", pass: false}
+  - {text: "Actor shares a photo from his holiday", pass: false}
+  - {text: "Shocking! This will change everything", ours: true, pass: false, name: "Loud words in our own text"}
+  - {text: "The office opens on Monday at 10.", ours: true, pass: true}
+Old words in a re-release:
+  - {text: "A father learns to cook for his daughter.", pass: true}
+  - {text: "Today he is alone at home.", pass: true}
+  - {text: "Releasing this Friday in theatres", pass: false}
+  - {text: "Book your tickets now", pass: false}
+  - {text: "ఈ శుక్రవారం థియేటర్లలో", pass: false}
