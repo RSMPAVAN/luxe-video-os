@@ -322,7 +322,7 @@ def voice(db, f: dict, s: dict) -> dict:
     most = length(db, f)[1] - ff.info(checks.OUTRO)["seconds"] - .2
     rest = LEAD + GAP * len(spoken) + TAIL + still
     fast = max(1.0, talk / (most - rest)) if most > rest else 99
-    if fast > FASTEST:
+    if fast > k.get("fastest", FASTEST):
         raise RuntimeError(f"The script is too long. It takes {talk + rest:.0f} seconds, and {most:.0f} is the most")
     out = []
     for l in script:

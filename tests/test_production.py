@@ -277,3 +277,23 @@ def test_a_poster_is_short_real_and_has_nobody_in_it():
     assert k(poster=1) == "" and "poster" in k(poster=2) and "poster" in " ".join(p.problems(plan(shots=[shot(1, poster=1), shot(2), shot(3)]), SCRIPT, ANIMALS, KNOWN, NONE, 1))
     slow = {"lines": [{**LINES[0], "te": "", "seconds": 8}, *LINES[1:]]}
     assert "at most 3.5 seconds" in " ".join(p.problems(plan(shots=[shot(1, who=[], poster=1), shot(2), shot(3)]), slow, ANIMALS, KNOWN, NONE, 1))
+
+
+@pytest.mark.parametrize("fastest", [None, 1.25])
+def test_a_show_may_allow_faster_speech(film, monkeypatch, fastest):
+    import speak
+    s, seen = film
+    say, real = speak.speak, p.look
+    most = p.LIMITS["film_seconds"][1] - p.ff.info(p.checks.OUTRO)["seconds"] - .2
+    each = 1.2 * (most - p.LEAD - 3 * p.GAP - p.TAIL) / 3     # needs speech that is 20% faster
+    monkeypatch.setattr(speak, "speak", lambda *a, **k: [{**x, "seconds": each} for x in say(*a, **k)])
+    monkeypatch.setattr(p, "look", lambda f: {**real(f), **({"fastest": fastest} if fastest else {})})
+    s.yes(seen["id"], "script")
+    r = s.runner()
+    if fastest:
+        for _ in range(3):
+            r.tick("agent") or r.tick("work")
+        assert abs(s.db.one("SELECT json_extract(output,'$.faster') x FROM steps WHERE name='voice' AND film_id=?", seen["id"])["x"] - 1.2) < .01
+    else:
+        s.drain(r)
+        assert s.status(seen["id"]) == "blocked" and "too long" in s.film(seen["id"])["blocked_why"]
