@@ -1,5 +1,5 @@
 import { count, day, isNews, language, percent, shortDay, span, toDate, when } from '../format'
-import { useNow, type Polled } from '../hooks'
+import { useNow, usePoll, type Polled } from '../hooks'
 import { Track } from '../journey/Track'
 import { Loading, Meter, Panel, Preview, Sample } from '../parts'
 import type { Claude, Home, Item } from '../types'
@@ -11,6 +11,7 @@ export const byDate = (a: Item, b: Item) => String(a.due ?? '9').localeCompare(S
 
 export function Tonight({ home }: { home: Polled<Home> }) {
   const h = home.data
+  const other = usePoll<{ other: { title: string; what: string; link: string }[] }>('/approvals', 8000).data?.other ?? []
   if (!h) return <><h1>Today</h1><Loading error={home.error} has={false} /></>
   const waiting = h.waiting.filter(film), working = h.working.filter(film).sort(byDate), stopped = h.blocked.filter(film)
   const running = working.filter(i => i.steps_total > 0), queue = working.length - running.length
@@ -21,14 +22,16 @@ export function Tonight({ home }: { home: Polled<Home> }) {
       {h.waiting.concat(h.working, h.ready).some(i => i.sample) && <p className="sample-note">You see sample content. Remove it in <a href="#/settings">Settings</a>.</p>}
       {h.claude.paused && <Paused claude={h.claude} />}
       <header className="page-head"><div>
-        <h1>{waiting.length ? `${count(waiting.length, 'film')} ${waiting.length === 1 ? 'needs' : 'need'} your yes` : 'Nothing needs you now'}</h1>
+        <h1>{waiting.length ? `${count(waiting.length, 'film')} ${waiting.length === 1 ? 'needs' : 'need'} your yes` : other.length ? `${count(other.length, 'thing')} ${other.length === 1 ? 'needs' : 'need'} your answer` : 'Nothing needs you now'}</h1>
         <p className="lead">{today.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}. {running.length ? `${count(running.length, 'film')} in work` : 'No film in work'}{stopped.length ? `, ${stopped.length} stopped` : ''}.</p>
       </div></header>
       <div className="desk">
         <div className="desk-main">
-          <Panel title="Needs you" note={waiting.length || undefined}>
+          <Panel title="Needs you" note={waiting.length + other.length || undefined}>
             {waiting.length ? <ul className="plain">{waiting.map(i => <WaitingRow key={`${i.id}:${i.since}`} item={i} />)}</ul>
-              : <p className="quiet">You are done. Scripts and films come here when they need your yes.</p>}
+              : !other.length && <p className="quiet">You are done. Scripts and films come here when they need your yes.</p>}
+            {other.length > 0 && <ul className="plain simple-list">{other.slice(0, 4).map(o => <li key={o.title + o.link}><div><h3><a href={o.link}>{o.title}</a></h3><p className="muted">{o.what}</p></div><a className="btn btn-small" href={o.link}>Open</a></li>)}</ul>}
+            {other.length > 4 && <p className="panel-foot"><a href="#/approvals">See all {other.length}</a></p>}
           </Panel>
           <Panel title="In work now" note={<a href="#/production">Open production</a>}>
             {running.length || stopped.length ? <ul className="plain">{[...stopped, ...running].map(i => <Work key={i.id} item={i} />)}</ul>

@@ -7,7 +7,7 @@ import { Calendar } from './screens/Calendar'
 import { CrewScreen } from './screens/Crew'
 import { FilmScreen } from './screens/Film'
 import { LibraryScreen } from './screens/Library'
-import { NewsDesk } from './screens/NewsDesk'
+import { NewsDesk } from './wings/news'
 import { Production } from './screens/Production'
 import { SettingsScreen } from './screens/Settings'
 import { Tonight } from './screens/Tonight'
@@ -37,7 +37,8 @@ export function App() {
   const home = usePoll<Home>('/home')
   const note = useNote()
   const [more, setMore] = useState(false)
-  const waiting = home.data?.waiting.filter(i => !isNews(i)).length ?? 0
+  const other = usePoll<{ other: unknown[] }>('/approvals', 15_000).data?.other?.length ?? 0      // guests, sheets, ideas: all that needs his answer
+  const waiting = (home.data?.waiting.filter(i => !isNews(i)).length ?? 0) + other
   const newsWaiting = home.data?.waiting.filter(isNews).length ?? 0
   useEffect(() => { setMore(false); window.scrollTo(0, 0) }, [screen, id])
   const first = useRef(true)
@@ -73,7 +74,7 @@ export function App() {
           : screen === 'system' ? <ControlRoom id={id} />
           : screen === 'ideas' ? <Ideas key={id} id={id} />
           : screen === 'approvals' ? <Approvals />
-          : screen === 'movies' ? <Movies />
+          : screen === 'movies' ? <Movies key={id} id={id} />
           : screen === 'review' ? <AddReview key={id} id={id} />
           : screen === 'encounter' ? <Encounter key={id} id={id} />
           : screen === 'permission' ? <Permission key={id} id={id} />
@@ -84,7 +85,7 @@ export function App() {
           : screen === 'releases' ? <Releases />
           : screen === 'request' ? <RequestDetails key={id} id={id} />
           : screen === 'library' ? <LibraryScreen />
-          : screen === 'news' ? <NewsDesk />
+          : screen === 'news' ? <NewsDesk id={id} />
           : screen === 'crew' ? <CrewScreen />
           : screen === 'settings' ? <SettingsScreen />
           : <Tonight home={home} />}

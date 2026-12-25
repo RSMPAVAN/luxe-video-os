@@ -1,1 +1,11 @@
-/* Only this wing. Every class starts with characters- */
+.characters-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 14px; }
+.characters-tiles button { display: grid; gap: 3px; width: 100%; padding: 0 0 10px; border: 1px solid var(--line); border-radius: 8px; background: #1F2123; text-align: left; overflow: hidden; }
+.characters-tiles button:hover { border-color: var(--edge); }
+.characters-tiles button[aria-pressed='true'] { border-color: var(--teal); }
+.characters-tiles img, .characters-none { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; object-position: 30% 20%; margin-bottom: 8px; background: #2A2D30; }
+.characters-none { display: grid; place-items: center; color: var(--muted); font-size: 14px; }
+.characters-tiles strong, .characters-tiles span:last-child { padding-inline: 12px; }
+.characters-tiles span:last-child { font-size: 14px; }
+.characters-sheet { display: block; width: 100%; border-radius: 4px; }
+.characters-facts { display: grid; gap: 2px; font-size: 15px; }
+.characters-facts dt { margin-top: 8px; font-size: 14px; color: var(--muted); }

@@ -10,7 +10,7 @@ export interface System {
     dear: { film_id: number; title: string; usd: number; tokens: number; seconds: number | null }[]
   }
   quality: {
-    ran: number | null; passed: number; total: number; groups: { name: string; passed: number; total: number; note: string }[]
+    ran: number | null; running?: boolean; passed: number; total: number; groups: { name: string; passed: number; total: number; note: string }[]
     history: { at: number; passed: number; total: number }[]
     owner: { approved_first_time: number; decided: number; sent_back: number; reasons: { text: string; n: number }[] }
   }

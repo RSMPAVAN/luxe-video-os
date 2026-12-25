@@ -1,1 +1,6 @@
-/* Only this wing. Every class starts with shows- */
+.shows-search { padding: 12px 18px; border-bottom: 1px solid var(--line); }
+.shows-scroll { overflow-x: auto; }
+.shows-scroll .table p { font-size: 14px; }
+.shows-groups { padding: 8px 18px 14px; }
+.shows-groups li { display: grid; grid-template-columns: 1fr auto; padding: 7px 0; font-size: 15px; }
+.shows-groups .meter-bar { grid-column: 1 / 3; }

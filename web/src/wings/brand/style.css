@@ -1,1 +1,21 @@
-/* Only this wing. Every class starts with brand- */
+/* Brand studio */
+.movie-add.is-plain { padding: 0; border: 0; }
+.brand-logo { width: 52px; aspect-ratio: 1; display: grid; place-items: center; background: #1F2123; border-radius: 6px; overflow: hidden; }
+.brand-logo img { width: 100%; height: 100%; object-fit: contain; }
+.brand-thumb { width: 52px; height: 52px; object-fit: cover; border-radius: 4px; }
+.brand-letter { display: grid; gap: 10px; justify-items: start; }
+.brand-letter pre { width: 100%; box-sizing: border-box; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; max-height: 380px; overflow: auto; margin: 0; padding: 14px; border: 1px solid var(--line); border-radius: 6px; }
+.brand-letter p { margin: 0; }
+.look.brand-facts { grid-template-columns: minmax(0, 1fr); padding: 16px 18px; }
+.brand-facts > div { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 12px; }
+.brand-facts dd { white-space: pre-line; }
+.builder-steps { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 18px; }
+.builder-steps button { display: flex; gap: 8px; align-items: center; min-height: 44px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 6px; background: none; color: var(--muted); font: inherit; font-size: 15px; cursor: pointer; }
+.builder-steps button[aria-current] { color: inherit; border-color: var(--teal); background: #1F2123; }
+.builder-foot { border-top: 1px solid var(--line); }
+.section-gap { margin-top: 20px; }
+.form.is-flat { padding: 0; align-items: end; }
+.ticks { display: flex; flex-wrap: wrap; gap: 8px 20px; }
+.movie-add { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
+.movie-add .field:first-child { flex: 1 1 220px; }
+@media (max-width: 600px) { .brand-facts > div { grid-template-columns: 1fr; gap: 2px; } .builder-steps button { flex: 1 1 40%; } }

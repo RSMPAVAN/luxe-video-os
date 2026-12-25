@@ -52,7 +52,7 @@ beforeEach(() => {
       return json(items.find(i => i.id === id))
     }
     if (url === '/api/home') return json(home())
-    if (url === '/api/news') return json({ clock: { next: 1, script_by: 1, final_by: 1 }, drafts: [], stories: [], feeds: [] })
+    if (url === '/api/news') return json({ posts: { today: items.filter(i => i.kind === 'post').map(i => ({ id: i.id, title: i.title, area: 'telangana', status: i.status, state: 'Ready, waiting for accounts', why: '', steps: [], languages: {}, links: [], checks: [], photo: null, can_pull_back: true, needs_you: '', next: '', folder: null })), left_out: [], next_at: 1, note: '' }, bulletin: { id: null }, channels: [], stories: [], feeds: [] })
     const j = /^\/api\/films\/(\d+)\/journey$/.exec(url)
     if (j) return json(journey(items.find(i => i.id === Number(j[1]))!))
     const m = /^\/api\/films\/(\d+)$/.exec(url)
@@ -256,8 +256,8 @@ test('news is not in the approval list; it is ready in the News Desk and can be 
   expect(await screen.findByRole('heading', { name: 'Nothing needs you now' })).toBeTruthy()
   expect(screen.queryByText('Rain tonight')).toBeNull()
   act(() => { location.hash = '#/news' })
-  const li = await row('Rain tonight')
-  expect(within(li).getByText('Checked automatically')).toBeTruthy()
+  const li = document.body
+  expect(await screen.findAllByText(/Ready, waiting for accounts/)).toBeTruthy()
   expect(screen.queryByText(/approved by you|you approved/i)).toBeNull()
   await user.click(within(li).getByRole('button', { name: 'Pull it back' }))
   expect(sent).toHaveLength(0)

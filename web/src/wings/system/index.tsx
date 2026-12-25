@@ -82,7 +82,7 @@ function Quality({ s }: { s: System }) {
       <Panel title="Rule tests" note={q.ran ? `Last run ${when(q.ran)}` : 'Not run yet'}>
         <div className="system"><p className="big-number">{q.ran ? <><strong>{q.passed}</strong> of {q.total} passed</> : 'No result yet'}</p>
           <p className="muted">Fixed samples that must pass or fail each rule of your plan. They are free and use no Claude work.</p>
-          <div><button className="btn" disabled={busy} onClick={() => void run()}>Run the tests now</button></div><Problem>{problem}</Problem></div>
+          <div><button className="btn" disabled={busy || q.running} onClick={() => void run()}>{q.running ? 'Running' : 'Run the tests now'}</button></div><Problem>{problem}</Problem></div>
       </Panel>
       <Panel title="Your decisions"><div className="system">
         <Meter label="Approved the first time" value={o.decided ? o.approved_first_time / o.decided : 0} text={o.decided ? `${o.approved_first_time} of ${o.decided}` : 'No decisions yet'} />

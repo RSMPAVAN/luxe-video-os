@@ -1,1 +1,8 @@
-/* Only this wing. Every class starts with postpack- */
+.pack-text { display: grid; gap: 9px; padding: 15px 18px; border-top: 1px solid var(--line); }
+.pack-text:nth-child(2) { border-top: 0; }
+.pack-text header { display: flex; justify-content: space-between; gap: 14px; align-items: baseline; }
+.pack-text header .muted { font-size: 14px; }
+.pack-text p { white-space: pre-wrap; max-width: 76ch; }
+.pack-covers { display: grid; grid-template-columns: 1fr 2fr; gap: 12px; align-items: end; }
+.pack-covers img { display: block; width: 100%; border-radius: 4px; }
+.pack-covers figcaption { margin-top: 5px; font-size: 14px; }

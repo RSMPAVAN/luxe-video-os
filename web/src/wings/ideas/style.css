@@ -1,1 +1,10 @@
-/* Only this wing. Every class starts with ideas- */
+.ideas-new { display: grid; gap: 14px; padding: 18px; margin-bottom: 20px; border: 1px solid var(--line); border-radius: 8px; background: #1D1F21; }
+.ideas-new textarea { font-size: 18px; }
+.ideas-shows { display: grid; gap: 8px; }
+.ideas-shows p { font-size: 14px; color: var(--muted); }
+.ideas-pick { display: flex; flex-wrap: wrap; gap: 8px; }
+.ideas-pick button { min-height: 38px; padding: 6px 13px; border: 1px solid #565C63; border-radius: var(--r); background: none; font-size: 15px; }
+.ideas-pick button[aria-pressed='true'] { border-color: var(--teal); background: #1E3331; }
+.ideas-hint { margin-left: 14px; font-size: 14px; }
+.ideas-versions { margin-top: 20px; }
+@media (max-width: 760px) { .ideas-hint { display: block; margin: 8px 0 0; } .ideas-pick button { min-height: 44px; } }

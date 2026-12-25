@@ -1,1 +1,6 @@
-/* Only this wing. Every class starts with approvals- */
+.approvals-item { display: grid; grid-template-columns: minmax(0, 1fr) minmax(200px, 320px) 112px; gap: 8px 24px; align-items: center; padding: 15px 18px; border-top: 1px solid var(--line); }
+.approvals-item:first-child { border-top: 0; }
+.approvals-item h3 a { text-decoration: none; }
+.approvals-item p { font-size: 14px; }
+.approvals-starts span { display: block; }
+@media (max-width: 900px) { .approvals-item { grid-template-columns: minmax(0, 1fr); padding-inline: 14px; } }

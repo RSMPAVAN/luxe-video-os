@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { fileUrl } from '../api'
 import { usePoll } from '../hooks'
 import { Icon } from '../icons'
-import { Choice, Empty, Loading, Page } from '../parts'
+import { Choice, Empty, Loading, Page, Tabs } from '../parts'
+import { LIBRARY } from '../wings/characters'
 import type { Library } from '../types'
 
 export function LibraryScreen() {
@@ -11,7 +12,8 @@ export function LibraryScreen() {
   const groups = data?.groups ?? []
   const group = groups.find(g => g.name === pick) ?? groups[0]
   return (
-    <Page title="Library" lead="Everything the crew can use again: brand, 3D models, characters, voices and sounds.">
+    <Page title="Characters" lead="Everything the crew can use again: brand, 3D models, voices and sounds.">
+      <Tabs label="Library" here="library" tabs={LIBRARY} />
       <Loading error={error} has={!!data} />
       {group && <>
         <Choice label="Group" value={group.name} onChange={setPick} options={groups.map(g => [g.name, g.name])} />

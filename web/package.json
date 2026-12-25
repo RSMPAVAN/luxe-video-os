@@ -5,11 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "mock": "VITE_MOCK=1 vite --port 5199",
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "shots": "node scripts/screenshots.mjs"
+    "pages": "../.venv/bin/python ../scripts/demo.py --check"
   },
   "dependencies": {
     "@fontsource-variable/anek-latin": "^5.3.1",

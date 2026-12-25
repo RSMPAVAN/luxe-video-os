@@ -76,7 +76,8 @@ function JourneyPage({ film, journey: j }: { film: Film; journey: Journey }) {
           <p className="lead">{describe(item)}{item.due ? `, planned for ${when(item.due)}` : ''}</p>
           {!atDecision && <p className={`now-line is-${j.stages[here]?.state}`} role="status"><strong>Stage {here + 1} of {j.stages.length}, {j.stages[here]?.name}.</strong> {j.sentence}</p>}
         </div>
-        <Track journey={j} />
+        <div className="film-side"><Track journey={j} />
+          {!news && <p className="film-links"><a href={`#/request/${item.id}`}>Change details</a>{film.final && <a href={`#/pack/${item.id}`}>Post pack</a>}</p>}</div>
       </header>
 
       <div className="journey">

@@ -4,7 +4,7 @@ export class ApiError extends Error {}
 
 type Send = (method: 'GET' | 'POST', path: string, body?: unknown) => Promise<unknown>
 
-const http: Send = async (method, path, body) => {
+const send: Send = async (method, path, body) => {
   const form = body instanceof FormData
   let res: Response
   try {
@@ -22,9 +22,6 @@ const http: Send = async (method, path, body) => {
   }
   return data
 }
-
-const send: Send =
-  import.meta.env.VITE_MOCK === '1' ? async (m, p, b) => (await import('./mock')).mock(m, p, b) : http
 
 export const get = <T,>(path: string) => send('GET', path) as Promise<T>
 export const post = <T,>(path: string, body?: unknown) => send('POST', path, body) as Promise<T>
