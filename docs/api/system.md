@@ -17,6 +17,9 @@ What it is: one place that says whether the studio works, what it costs, how goo
   "services": [{"name": "Claude plan", "used": 36.0, "limit": 100, "unit": "percent of 5 hours", "note": "Seen 25 Dec 17:10."},
    {"name": "Colab", "used": 12.5, "limit": null, "unit": "units this month", "note": "At most this much, from our own log. What is left is shown only by Google."}],
   "dear": [{"film_id": 12, "title": "The missing milk", "usd": 4.2, "tokens": 310000, "seconds": 5400.0}]},
+ "gpu": {"mac": {"name": "Apple M5", "busy": 82, "memory_gb": 2.2, "of_gb": 16, "mac_memory_free": 27},
+  "colab": {"state": "working", "sentence": "3 of 12 shots are made.", "machine": "A100", "job": "film12", "since": 1798199000.0, "made": 3, "total": 12, "units_now": 2.1, "units_most": 25, "limit_film": 25,
+   "runs": [{"at": 1798190000.0, "job": "film11", "machine": "A100", "units": 9.6, "ended": "done", "given_back": true}]}},
  "quality": {"ran": 1798190000.0, "running": false, "passed": 82, "total": 82,
   "groups": [{"name": "Telugu", "passed": 10, "total": 10, "note": "", "wrong": []}],
   "history": [{"at": 1798190000.0, "passed": 82, "total": 82}],
@@ -35,6 +38,8 @@ What it is: one place that says whether the studio works, what it costs, how goo
 | `mode` | `local`, `online`, or `test copy` |
 | `jobs[].ok` | `true` the last run was good, `false` it failed and `note` says why, `null` it has not run yet |
 | `jobs[].next` | about when it runs again, `null` if it only runs when there is work, or while the app has no background work |
+| `gpu.mac` | `busy` in percent now, `mac_memory_free` in percent. null when macOS does not tell |
+| `gpu.colab.state` | `working`, `lost` (no sign of life for 3 minutes), `check` (it was not confirmed that the last machine was given back), `off`, `never`. `lost` and `check` are also alerts, because the machine may cost units |
 | `usd` | money really paid. Claude Code runs on the owner's plan and costs nothing extra, so it is counted in `tokens` |
 | `by_show[].films`, `dear` | a film and its English version count as one |
 | `quality.total` | 0 with `ran: null`: the checks were never started |

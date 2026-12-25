@@ -51,6 +51,12 @@ def run(folder: Path, max_units: float, call=colab, sleep=time.sleep, say=print)
             t.add(folder / "in" / f"{x['id']}.png", f"in/{x['id']}.png")
     name, t0, ended, stopped, rate, machine = f"luxe-motion-{int(time.time())}", time.time(), "unknown", False, UNITS_PER_HOUR, None
 
+    live = folder.parent / "live.json"                        # for the control room: this machine runs now and costs units
+
+    def alive() -> None:
+        live.write_text(json.dumps({"seen": time.time(), "since": t0, "machine": machine, "job": folder.name, "rate": rate, "most": max_units,
+                                    "total": len(todo), "made": sum(home(out, x["id"]) for x in todo)}))
+
     def must(*a, **k):
         r = call(*a, **k)
         if r.returncode:
@@ -72,6 +78,7 @@ def run(folder: Path, max_units: float, call=colab, sleep=time.sleep, say=print)
         t0 = time.time()
         if k := re.search(r"Usage rate:\s*([\d.]+)", call("usage").stdout or ""):
             rate = float(k[1]) or rate
+        alive()
         hard = int(max_units / rate * 3600) - 420             # hand-back is inside the limit too
         (tmp / "start.py").write_text((HERE / "start.py").read_text().replace("@HARD@", str(hard)))
         say(f"{machine}, {rate} units per hour, stops after {hard // 60} minutes at the latest")
@@ -89,6 +96,7 @@ def run(folder: Path, max_units: float, call=colab, sleep=time.sleep, say=print)
                     (tmp / f"{x['id']}.mp4").replace(out / f"{x['id']}.mp4")
                     (tmp / f"{x['id']}.json").replace(out / f"{x['id']}.json")
                     say(f"home: {x['id']}")
+            alive()
             if end:
                 ended = end.read_text().strip()
                 break
@@ -103,6 +111,7 @@ def run(folder: Path, max_units: float, call=colab, sleep=time.sleep, say=print)
                 stopped = True
                 break
             sleep(wait)
+        live.unlink(missing_ok=True)
         units = round((time.time() - t0) / 3600 * rate, 2) if machine else 0.0
         with open(folder.parent / "units.jsonl", "a") as f:
             f.write(json.dumps({"at": time.time(), "job": folder.name, "machine": machine, "units_at_most": units, "ended": ended, "stopped": stopped}) + "\n")

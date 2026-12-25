@@ -22,19 +22,17 @@ Read this first if a session was lost. Then continue from "Doing now".
 - Movement: Wan 2.2 on Colab works (24 December, A100: 165 s per 5 s clip at 480x832, 9.6 units an hour, about 11 units per film expected). 720p does not fit on a 40 GB card
 - POTTA MAN in 3D, front view (`data/characters/potta_man/3d_front.png`). Website as a journey
 
-**Doing now**
-- Trial scene of the four animals: all 12 pictures done, whole edit works (24 s, camera moves only, `python scripts/trial.py camera`). Real movement still to do: `python scripts/trial.py`
-- Colab ON HOLD: no card was free 07:55 to 10:38, and the balance went from 597.61 (07:33) to exactly 200.00 (10:42) without any machine of ours (all 144 requests refused, 503). The owner checks the account first
-- Subtitles can cover the mouth in close-ups, and the last words of a line can stay on screen into the next shot: to fix
-- News format of 25 December: own look approved, one package per story in Telugu, Hindi and English (wide, tall, text to paste). Built and tested on 3 real stories on a copy of the database. Samples in `LUXE Pictures/4 News posts/three languages (samples)` wait for the owner's review. Not posted, app off
-- Gemini voices approved by the owner on 25 December. Not connected yet: he will give rules for them first
-- Voices: Svara refused too (24 December): sounds like AI, "కదా" said with a hard sound. New strict letter check in `data/voicetest3/ear.py`. One voice per character, best of up to 6 tries, in `LUXE Pictures/9 Character voices`, waiting for the owner. Better way: Gemini TTS with the owner's own free key, `Connect voice.command` makes all 8 characters
-- News pictures: new look, 16:9, one free Wikimedia photo (`news/photo.py`), small letters. Samples in `LUXE Pictures/4 News posts/new style`, waiting for his yes
-- After the voices: the owner assigns the kinds of work, then the plan is updated. 16 reference videos were studied: explainers go problem, "కానీ", "అందుకే మీరు"; animal stories have almost no talking
+**Doing now (25 December, evening)**
+- The whole system of `docs/00_BIBLE.md` was built side by side: `luxe/wings/`, `luxe/ops/`, all pages in `web/src/wings/`. Contracts in `docs/api/`
+- Owner's rules of today: every explainer topic is 3 linked episodes, nothing may look like a dummy, control room with graphics cards
+- `scripts/demo.py --check` opens every page with invented examples; `scripts/staging.py` runs a copy of the real data
+- Colab ON HOLD until the owner fixed the payment. The app is OFF until he says so. Nothing is posted or pushed
+- Not built: people who speak on the screen (Nithya, anchor, guests). Those films stop with a plain message
 
 **Next**
-- Put the chosen voices into `packs/*/look.yaml`
-- News bulletin video (N2)
+- First real script: ₹1 sachet, episode 1, for the owner's yes
+- Back up, then `scripts/new_plan.py` and `scripts/import_characters.py` on the real data (both can be undone or only add)
+- Pillow and pytest have known holes: upgrade and run all tests
 
 **Blocked, needs the owner**
 - Email: app password through `Connect email.command`

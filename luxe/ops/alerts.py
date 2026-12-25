@@ -7,7 +7,7 @@ import subprocess
 import time
 
 from luxe import backup, config
-from luxe.ops import faults
+from luxe.ops import faults, gpu
 
 log = logging.getLogger("luxe")
 
@@ -42,6 +42,8 @@ def _rules(db, watch=None, now: float = 0) -> list[tuple[str, str, str, str]]:
         out.append(("claude", "problem", f"Claude has not answered for {(now - lim['since']) / 60:.0f} minutes.", "Nothing is lost. The work goes on by itself when Claude answers."))
     elif lim["paused"] and lim["kind"] == "seven_day":
         out.append(("claude", "watch", "The weekly Claude limit is used up.", "Wait for the reset. Nothing is lost and nothing is bought."))
+    if (card := gpu.colab(now))["state"] in ("lost", "check"):
+        out.append(("gpu", "problem", card["sentence"], "A rented machine costs units as long as it runs."))
     for span, key, words in (("%Y-%m-%d", "day_limit_usd", "today"), ("%Y-%m", "month_limit_usd", "this month")):
         cap, used = config.LIMITS[key], spent(db, span, now)
         if cap and used >= cap * r["spend_share"]:

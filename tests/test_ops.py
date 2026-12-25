@@ -280,3 +280,28 @@ def test_only_the_last_fourteen_backups_stay(web):
     backup.run(s.db)
     names = [b["name"] for b in backup.listing()]
     assert len(names) == backup.KEEP == 14 and names[-1] == "luxe_2020-01-07.zip"
+
+
+def test_the_rented_graphics_card_is_watched(studio, tmp_path, monkeypatch):
+    import json
+    import time
+
+    from luxe import config
+    from luxe.ops import alerts, gpu
+    monkeypatch.setattr(config, "DATA", tmp_path)
+    d, now = tmp_path / "motion", time.time()
+    d.mkdir(exist_ok=True)
+    say = lambda: [x[0] for x in alerts._rules(studio.db, None, now) if x[0] == "gpu"]
+    assert gpu.colab(now)["state"] == "never" and not say()
+    run = {"at": now, "job": "film1", "machine": "A100", "units_at_most": 3, "ended": "done", "stopped": True}
+    (d / "units.jsonl").write_text(json.dumps(run) + "\nbroken\n")
+    assert gpu.colab(now)["state"] == "off" and not say()
+    live = {"seen": now - 5, "since": now - 3600, "machine": "A100", "job": "film2", "rate": 9.6, "most": 25, "total": 4, "made": 1}
+    (d / "live.json").write_text(json.dumps(live))
+    c = gpu.colab(now)
+    assert (c["state"], c["units_now"], c["sentence"]) == ("working", 9.6, "1 of 4 shots are made.") and not say()
+    (d / "live.json").write_text(json.dumps({**live, "seen": now - 900}))
+    assert gpu.colab(now)["state"] == "lost" and say()                          # the Mac was closed or the app was stopped: the machine may still cost units
+    (d / "live.json").unlink()
+    (d / "units.jsonl").write_text(json.dumps({**run, "stopped": False}))
+    assert gpu.colab(now)["state"] == "check" and say()

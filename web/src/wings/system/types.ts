@@ -9,6 +9,9 @@ export interface System {
     services: { name: string; used: number | null; limit: number | null; unit: string; note: string }[]
     dear: { film_id: number; title: string; usd: number; tokens: number; seconds: number | null }[]
   }
+  gpu: { mac: { name: string; busy: number | null; memory_gb: number | null; of_gb: number | null; mac_memory_free: number | null }
+    colab: { state: 'working' | 'lost' | 'check' | 'off' | 'never'; sentence: string; machine: string | null; job: string | null; since: number | null; made: number | null; total: number | null; units_now: number | null; units_most: number | null; limit_film: number | null
+      runs: { at: number; job: string; machine: string | null; units: number; ended: string; given_back: boolean }[] } }
   quality: {
     ran: number | null; running?: boolean; passed: number; total: number; groups: { name: string; passed: number; total: number; note: string }[]
     history: { at: number; passed: number; total: number }[]

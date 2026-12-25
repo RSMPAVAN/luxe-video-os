@@ -38,3 +38,5 @@
 .table tbody tr { border-top: 1px solid var(--line); }
 .table td { font-variant-numeric: tabular-nums; }
 @media (max-width: 900px) { .system-grid { grid-template-columns: minmax(0, 1fr); } .panel:has(> .table) { overflow-x: auto; } .table th, .table td { padding-inline: 14px; } }
+.system-ended { margin: 2px 0 0; font-weight: 400; font-size: 14px; }
+.system-scroll { overflow-x: auto; }

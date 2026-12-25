@@ -63,7 +63,7 @@ def seed() -> None:
     ok(web.post("/api/ideas", json={"text": "Why Irani chai tastes different", "show": "explainers"}))
     film = db.one("SELECT id FROM films WHERE status='script_wait' ORDER BY id")["id"]
     pages = ["tonight", "approvals", "production", "calendar", "releases", "news", "news/bulletin", "news/stories", "news/sources", "shows", "shows/potta_man", "shows/explainers", "movies", "movies/1", "review/1", "encounter",
-             f"encounter/{test_encounter.WEEK}", "permission", "brand", f"brand/{n}", f"story/{n}", "system", "characters", "library", "crew", "settings", "ideas", "ideas/1", "pack", f"film/{film}", f"request/{film}"]
+             f"encounter/{test_encounter.WEEK}", "permission", "brand", f"brand/{n}", f"story/{n}", "system", "system/gpu", "system/cost", "system/quality", "system/faults", "characters", "library", "crew", "settings", "ideas", "ideas/1", "pack", f"film/{film}", f"request/{film}"]
     print(json.dumps(pages))
 
 

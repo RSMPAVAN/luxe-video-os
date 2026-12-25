@@ -8,7 +8,7 @@ from datetime import datetime, timedelta
 
 from luxe import backup, claude, config, core
 from luxe.db import DB
-from luxe.ops import alerts, evals, store
+from luxe.ops import alerts, evals, gpu, store
 
 DAY = "strftime('%Y-%m-%d',{},'unixepoch','localtime')"
 
@@ -128,7 +128,7 @@ def system(db: DB, watch=None, runner=None, health: list | None = None, days: in
         f"{failed} step{' has' if failed == 1 else 's have'} stopped and need{'s' if failed == 1 else ''} a look." if failed else "Everything works.")
     return {"state": state, "sentence": text, "since": watch.began if watch else None, "version": config.version(), "mode": "test copy" if config.STAGING else config.MODE, "alerts": open_,
             "claude": {"paused": bool(lim["paused"]), "kind": lim["kind"], "sentence": waits, "next_try": lim["next_try"]}, "jobs": _jobs(db, watch, runner, live),
-            "queue": {"agent": q("agent"), "work": q("work"), "waiting": len(core.waiting(db)), "failed": failed}, "cost": _cost(db, days, now), "quality": _quality(db),
+            "queue": {"agent": q("agent"), "work": q("work"), "waiting": len(core.waiting(db)), "failed": failed}, "cost": _cost(db, days, now), "gpu": gpu.cards(), "quality": _quality(db),
             "speed": _speed(db, watch, now - days * 86400),
             "faults": [{"id": r["id"], "where": r["place"], "what": r["what"], "n": r["n"], "first": r["first"], "last": r["last"], "film_id": r["film_id"]}
                        for r in db.all("SELECT * FROM ops_faults WHERE last>=? ORDER BY last DESC LIMIT 50", now - days * 86400)],
