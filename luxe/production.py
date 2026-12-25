@@ -536,8 +536,12 @@ def _wide(base: dict, words: str, tall: str | Path, first: int) -> tuple[Path, b
     import pictures
     size, key = editions.PAINT[editions.WIDE], _key(core.sha(Path(tall)))
     canvas = editions.room(Path(tall), _made("wide", f"room_{key}.png"))
-    text = ("Image 1 is a wide film picture that is only painted in the middle. The flat grey areas on the left and on the right are empty. Replace all grey with the natural continuation of the place in the middle: "
-            "the same ground, walls, trees and sky in the same light, and the rest of any body that is cut off at the grey edge. One single seamless wide picture, no grey left, no edge, no frame, no border. "
+    place = pictures.CAST["places"].get(base["place"], {}).get("look", "").strip().rstrip(".")
+    # Say what the place is. "Walls, trees and sky" for every shot once put trees inside a shop and left a hard edge beside the characters.
+    text = ("Image 1 is a wide film picture that is only painted in the middle. The flat grey areas on the left and on the right are empty. Fill all grey with more of the very same place. "
+            + (f"The place: {place}. " if place else "") +
+            "Everything behind the characters runs on from the painted middle without a break, in the same colours, the same light and the same softness. Only things that belong to this place, nothing from outside it. "
+            "Complete any body or object that is cut off at the grey edge. One single seamless wide picture, no grey left, no visible edge, no frame, no border. "
             "The middle stays exactly as it is: the same characters with the same faces, ears, bodies, poses, size and position. No other animal or person.")
     for seed in range(first, first + 4):
         p = Path(pictures.picture(text, [str(canvas)], seed, size))

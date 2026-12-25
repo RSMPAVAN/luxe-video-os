@@ -297,3 +297,15 @@ def test_a_show_may_allow_faster_speech(film, monkeypatch, fastest):
     else:
         s.drain(r)
         assert s.status(seen["id"]) == "blocked" and "too long" in s.film(seen["id"])["blocked_why"]
+
+
+def test_the_wide_picture_is_told_its_own_place(film, monkeypatch, tmp_path):
+    import pictures
+    from luxe import editions
+    asked = []
+    monkeypatch.setitem(pictures.CAST["places"], "shop", {"look": "a tiny shop with a teak counter."})
+    monkeypatch.setattr(pictures, "picture", lambda text, *a, **k: asked.append(text) or str(tmp_path / "x.png"))
+    monkeypatch.setattr(editions, "unfilled", lambda f: False)
+    Image.new("RGB", (576, 1024), "red").save(tmp_path / "tall.png")
+    p._wide({"who": [], "place": "shop"}, "words", tmp_path / "tall.png", 1)
+    assert "The place: a tiny shop with a teak counter. " in asked[0] and "tree" not in asked[0]
