@@ -14,6 +14,8 @@ ROOT = Path(__file__).resolve().parents[1]
 SLOW = ("test_flow.py", "test_production.py", "test_motion.py", "test_editions.py")
 KEYS = re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----\n|\bsk-(?:ant-|proj-)?[A-Za-z0-9_-]{24,}|\bAIza[\w-]{35}\b|\bgh[pousr]_[A-Za-z0-9]{36,}|\bgithub_pat_\w{40,}|\bAKIA[A-Z0-9]{16}\b|\bxox[abprs]-[\w-]{20,}|"
                   r"\bGOCSPX-[\w-]{20,}|\b(?:hf|rpa)_[A-Za-z0-9]{30,}|(?:PASSWORD|SECRET|API_KEY|TOKEN)[\"']?\s*[=:]\s*[\"'][A-Za-z0-9+/_-]{16,}[\"']")
+# a known hole without a repaired version, that this program cannot reach. Looked at again after the date
+SEEN = {"GHSA-rr9w-vmjp-9cg9": "2027-01-31"}       # Pillow 13.0.0, only in its picture arithmetic, which nothing here uses
 PRIVATE = re.compile(r"(^|/)(\.env(\.|$)|data/|.*\.(?:db|sqlite|pem|key|p12)$)")
 
 
@@ -38,7 +40,10 @@ def python_packages() -> list[str]:
         got = json.load(r)["results"]
     if len(got) != len(have):
         return ["osv.dev did not answer for every package"]
-    return [f"{n} {v}: {', '.join(x['id'] for x in g['vulns'])}" for (n, v), g in zip(have, got) if g.get("vulns")]
+    if uses := subprocess.run(["git", "grep", "-l", "Image" + "Math", "--", "*.py"], cwd=ROOT, capture_output=True, text=True).stdout.split():
+        return [f"{x} uses the part of Pillow that has a known hole" for x in uses]
+    new = lambda g: [x["id"] for x in g.get("vulns", []) if time.strftime("%Y-%m-%d") > SEEN.get(x["id"], "")]
+    return [f"{n} {v}: {', '.join(bad)}" for (n, v), g in zip(have, got) if (bad := new(g))]
 
 
 def command(*c: str, cwd: Path = ROOT, most: int = 1800):

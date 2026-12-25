@@ -163,3 +163,28 @@ def test_pictures_are_not_done_while_the_voices_are_made_first(web):
         x.execute("UPDATE steps SET status='done' WHERE film_id=? AND name IN('voice','looks')", (i,))
     j, st = see(c, i)
     assert (j["here"], st["sound"]["state"], st["places"]["state"], st["edit"]["state"]) == ("shots", "done", "done", "next")
+
+
+def test_the_pictures_go_on_while_the_voices_wait(studio, monkeypatch):
+    from luxe import packs, production
+    i, did = studio.begin(), []
+    studio.drain(studio.runner())
+    studio.yes(i, "script")
+    with studio.db.tx() as x:
+        x.execute("DELETE FROM steps WHERE film_id=? AND status='queued'", (i,))
+        for n in ("voice", "looks", "pictures", "motion"):
+            x.execute("INSERT INTO steps(film_id,round,name,kind) SELECT id,round,?,'work' FROM films WHERE id=?", (n, i))
+
+    def work(db, f, s):
+        did.append(s["name"])
+        if s["name"] == "voice" and did.count("voice") == 1:
+            raise production.Later(3600, "no room")
+        return {}
+    monkeypatch.setattr(packs, "work", work)
+    monkeypatch.setattr(packs, "finish", lambda c, f: None)
+    r = studio.runner()
+    studio.drain(r)
+    assert did == ["voice", "looks", "pictures"], "the movement needs the voices"
+    studio.t += 3700
+    studio.drain(r)
+    assert did == ["voice", "looks", "pictures", "voice", "motion"]

@@ -17,10 +17,11 @@ from luxe.ops import faults, store
 log = logging.getLogger("luxe")
 AFTER_RESET, NO_TIME_GIVEN, MAX_TRIES = 120, 1800, 3
 DOWN_WAITS = (60, 120, 300, 900, 1800)                        # Claude does not answer: seconds until the next small question
-# next news bulletin, the owner's rework comments, the nearest calendar date, then everything else
+# the pictures need no voice, so they go on while Google's free voices have no room. After that: next news bulletin, the owner's rework comments, the nearest calendar date, then everything else
 ORDER = """SELECT s.*, f.status film_status FROM steps s JOIN films f ON f.id=s.film_id
  WHERE s.status='queued' AND s.kind=? AND COALESCE(s.wait_until,0)<=? AND f.status IN('writing','producing') AND s.round=f.round
- AND NOT EXISTS(SELECT 1 FROM steps p WHERE p.film_id=s.film_id AND p.round=s.round AND p.id<s.id AND p.status<>'done')
+ AND NOT EXISTS(SELECT 1 FROM steps p WHERE p.film_id=s.film_id AND p.round=s.round AND p.id<s.id AND p.status<>'done'
+  AND NOT (p.name='voice' AND p.status='queued' AND p.wait_until>? AND s.name IN('looks','pictures')))
  ORDER BY CASE WHEN f.kind='bulletin' THEN 0
    WHEN EXISTS(SELECT 1 FROM approvals a WHERE a.film_id=f.id AND a.decision='rework') THEN 1
    WHEN f.kind='film' AND f.due IS NOT NULL THEN 2 ELSE 3 END, f.due, s.id LIMIT 1"""
@@ -95,10 +96,10 @@ class Runner:
     # -- steps --------------------------------------------------------------------------------------------
     def tick(self, kind: str) -> bool:
         """Does the next step of this kind. False if there is nothing to do now."""
-        if not self.db.one(ORDER, kind, self.now()) or (kind == "agent" and not self._may_use_claude()):
+        if not self.db.one(ORDER, kind, self.now(), self.now()) or (kind == "agent" and not self._may_use_claude()):
             return False
         with self.db.tx() as c:
-            s = c.execute(ORDER, (kind, self.now())).fetchone()
+            s = c.execute(ORDER, (kind, self.now(), self.now())).fetchone()
             if not s:
                 return False
             s = dict(s)
