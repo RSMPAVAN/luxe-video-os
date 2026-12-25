@@ -25,6 +25,7 @@ FPS, LEAD, GAP, TAIL, FASTEST = 30, .35, .22, .7, 1.15
 SHARP = 4                                                     # the camera works on a picture this many times larger, so it does not shake
 CAMERA = ["push_in", "pull_back", "left", "right", "up", "down"]
 SOUNDS = ["bark_dog", "meow_cat", "moo_cow", "moo_buffalo", "grunt_buffalo", "bell_cow", "chewing", "rain", "wind"]
+ACTS = ("gem_", "el_")                                        # voices that act from words: used as the owner chose them, never bent
 PERSON = {"legs": 2, "hands": 2, "ears": 2, "eyes": 2}
 X264 = ["-c:v", "libx264", "-preset", "medium", "-crf", "17", "-pix_fmt", "yuv420p", "-r", str(FPS)]
 
@@ -220,7 +221,7 @@ Voices: {j(k['voices'])}. Fixed: {j(fixed)}
 {requests.brief(db, f['id'], 'pictures')}
 
 How the pictures are made: a picture model gets the character sheet, the place and your words, and makes one still. A video model then moves it for up to 5 seconds. So:
-- people: only new ones who are seen. id: small letters and _. look: age, build, face, hair, every piece of clothing with its colour, the same words that would fit every shot. must: what has to be right each time. real_name: the name of a real historical person who died more than 100 years ago, otherwise an empty string. Never show God, a prophet or a living person.
+- people: only new ones who are seen. id: small letters and _. look: age, build, face, hair, every piece of clothing with its colour, the same words that would fit every shot. must: what has to be right each time, only things as big as clothes, hair, age and build. Never a scar, mole or other tiny mark, in look or in must, unless a line speaks of it: the picture model cannot keep it in its place. real_name: the name of a real historical person who died more than 100 years ago, otherwise an empty string. Never show God, a prophet or a living person.
 - places: only new ones, at most 3. look: what is there, colours, light, time of day. No people in it.
 - voices: one for everyone who has words, none for a silent film. size: always 1. Two speakers never share a voice.
 - shots: one or two for each line, in order, {round(14 * most / 60)} to {round(22 * most / 60)} in all. A line of more than 9 words needs two. share: the part of the line's time, the shares of one line add up to 1. At most two characters in a shot if the story allows it, three at the very most, and nobody who is not in `who`: no crowds, no hands of others.
@@ -246,7 +247,7 @@ How the pictures are made: a picture model gets the character sheet, the place a
         for v in r.data["voices"]:
             if c := by_name.get(v["speaker"].lower()):
                 v.update({"voice": c, "size": 1.0} if isinstance(c, str) else c)
-            if v["voice"].startswith("gem_"):                 # chosen by the owner as they are
+            if v["voice"].startswith(ACTS):                 # chosen by the owner as they are
                 v["size"] = 1.0
         r.data["people"] = [p for p in r.data["people"] if p["id"] not in known["characters"] and p["id"] not in al["people"]]
         r.data["places"] = [p for p in r.data["places"] if p["id"] not in known["places"] and p["id"] not in al["places"]]
@@ -290,21 +291,31 @@ def times(spoken: list[dict], shots: list[dict]) -> tuple[list[dict], list[dict]
     return line, out, out[-1]["t1"]
 
 
+def _voices(p: dict, k: dict) -> list[dict]:
+    """The voices of a plan. A plan that was made before the owner changed a voice gets the new one."""
+    return [{**v, "voice": k.get("swap", {}).get(v["voice"], v["voice"])} for v in p["voices"]]
+
+
 def voice(db, f: dict, s: dict) -> dict:
     from luxe.runner import output
     _tools()
+    import elevenlabs
     import gemini
     import speak
     from spelling import roman
     p, script, te = output(db, f["id"], "plan", s["round"]), scenes(script_of(db, f)), f["language"] == "te"
     k = look(f)
-    cast = {v["speaker"]: {"voice": v["voice"], "size": v["size"]} for v in p["voices"]}
+    cast = {v["speaker"]: {"voice": v["voice"], "size": v["size"]} for v in _voices(p, k)}
     if not te:
-        # a Gemini voice speaks English too, so everyone keeps the voice he has
-        cast = {w: {"voice": v["voice"], "lang": "en"} if v["voice"].startswith("gem_") else k["english"].get(w) or k["english"]["others"] for w, v in cast.items()}
+        # these voices speak English too, so everyone keeps the voice he has
+        cast = {w: {"voice": v["voice"], "lang": "en"} if v["voice"].startswith(ACTS) else k["english"].get(w) or k["english"]["others"] for w, v in cast.items()}
     lines = [{"id": x["id"], "who": x["speaker"], "text": x["te_script"] if te else x["en"], "delivery": deliver(x["feeling"]), "feeling": x["feeling"]} for x in script if not silent(x)]
+    paid = []
+    book = lambda letters: paid.append(core.spend(db, f["id"], "Dubbing Artist", "elevenlabs_letter", letters))
     try:
-        spoken = {x["id"]: x for x in speak.speak(lines, cast, core.folder(f["id"]) / f"voice_{_key(cast)}", raw=_made("gemini", "x").parent)} if lines else {}
+        spoken = {x["id"]: x for x in speak.speak(lines, cast, core.folder(f["id"]) / f"voice_{_key(cast)}", raw=_made("gemini", "x").parent, book=book)} if lines else {}
+    except elevenlabs.Busy as e:
+        raise Later(e.seconds, f"Waiting for ElevenLabs, the lines already spoken are kept. {e}") from None
     except gemini.Busy as e:
         raise Later(e.seconds, f"Waiting for the free voices of Google, the lines already spoken are kept. {e}") from None
     talk, still = sum(x["seconds"] for x in spoken.values()), sum(x["seconds"] for x in script if silent(x))
@@ -330,7 +341,7 @@ def voice(db, f: dict, s: dict) -> dict:
         words = [{"text": a["text"], "start": a["start"] / fast, "end": a["end"] / fast,
                   "show": shown[i] if len(shown) == len(x["words"]) else roman(a["text"]) if te else a["text"]} for i, a in enumerate(x["words"])]
         out.append({"id": x["id"], "file": _rel(w), "seconds": x["seconds"] / fast, "words": words, "match": x["match"]})
-    return {"lines": out, "cost_usd": 0, "faster": round(fast, 3), "listen": [x["id"] for x in out if x["match"] < .6]}
+    return {"lines": out, "cost_usd": round(sum(paid), 4), "faster": round(fast, 3), "listen": [x["id"] for x in out if x["match"] < .6]}
 
 
 # ---------------------------------------------------------------------------------------------- pictures
@@ -404,17 +415,33 @@ def _cast(f: dict, p: dict) -> dict:
     return made
 
 
+MARK = re.compile(r"\b(scars?|moles?|birthmarks?|freckles?|dimples?|tattoos?|beauty spots?)\b", re.I)
+
+
+def _plain(x: dict) -> tuple[dict, list[str]]:
+    """A person without scars, moles and other tiny marks. The picture model puts them in a new place every time, so each shot would be
+    refused, or the face would change from shot to shot. Clothes, hair, age and body stay in the check. Gives what was left out."""
+    must, parts = [m for m in x["must"] if not MARK.search(m)], [q.strip() for q in x["look"].split(",")]
+    if not must:                                              # nothing else to know this person by: leave it as it is
+        return x, []
+    return {**x, "must": must, "look": ", ".join(q for q in parts if not MARK.search(q))}, [q for q in parts if MARK.search(q)]
+
+
 def looks(db, f: dict, s: dict) -> dict:
     """A picture of every new person and place, before any shot. It goes into the album of the show."""
     from luxe.runner import output
     _tools()
     import pictures
     p, k, new = output(db, f["id"], "plan", s["round"]), look(f), []
-    voices = {v["speaker"].lower(): v for v in p["voices"]}
+    voices = {v["speaker"].lower(): v for v in _voices(p, k)}
+    spoken, left = json.dumps([x["en"] for x in scenes(script_of(db, f))]), {}
     for x in p["people"]:
         al = album(f)
         if x["id"] in al["people"]:
             continue
+        if not MARK.search(spoken):                           # a mark the story talks about has to be seen
+            x, gone = _plain(x)
+            left.update({x["label"]: gone} if gone else {})
         refs = []
         if x["real_name"]:
             from engines.reference import portraits
@@ -426,7 +453,11 @@ def looks(db, f: dict, s: dict) -> dict:
         like = "The face, beard and dress follow the old portraits in the reference images, but as a 3D film character, not a painting. " if refs else ""
         shot = {"who": [x["id"]], "size": (576, 1024), "style": k["style"], "refs": refs,
                 "text": f"Full body, standing, from the front, whole body in the picture with space around it, relaxed arms, plain light grey studio background, soft even light. {like}{x['label']}: {x['look']}."}
-        good, seen = _try(shot, {}, range(1, 6))
+        first = 1 + 10 * (s.get("tries") or 0)                # tries that failed before this one: a second try of this step paints new pictures, not the same five again
+        good, seen = _try(shot, {}, range(first, first + 5))
+        if not good:
+            good, more = _repair(shot, seen, first)
+            seen += more
         if not good:
             raise RuntimeError(f"No good picture of {x['label']}: {seen[-1]['faults']}")
         to = _album(f).parent / f"{x['id']}.png"
@@ -445,7 +476,7 @@ def looks(db, f: dict, s: dict) -> dict:
         al["places"][x["id"]] = {**x, "file": _rel(to)}
         _album(f).write_text(json.dumps(al, ensure_ascii=False, indent=1))
         new.append(x["id"])
-    return {"new": new, "people": [x["file"] for x in album(f)["people"].values()]}
+    return {"new": new, "people": [x["file"] for x in album(f)["people"].values()], "left_out": left}
 
 
 def stills(db, f: dict, s: dict) -> dict:
@@ -482,7 +513,7 @@ def stills(db, f: dict, s: dict) -> dict:
                     raise RuntimeError(r.error)
                 simpler[key] = r.data["picture"]
                 note.write_text(json.dumps(simpler, ensure_ascii=False))
-            again = first + 10 * max(0, (s.get("tries") or 1) - 1)          # a second try of this step paints new pictures
+            again = first + 10 * (s.get("tries") or 0)                      # a second try of this step paints new pictures
             safe = {w: {**q, "pose": "quarter"} for w, q in base["cast"].items()}
             good, more = _try({**base, "text": simpler[key], "cast": safe}, made, range(again, again + 3))
             seen += more
@@ -721,6 +752,7 @@ def finish(c, f: dict, rows: dict) -> None:
         new = [str(x["shot"]) for x in tl if x["file"] not in before]
         say.append(f"{rows['plan']['changed']} Made again: {'shot ' + ', '.join(new) if new else 'no shot'}.")
     say += [f"Look at shot {x['shot']}: {x['weak']}" for x in rows["pictures"]["shots"] if x["weak"]]
+    say += [f"{n} is shown without: {', '.join(q)}. The picture model cannot keep it in one place." for n, q in (rows["looks"].get("left_out") or {}).items()]
     if whole := [str(x["shot"]) for x in rows["pictures"]["shots"] if x.get("wide_whole")]:
         say.append(f"In the wide film, shot {', '.join(whole)} shows the tall picture with soft sides, because no wide picture came out right.")
     if n := len(rows["motion"]["camera_only"]):

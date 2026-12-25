@@ -75,6 +75,18 @@ def add_version(c: sqlite3.Connection, film_id: int, kind: str, path: Path, *, c
                      (film_id, kind, n, str(Path(path).relative_to(DATA)), sha(path), change_plan, js(checks or []), int(ok), js(meta or {}), time.time())).lastrowid
 
 
+def try_again(db: DB, film_id: int) -> None:
+    """A film that stopped because a step failed three times goes on from that step. What is done stays done, and no approval is skipped."""
+    with db.tx() as c:
+        f = film(c, film_id)
+        if f["status"] != "blocked" or "failed three times" not in f["blocked_why"]:       # a film that waits for a paper or a check is not restarted here
+            raise Refused("No step of this film has failed three times, so there is nothing to try again.")
+        c.execute("UPDATE steps SET status='queued', tries=0, wait_until=0 WHERE film_id=? AND round=? AND (status='failed' OR (status='queued' AND wait_until>0))", (film_id, f["round"]))
+        script = latest(c, f["parent_id"] or film_id, "script")
+        yes = script and c.execute("SELECT 1 FROM approvals WHERE version_id=? AND kind='script' AND decision='approve'", (script["id"],)).fetchone()
+        set_status(c, film_id, "producing" if yes else "writing")
+
+
 def stop_steps(c: sqlite3.Connection, film_id: int, why: str) -> None:
     """The unfinished steps of a round that is replaced. Without this an old step would still be picked up later."""
     c.execute("UPDATE steps SET status='failed', error=? WHERE film_id=? AND status IN('queued','running')", (why, film_id))

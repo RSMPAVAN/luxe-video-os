@@ -54,6 +54,47 @@ gem_young_woman:
 gem_young_man:
   {lang: te, engine: gemini, voice: Sadachbia, role: young person, style: "A young man of twenty, quick, restless and full of energy.",
    licence: "commercial use allowed: Google's terms are for business use and Google claims no ownership of the result, read 25 December 2026", credit: "Google Gemini"}
+# ElevenLabs, paid. The owner asked for it on 25 December 2026. The first seven are the samples in "LUXE Pictures/11 ElevenLabs voices":
+# storyteller A, B, C, then Malli A, B, then Sattemma A, B. He has not picked yet. Nobody has heard the others in this studio.
+el_story:
+  {lang: te, engine: elevenlabs, voice: snkiNbO3UovbdYlx8ztd, role: storyteller,
+   licence: "ElevenLabs voice library, paid Starter plan with commercial licence, read 25 December 2026", credit: "ElevenLabs, Surya"}
+el_story_b:
+  {lang: te, engine: elevenlabs, voice: h6DNTHH6IBUH3quMyQDo, role: storyteller,
+   licence: "ElevenLabs voice library, paid Starter plan with commercial licence, read 25 December 2026", credit: "ElevenLabs, Venky"}
+el_story_c:
+  {lang: te, engine: elevenlabs, voice: aCIGfxKCmSbI2GDLPpJ7, role: storyteller,
+   licence: "ElevenLabs voice library, paid Starter plan with commercial licence, read 25 December 2026", credit: "ElevenLabs, Radha"}
+el_young_woman:
+  {lang: te, engine: elevenlabs, voice: cfI4GHtR1HEMeJfVnqFd, role: young person,
+   licence: "ElevenLabs voice library, paid Starter plan with commercial licence, read 25 December 2026", credit: "ElevenLabs, Preethi"}
+el_young_woman_b:
+  {lang: te, engine: elevenlabs, voice: fFhJf7dVF3he9U6MLiGZ, role: young person,
+   licence: "ElevenLabs voice library, paid Starter plan with commercial licence, read 25 December 2026", credit: "ElevenLabs, Chandana"}
+el_woman:
+  {lang: te, engine: elevenlabs, voice: kADHQLOlfu8Hs94us9lq, role: woman,
+   licence: "ElevenLabs voice library, paid Starter plan with commercial licence, read 25 December 2026", credit: "ElevenLabs, Vijaya"}
+el_woman_b:
+  {lang: te, engine: elevenlabs, voice: acncgLSd0tMiqjiQhZx8, role: woman,
+   licence: "ElevenLabs voice library, paid Starter plan with commercial licence, read 25 December 2026", credit: "ElevenLabs, Seeta"}
+el_woman_2:
+  {lang: te, engine: elevenlabs, voice: FTSqq8Lk1K8l8qy7KboB, role: woman,
+   licence: "ElevenLabs voice library, paid Starter plan with commercial licence, read 25 December 2026", credit: "ElevenLabs, Prabhavathi"}
+el_man:
+  {lang: te, engine: elevenlabs, voice: Ay6UBOtZrbfDvOnO1zi7, role: man,
+   licence: "ElevenLabs voice library, paid Starter plan with commercial licence, read 25 December 2026", credit: "ElevenLabs, Sekhar"}
+el_man_2:
+  {lang: te, engine: elevenlabs, voice: 3ahuMUTANQuDTHtL7IJ9, role: man,
+   licence: "ElevenLabs voice library, paid Starter plan with commercial licence, read 25 December 2026", credit: "ElevenLabs, Ramakrishna"}
+el_man_lively:
+  {lang: te, engine: elevenlabs, voice: KWTBOTaiQWuN5Fawy3dH, role: man,
+   licence: "ElevenLabs voice library, paid Starter plan with commercial licence, read 25 December 2026", credit: "ElevenLabs, Gana"}
+el_man_deep:
+  {lang: te, engine: elevenlabs, voice: lGqJvG5apUz2ocIY1R3v, role: man,
+   licence: "ElevenLabs voice library, paid Starter plan with commercial licence, read 25 December 2026", credit: "ElevenLabs, Sai Datta"}
+el_man_calm:
+  {lang: te, engine: elevenlabs, voice: Rpaq39gNoOnmkx1rWLyr, role: man,
+   licence: "ElevenLabs voice library, paid Starter plan with commercial licence, read 25 December 2026", credit: "ElevenLabs, Srirama"}
 # The free models on the Mac. The owner did not like the Telugu ones: kept for old films and tests, no show uses them.
 te_story_tiny:
   {lang: te, engine: tiny, model: tiny-te, voice: male, size: 0.88, pace: 0.96, role: storyteller,

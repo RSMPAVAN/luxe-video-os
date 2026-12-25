@@ -208,6 +208,11 @@ def create(db: DB | None = None, background: bool = True) -> FastAPI:
             core.set_status(c, i, "rejected", "You pulled it back.")
         return item(db, db.one("SELECT * FROM films WHERE id=?", i))
 
+    @app.post("/api/films/{i}/try_again")
+    def try_again(i: int):
+        core.try_again(db, i)
+        return item(db, db.one("SELECT * FROM films WHERE id=?", i))
+
     @app.post("/api/films/{i}/decision")
     def decision(i: int, b: dict = Body()):
         if b.get("decision") not in ("approve", "rework", "reject") or not isinstance(b.get("version_id"), int):

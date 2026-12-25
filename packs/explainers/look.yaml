@@ -6,7 +6,9 @@ rules: |
   When another episode follows, the last line is its hook: give it its own shot, darker and closer than the rest. The third episode ends on the object and closes the story.
 characters: []
 places: []
-voices: [gem_story, gem_woman, gem_woman_2, gem_man, gem_man_2, gem_old_woman, gem_old_man, gem_young_woman, gem_young_man]
-cast: {Narrator: gem_story}
+voices: [el_story, el_woman, el_woman_2, el_young_woman, el_man, el_man_2, el_man_lively, el_man_deep, el_man_calm]
+cast: {Narrator: el_story}
+# ElevenLabs instead of Google, for plans made before 26 December 2026. Sample A of each until the owner picks. For B or C put _b or _c behind the name, here and above.
+swap: {gem_story: el_story, gem_woman: el_woman, gem_young_woman: el_young_woman}
 tempo: 88
 realistic: false      # true burns a small AI label into the film

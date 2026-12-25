@@ -34,7 +34,7 @@ def test_every_show_has_a_look_and_real_voices():
         k = yaml.safe_load((ROOT / "packs" / name / "look.yaml").read_text())
         p._known(k)
         for v in [*k["voices"], *k["cast"].values()]:         # the owner refused the first free voices, so no show may name one
-            assert v in all_ and all_[v]["engine"] == "gemini", (name, v)
+            assert v in all_ and all_[v]["engine"] in ("gemini", "elevenlabs"), (name, v)
         assert set(k["cast"].values()) <= set(k["voices"]) and k["realistic"] is False and "english" not in k
 
 
@@ -72,7 +72,7 @@ def film(studio, monkeypatch, tmp_path):
         i = core.new_film(c, kind="film", show="farm", title="T", due="2099-01-01")
         core.script_ready(c, i, SCRIPT)
 
-    def say(lines, cast, out, raw=None):
+    def say(lines, cast, out, raw=None, book=None):
         seen["cast"], seen["said"] = cast, lines
         if seen.get("busy"):
             raise gemini.Busy("slow down", seen["busy"])
@@ -129,6 +129,9 @@ def film(studio, monkeypatch, tmp_path):
             (d / "out" / f"{x['id']}.json").write_text(json.dumps({"sha256": hashlib.sha256(v.read_bytes()).hexdigest()}))
         return {"left": [], "ended": "done"}
 
+    made, own = p._made, tmp_path / "clips"                     # the shared cache outlives a run, and an old clip there would look like a character that moves
+    own.mkdir()
+    monkeypatch.setattr(p, "_made", lambda kind, name: own / name if kind == "clips" else made(kind, name))
     monkeypatch.setitem(p.LIMITS, "motion", "colab")
     monkeypatch.setattr(colab, "run", animate)
     monkeypatch.setattr(speak, "speak", say)
@@ -193,6 +196,50 @@ def test_a_wrong_character_never_gets_through(film):
     s.yes(seen["id"], "script")
     s.drain(s.runner())
     assert s.status(seen["id"]) == "blocked" and "no usable picture" in s.film(seen["id"])["blocked_why"]
+
+
+MALLI = {"id": "malli", "label": "Malli", "look": "ten-year-old girl, a small pale scar across the left eyebrow, yellow blouse, green skirt with a scarred old belt",
+         "must": ["small pale scar across the left eyebrow", "yellow blouse and green skirt"], "real_name": ""}
+
+
+def test_a_tiny_mark_never_stops_a_character_but_her_clothes_still_count(film):
+    s, seen = film
+    i = seen["id"]
+    seen["plan"] = plan(people=[MALLI])
+    s.yes(i, "script")
+    s.drain(s.runner())
+    x = p.album(s.film(i))["people"]["malli"]
+    assert s.status(i) == "final_wait" and x["must"] == ["yellow blouse and green skirt"] and "eyebrow" not in x["look"] and "scarred old belt" in x["look"]
+    assert "Malli is shown without: a small pale scar across the left eyebrow" in s.ver(i, "final")["change_plan"]
+    only = {**MALLI, "must": MALLI["must"][:1]}
+    assert p._plain(only) == (only, [])
+
+
+def test_a_stopped_film_goes_on_with_new_pictures_after_try_again(film, monkeypatch):
+    import pictures
+    s, seen = film
+    i, seeds, real = seen["id"], [], pictures.picture
+    monkeypatch.setattr(pictures, "picture", lambda w, r=(), n=1, *a, **k: (seeds.append(n) if "studio background" in w else None) or real(w, r, n, *a, **k))
+    judge = pictures.judge
+    monkeypatch.setattr(pictures, "judge", lambda files, shot, ask=None: [{**v, "bodies_right": not seen.get("wrong"), "passed": v["passed"] and not seen.get("wrong")} for v in judge(files, shot, ask)])
+    seen["plan"], seen["wrong"] = plan(people=[MALLI]), True
+    with pytest.raises(core.Refused):
+        core.try_again(s.db, i)
+    s.yes(i, "script")
+    r = s.runner()
+    s.drain(r)
+    assert s.status(i) == "blocked" and "No good picture of Malli" in s.film(i)["blocked_why"] and len(seeds) == len(set(seeds)) == 15
+    seen["wrong"] = False
+    core.try_again(s.db, i)
+    assert s.status(i) == "producing"
+    s.drain(r)
+    assert s.status(i) == "final_wait"
+
+
+def test_an_old_plan_speaks_with_the_new_voices():
+    k = yaml.safe_load((ROOT / "packs/explainers/look.yaml").read_text())
+    v = p._voices({"voices": [{"speaker": "N", "voice": "gem_story", "size": 1}, {"speaker": "M", "voice": "gem_dog", "size": 1}]}, k)
+    assert [x["voice"] for x in v] == ["el_story", "gem_dog"] and set(k["swap"].values()) <= set(k["voices"])
 
 
 def test_small_marks_may_be_off_only_when_two_share_a_shot():

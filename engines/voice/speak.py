@@ -12,6 +12,8 @@ Gives back:     [{"id", "who", "voice", "file", "seconds", "words": [{"text", "s
 - Gemini voices (gem_*) act: a line may carry "feeling", the words of the script, and they go to Google with the style. A line is
   asked for whole, once, and kept in `raw`. When the free plan has no room, gemini.Busy says how long to wait; lines already
   made stay. The same voice speaks English with {"voice": "gem_dog", "lang": "en"}.
+- ElevenLabs voices (el_*) cost money. `book` is called with the number of letters before each request, and it refuses by raising.
+  Without it nothing is asked. The delivery becomes a tag such as [whispers].
 - `delivery` is one of DELIVERY, or its own numbers {"pace", "size", "lively", "gain"}. The free models do not act. They can
   be faster, slower, higher, deeper, louder, softer, and on some engines more or less lively. They cannot cry, laugh,
   whisper or shout. `notes` says when a voice could not follow a part of the delivery.
@@ -29,6 +31,7 @@ from pathlib import Path
 
 import yaml
 
+import elevenlabs
 import gemini
 
 HERE = Path(__file__).resolve().parent
@@ -72,9 +75,9 @@ def person(choice: str | dict, all_: dict) -> tuple[str, dict]:
     if name not in all_:
         raise ValueError(f"no voice called {name}; choose from {', '.join(all_)}")
     v = dict(all_[name])
-    if v["engine"] == "gemini":                            # the owner chose these voices as they are: never bent, only the language may change
-        if set(c) - {"size", "lang"} or c.get("lang", "te") not in gemini.WAY:
-            raise ValueError("a Gemini voice can only change its language")
+    if v["engine"] in ("gemini", "elevenlabs"):            # the owner chose these voices as they are: never bent, only the language may change
+        if set(c) - {"size", "lang"} or c.get("lang", "te") not in (gemini.WAY if v["engine"] == "gemini" else elevenlabs.LANGS):
+            raise ValueError("this voice can only change its language")
         return name, {**v, "lang": c.get("lang", v["lang"])}
     for k, x in c.items():
         if k not in ("size", "pitch", "pace", "lively"):
@@ -85,6 +88,7 @@ def person(choice: str | dict, all_: dict) -> tuple[str, dict]:
 
 def act(v: dict, delivery: str | dict | None, feeling: str = "") -> tuple[dict, float, list[str]]:
     d = delivery or "normal"
+    tag = elevenlabs.TAGS.get(d, "") if isinstance(d, str) else ""
     if isinstance(d, str):
         if d not in DELIVERY:
             raise ValueError(f"no delivery called {d}; choose from {', '.join(DELIVERY)}")
@@ -95,6 +99,8 @@ def act(v: dict, delivery: str | dict | None, feeling: str = "") -> tuple[dict, 
     if v["engine"] == "gemini":                            # it acts from words, so numbers would only spoil it
         v["style"] = gemini.WAY[v["lang"]] + v["style"] + (f" In this line: {feeling.strip().rstrip('.')}." if feeling.strip() else "")
         return v, d.get("gain", 0), notes
+    if v["engine"] == "elevenlabs":
+        return {**v, "tag": tag}, d.get("gain", 0), notes
     for k in ("pace", "size", "lively"):
         if d.get(k, 1) != 1:
             v[k] = round(v.get(k, 1) * d[k], 4)
@@ -130,11 +136,22 @@ def _key(spoken: str, said: list[str], v: dict, lufs: float) -> str:
     return hashlib.sha256(json.dumps([MAKER, lufs, spoken, said, shape(v)], ensure_ascii=False, sort_keys=True).encode()).hexdigest()[:20]
 
 
-def ask(spoken: str, v: dict, raw: Path) -> Path:
-    """The sound of one line from Google. Asked once: the same words with the same style are never asked again."""
-    f = raw / f"{hashlib.sha256(json.dumps([gemini.MODEL, v['voice'], v['style'], spoken], ensure_ascii=False).encode()).hexdigest()[:24]}.wav"
+def ask(spoken: str, v: dict, raw: Path, book=None) -> Path:
+    """The sound of one line from the network. Asked once: the same words with the same style are never asked, or paid, again."""
+    if paid := v["engine"] == "elevenlabs":
+        text = v["tag"] + spoken
+        f = raw / f"{hashlib.sha256(json.dumps([elevenlabs.MODEL, v['voice'], text], ensure_ascii=False).encode()).hexdigest()[:24]}.mp3"
+    else:
+        f = raw / f"{hashlib.sha256(json.dumps([gemini.MODEL, v['voice'], v['style'], spoken], ensure_ascii=False).encode()).hexdigest()[:24]}.wav"
     if not f.exists():
-        wav = gemini.speak(gemini.key(), spoken, v["voice"], v["style"], tries=1)
+        if paid:
+            key = elevenlabs.key()
+            if book is None:
+                raise elevenlabs.Refused("ElevenLabs costs money, and nobody books this line")
+            book(len(text))
+            wav = elevenlabs.speak(key, text, v["voice"])
+        else:
+            wav = gemini.speak(gemini.key(), spoken, v["voice"], v["style"], tries=1)
         raw.mkdir(parents=True, exist_ok=True)
         t = f.with_suffix(f".{os.getpid()}.part")
         t.write_bytes(wav)
@@ -142,7 +159,7 @@ def ask(spoken: str, v: dict, raw: Path) -> Path:
     return f
 
 
-def speak(lines: list, voice: str | dict, out_dir: Path | str, raw: Path | str | None = None) -> list[dict]:
+def speak(lines: list, voice: str | dict, out_dir: Path | str, raw: Path | str | None = None, book=None) -> list[dict]:
     out, all_ = Path(out_dir).resolve(), voices()
     out.mkdir(parents=True, exist_ok=True)
     one = isinstance(voice, str)
@@ -168,9 +185,9 @@ def speak(lines: list, voice: str | dict, out_dir: Path | str, raw: Path | str |
     if todo:
         if not PYTHON.exists():
             raise RuntimeError("the voice models are not installed: run engines/voice/setup.sh")
-        for t in todo.values():                            # before the heavy job, so waiting for Google never blocks the Mac
-            if t["voice"]["engine"] == "gemini":
-                t["raw"] = str(ask(t["spoken"], t["voice"], raw))
+        for t in todo.values():                            # before the heavy job, so waiting for the network never blocks the Mac
+            if t["voice"]["engine"] in ("gemini", "elevenlabs"):
+                t["raw"] = str(ask(t["spoken"], t["voice"], raw, book))
         with tempfile.NamedTemporaryFile("w", suffix=".json", encoding="utf-8") as job:
             json.dump({"lines": list(todo.values())}, job, ensure_ascii=False); job.flush()
             p = subprocess.run([ROOT / "scripts" / "heavy.sh", PYTHON, HERE / "worker.py", job.name], capture_output=True, text=True)
