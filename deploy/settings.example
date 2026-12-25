@@ -1,0 +1,16 @@
+# Settings of the server, as environment variables. No real value and no key belongs in this file.
+# online: every request needs Google's signature for the owner
+LUXE_MODE=online
+# the address of the private studio without https://, for example studio.your-domain
+LUXE_HOST=
+# the one Google account that may enter
+LUXE_OWNER=
+# /projects/NUMBER/global/backendServices/ID  or  /projects/NUMBER/locations/REGION/services/NAME
+LUXE_IAP_AUDIENCE=
+# the disk with the database
+LUXE_DATA=/data
+LUXE_PORT=8080
+# folder is the only one built. The bucket is stage 3 of docs/07_CLOUD.md
+LUXE_STORAGE=folder
+# 1: this machine also does the clock work and the film steps. Never on two machines at once
+LUXE_BACKGROUND=0

@@ -1,0 +1,27 @@
+# A trial of the server on one machine. NOT TESTED: Docker is not installed on the owner's Mac.
+#   docker compose -f deploy/compose.yaml up --build     then open http://localhost:8080
+# It uses its own empty data, never the studio's data/ folder: two programs must not write to one SQLite file.
+services:
+  studio:
+    build: { context: .., dockerfile: deploy/Dockerfile }
+    image: luxe-studio
+    environment:
+      LUXE_TRIAL: "1"                      # no login, so never like this on a server: see deploy/settings.example
+      LUXE_BACKGROUND: "0"
+    ports: ["127.0.0.1:8080:8080"]          # only this machine
+    volumes: ["studio-data:/data"]
+    read_only: true
+    tmpfs: ["/tmp"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 900m
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8080/healthz', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    logging: { driver: json-file, options: { max-size: 10m, max-file: "5" } }
+volumes:
+  studio-data:

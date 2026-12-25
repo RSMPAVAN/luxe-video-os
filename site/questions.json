@@ -1,0 +1,17 @@
+{
+  "home": [
+    ["What is LUXE STUDIOS?", "LUXE STUDIOS is a video studio that makes shows in Telugu. It has seven kinds of work: news, explainers, animal stories, the Potta Man satire, movie reviews, an interview show called The Encounter, and videos for brands."],
+    ["Can I watch the shows now?", "Not yet. The first episodes are being prepared and nothing has been released. When a film is out, it will be listed on this website.",
+      "Yes. The newest films are on the start page of this website, with a link to watch each one."],
+    ["Which language are the shows in?", "Telugu. English versions are planned for later."],
+    ["Does LUXE STUDIOS use AI?", "Yes. Pictures, voices and parts of the writing are made with AI tools. Realistic pictures of people, places or events made with AI carry a clear AI label."],
+    ["How is the news checked?", "A story needs two independent sources or one official source. News posts are prepared by software and must pass automatic checks before they go out. A doubtful story is dropped. The news does not judge and does not predict."]
+  ],
+  "brands": [
+    ["Which characters can be in a brand video?", "Our own characters, your characters, or a new one made only for your brand. A new character is drawn first and you see it before the video is made. It is never used for another brand."],
+    ["Who approves the script and the video?", "You approve both. The video is made only after you approve the script, and it is delivered or posted only after your final yes."],
+    ["Will viewers know that it is an advertisement?", "Yes. When LUXE STUDIOS posts a brand video on its own channels, it is marked as a paid promotion."],
+    ["Can you use my logo and product photos?", "Yes, and they are used exactly as you give them. The logo and the shape of the product do not change. What the video says about the product comes only from you."],
+    ["Which formats do I get?", "Every video is made in two shapes: 16:9 for YouTube and 9:16 for Shorts and Reels. The tall version is framed again for a phone, so faces, products and text are not cut."]
+  ]
+}

@@ -1,0 +1,18 @@
+# What never goes into the image. The studio's data and its keys come first.
+data
+**/.env
+**/.env.*
+.git
+.claude
+.venv
+**/node_modules
+**/__pycache__
+**/.pytest_cache
+**/.DS_Store
+*.egg-info
+web/dist
+web/screenshots
+site
+tests
+docs
+*.db
