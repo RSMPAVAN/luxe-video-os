@@ -116,7 +116,14 @@ def _kokoro(text, v, pace):
     return np.concatenate([r.audio.numpy() for r in pipe(text, voice=pack, speed=pace)]), 24000
 
 
-ENGINES = {"tiny": _tiny, "bhava": _bhava, "spanda": _spanda, "piper": _piper, "kokoro": _kokoro}
+def _gemini(text, v, pace):
+    """speak.py asked Google before this job began, so the key never gets here. This only reads the answer."""
+    import soundfile as sf
+    x, rate = sf.read(v["raw"], dtype="float64", always_2d=True)
+    return x.mean(axis=1), rate
+
+
+ENGINES = {"gemini": _gemini, "tiny": _tiny, "bhava": _bhava, "spanda": _spanda, "piper": _piper, "kokoro": _kokoro}
 
 
 def sentences(text: str) -> list[str]:
@@ -127,7 +134,8 @@ def make(text: str, v: dict) -> np.ndarray:
     """Text to 48 kHz mono sound. `size` changes pitch and body together by playing slower or faster, without the rough
     sound of a pitch effect: the model first talks faster or slower by the same amount, so the pace stays right."""
     size, pace, out = v.get("size", 1), v.get("pace", 1), []
-    for s in sentences(text):
+    # Gemini acts, so it gets the whole line in one request. The small models are better with one sentence at a time.
+    for s in [text] if v["engine"] == "gemini" else sentences(text):
         x, rate = ENGINES[v["engine"]](s, v, pace / size)
         f = Fraction(RATE / (rate * size)).limit_denominator(400)
         x = resample_poly(np.asarray(x, dtype=np.float64).reshape(-1), f.numerator, f.denominator)

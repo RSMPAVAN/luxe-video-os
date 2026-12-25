@@ -82,3 +82,30 @@ def test_a_small_scene_end_to_end(tmp_path):
     if mouth.RHUBARB.exists():
         c = mouth.mouth(one[0]["file"])
         assert abs(c[-1]["end"] - one[0]["seconds"]) < .1 and {x["shape"] for x in c} <= set(mouth.SHAPES) and len(c) > 8
+
+
+@models
+def test_no_letter_leaves_the_safe_area(tmp_path):
+    """Drawn for real in both shapes and both places, with tall signs and long tails. The drawer itself refuses what leaves the area."""
+    ws = [{"text": w, "show": w, "start": i * .2, "end": i * .2 + .15, "high": hi, "until": 1 if i < 2 else 2} for hi in (True, False) for i, w in enumerate(["Aagandi!", "Jpgy", "క్ష్మీ!", "క్రౌర్యం"])]
+    for shape in subtitles.SHAPES:
+        for hi in (True, False):
+            subtitles.overlay([w for w in ws if w["high"] is hi], 2, tmp_path / f"{hi}", shape=shape)
+
+
+def test_words_leave_with_their_shot():
+    ws = [{"show": "one", "start": 0, "end": .4, "until": 1.0}, {"show": "two", "start": .5, "end": .9, "until": 1.0}, {"show": "three", "start": 1.3, "end": 1.6, "until": 3}]
+    assert [len(g) for g in subtitles.groups(ws)] == [2, 1]
+    st = subtitles.states(ws, 3)
+    assert (1.0, None, None) in st and st[-1][0] == pytest.approx(2.1)
+
+
+@models
+def test_a_gemini_answer_becomes_a_line_with_word_times(tmp_path, monkeypatch):
+    """Google is replaced by a voice of the Mac; the reading, levelling and word times are real."""
+    import gemini
+    one = speak.speak([{"id": 1, "text": "ఒకటి రెండు మూడు."}], "te_story_tiny", tmp_path / "a")[0]
+    monkeypatch.setattr(gemini, "key", lambda: "K")
+    monkeypatch.setattr(gemini, "speak", lambda *a, **k: Path(one["file"]).read_bytes())
+    r = speak.speak([{"id": 1, "who": "Dog", "text": "ఒకటి రెండు మూడు.", "feeling": "proud"}], {"Dog": "gem_dog"}, tmp_path / "b", raw=tmp_path / "raw")[0]
+    assert r["match"] > .5 and len(r["words"]) == 3 and abs(r["seconds"] - one["seconds"]) < .4

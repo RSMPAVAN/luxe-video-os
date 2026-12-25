@@ -4,6 +4,7 @@ plan (agent) -> voice -> looks -> pictures -> motion -> edit -> checks. Every pi
 stopped continues, and after the owner's comments only the changed shots are made again."""
 from __future__ import annotations
 
+import difflib
 import hashlib
 import json
 import os
@@ -14,7 +15,7 @@ from pathlib import Path
 
 import yaml
 
-from luxe import checks, claude, core, ff
+from luxe import checks, claude, core, editions, ff
 from luxe.config import DATA, LIMITS, ROOT
 from luxe.greybox import comments, prev, script_of
 
@@ -53,6 +54,46 @@ def look(f: dict) -> dict:
     return yaml.safe_load((ROOT / "packs" / f["format"] / "look.yaml").read_text())
 
 
+def silent(x: dict) -> bool:
+    """A line without words: a shot that is told only by what we see."""
+    return not (x.get("te") or "").strip()
+
+
+def scenes(script: dict) -> list[dict]:
+    """The lines of the film as it is made. The best hook always comes first: if the script does not open with it, it is spoken before line 1.
+    The hooks are a part of the script the owner approved, so nothing is said that he did not read."""
+    lines, hooks, n = script["lines"], script.get("hooks") or [], script.get("best_hook") or 0
+    for x in lines:
+        if silent(x) and not (isinstance(x.get("seconds"), (int, float)) and .5 <= x["seconds"] <= 20):
+            raise RuntimeError(f"Line {x['id']} has no words and no length. A silent line needs between 0.5 and 20 seconds")
+    h = hooks[n] if 0 <= n < len(hooks) else None
+    if not h or silent(h) or silent(lines[0]):                # a mute story opens with a picture, not with a sentence
+        return lines
+    plain = lambda t: re.sub(r"[^a-z0-9]+", " ", t.lower()).strip()
+    hook, start = plain(h["te"]), plain(" ".join(x.get("te") or "" for x in lines[:3]))
+    if start.startswith(hook) or difflib.SequenceMatcher(None, hook, plain(lines[0]["te"])).ratio() >= .75:
+        return lines
+    return [{**{k: v for k, v in lines[0].items() if k in ("place", "time", "scene")}, "id": 0, "speaker": h.get("speaker") or lines[0]["speaker"], "te": h["te"], "te_script": h["te_script"], "en": h.get("en", ""),
+             "picture": h.get("picture") or f"The strongest moment of the film, for the words: {h.get('en') or h['te']}", "feeling": h.get("feeling") or lines[0].get("feeling", "")}, *lines]
+
+
+def length(db, f: dict) -> list:
+    """Shortest and longest length of this film in seconds. Only a kind of film named under `long` in the look may be longer than the others."""
+    k = look(f).get("long")
+    if k and f["format"] == "movie_reviews":
+        from luxe.wings import movies
+        return k.get((movies.link(db, f["parent_id"] or f["id"]) or {}).get("mode"), LIMITS["film_seconds"])
+    return LIMITS["film_seconds"]
+
+
+def posters(db, f: dict) -> list[dict]:
+    """Official posters and stills the owner saved for this movie, with their credit. They are shown as they came, never painted again."""
+    if f["format"] != "movie_reviews":
+        return []
+    from luxe.wings import movies
+    return movies.pictures(db, f["parent_id"] or f["id"])
+
+
 def _key(*parts) -> str:
     return hashlib.sha256(json.dumps(parts, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:20]
 
@@ -89,21 +130,21 @@ def album(f: dict) -> dict:
 
 
 # ---------------------------------------------------------------------------------------------- the plan
-def _shape(k: dict, lines: int) -> dict:
+def _shape(k: dict, lines: int, most: int = 28, posters: int = 0) -> dict:
     S, I, N = {"type": "string"}, {"type": "integer"}, {"type": "number"}
     o = lambda **p: {"type": "object", "additionalProperties": False, "required": list(p), "properties": p}
     a = lambda x, lo=0, hi=30: {"type": "array", "items": x, "minItems": lo, "maxItems": hi}
-    return o(people=a(o(id=S, label=S, look=S, must=a(S, 2, 5), real_name=S)), voices=a(o(speaker=S, voice={"type": "string", "enum": k["voices"]}, size=N), 1),
+    return o(people=a(o(id=S, label=S, look=S, must=a(S, 2, 5), real_name=S)), voices=a(o(speaker=S, voice={"type": "string", "enum": k["voices"]}, size=N)),
              places=a(o(id=S, look=S), 0, 6), energy=a(N, lines, lines),
              shots=a(o(line=I, share=N, who=a(S, 0, 3), poses=a(o(who=S, pose=S, face=S)), place=S, picture=S, movement=S, camera={"type": "string", "enum": CAMERA},
-                       sounds=a(o(name={"type": "string", "enum": SOUNDS}, at=N), 0, 2), take=I), lines, 28), changed=S)
+                       sounds=a(o(name={"type": "string", "enum": SOUNDS}, at=N), 0, 2), take=I, **({"poster": {"type": "integer", "minimum": 0, "maximum": posters}} if posters else {})), lines, max(most, lines)), changed=S)
 
 
-def problems(plan: dict, script: dict, k: dict, known: dict, old: dict) -> list[str]:
+def problems(plan: dict, script: dict, k: dict, known: dict, old: dict, posters: int = 0) -> list[str]:
     """What code can see is wrong in a plan. An empty list means it can be made."""
-    ids = [x["id"] for x in script["lines"]]
+    ids = [x["id"] for x in scenes(script)]
     people, places = {*known["characters"], *old["people"], *(p["id"] for p in plan["people"])}, {*known["places"], *old["places"], *(p["id"] for p in plan["places"])}
-    speakers, cast = {x["speaker"] for x in script["lines"]}, {v["speaker"]: v for v in plan["voices"]}
+    speakers, cast = {x["speaker"] for x in scenes(script) if not silent(x)}, {v["speaker"]: v for v in plan["voices"]}
     bad = [f"Speaker {s} has no voice." for s in speakers - set(cast)]
     order = [s["line"] for s in plan["shots"]]
     if order != sorted(order, key=ids.index if set(order) <= set(ids) else str) or set(order) != set(ids):
@@ -120,6 +161,14 @@ def problems(plan: dict, script: dict, k: dict, known: dict, old: dict) -> list[
             c = known["characters"].get(p["who"])
             if c and (p["pose"] not in c.get("body", {}) or p["pose"] in k.get("no_poses", []) or p["face"] not in c.get("face", {})) and "sheet" in c:
                 bad.append(f"Shot {n}: {p['who']} has no pose {p['pose']} or face {p['face']}.")
+    shown, by_id = [s for s in plan["shots"] if s.get("poster")], {x["id"]: x for x in scenes(script)}
+    for s in shown:                                           # the owner's rule: official pictures for a few seconds only
+        x = by_id.get(s["line"], {})
+        sec = (float(x.get("seconds") or 0) if silent(x) else len(x["te"].split()) / 2.3) * s["share"]
+        if s["poster"] > posters or s["who"] or sec > 3.5:
+            bad.append(f"The shot of line {s['line']} with a poster must use a number from the list, have nobody in who, and last at most 3.5 seconds, not {sec:.1f}.")
+    if len(shown) > 3:
+        bad.append("At most three shots may show a poster or still.")
     same = {}
     for s, v in cast.items():
         if s in speakers and same.setdefault((v["voice"], round(v["size"], 2)), s) != s:
@@ -139,21 +188,27 @@ def _known(k: dict) -> dict:
 
 def plan(db, f: dict, s: dict) -> claude.Reply:
     from luxe.runner import output
+    from luxe.wings import requests
     if f["parent_id"]:                                        # the English version shows the same pictures
         return claude.Reply(ok=True, data=output(db, f["parent_id"], "plan"))
     k, script, al = look(f), script_of(db, f), album(f)
     known, last, final = _known(k), output(db, f["id"], "plan"), prev(db, f, "final")
     j = lambda x: json.dumps(x, ensure_ascii=False)
+    todo, own, most = scenes(script), posters(db, f), length(db, f)[1]
     line = lambda n, c: f"- {n}: {c['look']}" + (f" | poses: {', '.join(b for b in c['body'] if b not in k.get('no_poses', []))} | faces: {', '.join(c['face'])}" if "sheet" in c else "")
     timeline = json.loads(final["meta"]).get("timeline", []) if final else []
-    notes = []
+    # a voice of an earlier episode counts only while the show still uses it: the owner refused the first ones
+    fixed = {**k.get("cast", {}), **{c["speaker"]: c["voice"] for c in al["people"].values() if c.get("voice") and c["voice"]["voice"] in k["voices"]}}
+    by_name, notes = {n.lower(): c for n, c in fixed.items()}, []
     for c in comments(db, f):
         shot = next((t["shot"] for t in timeline if c["t"] is not None and t["t0"] <= c["t"] < t["t1"]), None)
         notes.append({"comment": c["text"], **({"shot": shot} if shot else {})})
-    text = f"""You are the Animation Director of LUXE STUDIOS. Turn this approved script into shots for a vertical film that feels like a small feature film: faces that feel something, bodies that do something, a camera with a reason.
+    text = f"""You are the Animation Director of LUXE STUDIOS. Turn this approved script into shots for a film that feels like a small feature film: faces that feel something, bodies that do something, a camera with a reason.
 The script is approved. Never change its words.
 
-Script: {j([{x: l[x] for x in ('id', 'speaker', 'te', 'en', 'picture', 'feeling')} for l in script['lines']])}
+Script: {j([{x: l[x] for x in ('id', 'speaker', 'te', 'en', 'seconds', 'place', 'scene', 'picture', 'action', 'camera', 'sound', 'feeling') if l.get(x) not in (None, '')} for l in todo])}
+A line without te is silent: nobody speaks in it, it lasts its seconds, and the picture alone must tell what happens. Give it a sound if it names one of the list.
+The film is made twice, tall for phones and wide for television, from the same shots.
 
 The look: {k['style']}
 {k.get('rules', '')}
@@ -161,36 +216,41 @@ People and animals that already exist, use their ids:
 {chr(10).join([line(n, c) for n, c in known['characters'].items()] + [f"- {n}: {c['look']}" for n, c in al['people'].items()]) or '- none yet'}
 Places that already exist, use their ids:
 {chr(10).join(f"- {n}: {c['look']}" for n, c in {**known['places'], **al['places']}.items()) or '- none yet'}
-Voices: {j(k['voices'])}. Fixed: {j({**k.get('cast', {}), **{c['speaker']: c['voice'] for c in al['people'].values() if c.get('voice')}})}
+Voices: {j(k['voices'])}. Fixed: {j(fixed)}
+{requests.brief(db, f['id'], 'pictures')}
 
 How the pictures are made: a picture model gets the character sheet, the place and your words, and makes one still. A video model then moves it for up to 5 seconds. So:
 - people: only new ones who are seen. id: small letters and _. look: age, build, face, hair, every piece of clothing with its colour, the same words that would fit every shot. must: what has to be right each time. real_name: the name of a real historical person who died more than 100 years ago, otherwise an empty string. Never show God, a prophet or a living person.
 - places: only new ones, at most 3. look: what is there, colours, light, time of day. No people in it.
-- voices: one for every speaker. size: 1 is the voice as it is, below 1 is deeper. Two speakers never share both voice and size.
-- shots: one or two for each line, in order, 14 to 22 in all. A line of more than 9 words needs two. share: the part of the line's time, the shares of one line add up to 1. At most two characters in a shot if the story allows it, three at the very most, and nobody who is not in `who`: no crowds, no hands of others.
+- voices: one for everyone who has words, none for a silent film. size: always 1. Two speakers never share a voice.
+- shots: one or two for each line, in order, {round(14 * most / 60)} to {round(22 * most / 60)} in all. A line of more than 9 words needs two. share: the part of the line's time, the shares of one line add up to 1. At most two characters in a shot if the story allows it, three at the very most, and nobody who is not in `who`: no crowds, no hands of others.
 - picture: in English, one single moment, frozen: shot size, angle, who is where, what the hands or paws do, the face, the light. It must be possible to draw. Never write text in the picture. Say what is there, not what is not there.
 - What the picture model cannot do, so never ask for it: a character from behind or half hidden, a shadow, reflection or mirror that shows a shape, a view through something, an exact gesture of single fingers, more than one action at once, a face that shows two feelings. Show faces from the front, three-quarter or side. If the story needs a shadow or something hidden, show the face of the one who sees it.
 - movement: what moves in the next seconds: the body, the eyes, hair, cloth, rain, dust. One action. If the character speaks in this shot, write that the mouth moves as it talks.
 - poses: for characters with a sheet the nearest pose and face from their lists, otherwise leave them out.
-- Never two shots after each other with the same size and angle. The first shot stops a thumb. The last one stays with a feeling.
+- Never two shots after each other with the same size and angle. Whole heads are inside the picture with some room around them, and in a close shot the face is in the upper two thirds.
+- The first shot is the hook: in the middle of the action, it stops a thumb. Never a logo, a title or an empty place. The last one stays with a feeling.
 - sounds: only when we see their cause. at: 0 to 1 inside the shot. energy: for each line the strength of the music, 0 to 1.
 - take: 1. changed: an empty string."""
+    if own:
+        text += ("\n- poster: 0, or the number of an official picture of the movie. It is shown whole with its credit for 2 to 3 seconds, in one to three shots, only where the line speaks of the movie itself. "
+                 f"Such a shot has nobody in who. The pictures: {j([{'number': n, 'kind': x['kind'], 'credit': x['credit']} for n, x in enumerate(own, 1)])}")
     if last and notes:
         text += (f"\n\nThis film exists already. Its plan: {j(last)}\nThe owner watched it and says: {j(notes)}\nChange only what they ask for and copy every other shot letter for letter. "
                  "If a shot only came out badly, keep its words or make them simpler and raise its take by 1. changed: in simple words, which shots you make again and why.")
     r = None
     for _ in range(2):                                        # code reads the plan, and the planner gets one chance to repair it
-        r = claude.run(text, schema=_shape(k, len(script["lines"])), model="opus")
+        r = claude.run(text, schema=_shape(k, len(todo), round(28 * most / 60), len(own)), model="opus")
         if not r.ok:
             return r
-        fixed = {**k.get("cast", {}), **{c["speaker"]: c["voice"] for c in al["people"].values() if c.get("voice")}}
         for v in r.data["voices"]:
-            if v["speaker"] in fixed:
-                c = fixed[v["speaker"]]
+            if c := by_name.get(v["speaker"].lower()):
                 v.update({"voice": c, "size": 1.0} if isinstance(c, str) else c)
+            if v["voice"].startswith("gem_"):                 # chosen by the owner as they are
+                v["size"] = 1.0
         r.data["people"] = [p for p in r.data["people"] if p["id"] not in known["characters"] and p["id"] not in al["people"]]
         r.data["places"] = [p for p in r.data["places"] if p["id"] not in known["places"] and p["id"] not in al["places"]]
-        if not (bad := problems(r.data, script, k, known, al)):
+        if not (bad := problems(r.data, script, k, known, al, len(own))):
             return r
         text += f"\n\nYour last plan: {j(r.data)}\nIt cannot be made: {' '.join(bad)} Return the whole plan, repaired."
     return claude.Reply(error="The plan cannot be made: " + " ".join(bad), usd=r.usd, tokens=r.tokens, windows=r.windows)
@@ -210,12 +270,13 @@ def deliver(feeling: str) -> str:
 
 
 def times(spoken: list[dict], shots: list[dict]) -> tuple[list[dict], list[dict], float]:
-    """When each line starts, and when each shot starts and ends."""
-    t, starts = LEAD, []
+    """When each line starts, and when each shot starts and ends. A silent line has its own length and needs no breath after it."""
+    t, starts, gap = LEAD, [], 0
     for x in spoken:
         starts.append(t)
-        t += x["seconds"] + GAP
-    end = t - GAP + TAIL
+        gap = 0 if x.get("silent") else GAP
+        t += x["seconds"] + gap
+    end = t - gap + TAIL
     edges = {x["id"]: (0 if i == 0 else starts[i], starts[i + 1] if i + 1 < len(spoken) else end) for i, x in enumerate(spoken)}
     line, done = [{**x, "start": s} for x, s in zip(spoken, starts)], {}
     out = []
@@ -232,22 +293,32 @@ def times(spoken: list[dict], shots: list[dict]) -> tuple[list[dict], list[dict]
 def voice(db, f: dict, s: dict) -> dict:
     from luxe.runner import output
     _tools()
+    import gemini
     import speak
     from spelling import roman
-    p, script, te = output(db, f["id"], "plan", s["round"]), script_of(db, f), f["language"] == "te"
+    p, script, te = output(db, f["id"], "plan", s["round"]), scenes(script_of(db, f)), f["language"] == "te"
     k = look(f)
     cast = {v["speaker"]: {"voice": v["voice"], "size": v["size"]} for v in p["voices"]}
     if not te:
-        cast = {w: k["english"].get(w) or k["english"]["others"] for w in cast}
-    lines = [{"id": x["id"], "who": x["speaker"], "text": x["te_script"] if te else x["en"], "delivery": deliver(x["feeling"])} for x in script["lines"]]
-    spoken = speak.speak(lines, cast, core.folder(f["id"]) / f"voice_{_key(cast)}")
-    most = LIMITS["film_seconds"][1] - ff.info(checks.OUTRO)["seconds"] - .2
-    rest = LEAD + GAP * (len(spoken) - 1) + TAIL
-    fast = max(1.0, sum(x["seconds"] for x in spoken) / (most - rest))
+        # a Gemini voice speaks English too, so everyone keeps the voice he has
+        cast = {w: {"voice": v["voice"], "lang": "en"} if v["voice"].startswith("gem_") else k["english"].get(w) or k["english"]["others"] for w, v in cast.items()}
+    lines = [{"id": x["id"], "who": x["speaker"], "text": x["te_script"] if te else x["en"], "delivery": deliver(x["feeling"]), "feeling": x["feeling"]} for x in script if not silent(x)]
+    try:
+        spoken = {x["id"]: x for x in speak.speak(lines, cast, core.folder(f["id"]) / f"voice_{_key(cast)}", raw=_made("gemini", "x").parent)} if lines else {}
+    except gemini.Busy as e:
+        raise Later(e.seconds, f"Waiting for the free voices of Google, the lines already spoken are kept. {e}") from None
+    talk, still = sum(x["seconds"] for x in spoken.values()), sum(x["seconds"] for x in script if silent(x))
+    most = length(db, f)[1] - ff.info(checks.OUTRO)["seconds"] - .2
+    rest = LEAD + GAP * len(spoken) + TAIL + still
+    fast = max(1.0, talk / (most - rest)) if most > rest else 99
     if fast > FASTEST:
-        raise RuntimeError(f"The script is too long. Spoken, it takes {sum(x['seconds'] for x in spoken) + rest:.0f} seconds")
+        raise RuntimeError(f"The script is too long. It takes {talk + rest:.0f} seconds, and {most:.0f} is the most")
     out = []
-    for x, l in zip(spoken, script["lines"]):
+    for l in script:
+        if silent(l):
+            out.append({"id": l["id"], "file": None, "seconds": float(l["seconds"]), "words": [], "match": 1, "silent": True})
+            continue
+        x = spoken[l["id"]]
         w = Path(x["file"])
         if fast > 1.001:
             w = _made("voice", f"{_key(core.sha(Path(x['file'])), round(fast, 3))}.wav")
@@ -259,7 +330,7 @@ def voice(db, f: dict, s: dict) -> dict:
         words = [{"text": a["text"], "start": a["start"] / fast, "end": a["end"] / fast,
                   "show": shown[i] if len(shown) == len(x["words"]) else roman(a["text"]) if te else a["text"]} for i, a in enumerate(x["words"])]
         out.append({"id": x["id"], "file": _rel(w), "seconds": x["seconds"] / fast, "words": words, "match": x["match"]})
-    return {"lines": out, "faster": round(fast, 3), "listen": [x["id"] for x in out if x["match"] < .6]}
+    return {"lines": out, "cost_usd": 0, "faster": round(fast, 3), "listen": [x["id"] for x in out if x["match"] < .6]}
 
 
 # ---------------------------------------------------------------------------------------------- pictures
@@ -381,9 +452,17 @@ def stills(db, f: dict, s: dict) -> dict:
     from luxe.runner import output
     _tools()
     p, k = output(db, f["id"], "plan", s["round"]), look(f)
+    painted, own = [], posters(db, f)
     made, out, note = _cast(f, p), [], core.folder(f["id"]) / "simpler.json"
     simpler = json.loads(note.read_text()) if note.exists() else {}
     for n, x in enumerate(p["shots"], 1):
+        if i := x.get("poster"):
+            if i > len(own):
+                raise RuntimeError(f"The movie picture for shot {n} is not there any more, or its file was changed")
+            two = {s: editions.poster(DATA / own[i - 1]["path"], own[i - 1]["credit"], s, _made("posters", f"{_key(core.sha(DATA / own[i - 1]['path']), own[i - 1]['credit'], s)}.png")) for s in editions.SIZE}
+            painted.append(two)
+            out.append({"shot": n, "file": _rel(two[editions.TALL]), "score": 10, "weak": "", "tries": 0, "wide": _rel(two[editions.WIDE]), "wide_whole": False, "credit": own[i - 1]["credit"]})
+            continue
         base = {"who": x["who"], "place": x["place"], "size": (576, 1024), "style": k["style"], "cast": {q["who"]: {"pose": q["pose"], "face": q["face"]} for q in x["poses"]}}
         first = 1 + 100 * (x["take"] - 1)
         good, seen = _try({**base, "text": x["picture"]}, made, range(first, first + 3))
@@ -411,31 +490,80 @@ def stills(db, f: dict, s: dict) -> dict:
         if not good:
             raise RuntimeError(f"Shot {n} has no usable picture: {seen[-1]['faults']}")
         weak = "" if good.get("passed", True) else good["faults"]     # a small fault is told to the owner
-        out.append({"shot": n, "file": _rel(good["file"]), "score": good["score"], "weak": weak, "tries": len(seen)})
+        wide, whole = _wide(base, x["picture"], good["file"], first)
+        painted.append({editions.TALL: Path(good["file"]), editions.WIDE: wide})
+        out.append({"shot": n, "file": _rel(good["file"]), "score": good["score"], "weak": weak, "tries": len(seen), "wide": _rel(wide), "wide_whole": whole})
+    for shape, seen in _faces(f, painted).items():
+        for x, face in zip(out, seen):
+            x.setdefault("high", {})[shape] = editions.stands_high(shape, face)
     return {"shots": out}
 
 
+def _wide(base: dict, words: str, tall: str | Path, first: int) -> tuple[Path, bool]:
+    """The tall picture grows to the left and to the right, so the characters stay exactly the ones that were checked, with all their room.
+    Painting the shot again from its words changed ears and faces. True if no try was right and the tall picture is shown whole, with soft sides."""
+    import pictures
+    size, key = editions.PAINT[editions.WIDE], _key(core.sha(Path(tall)))
+    canvas = editions.room(Path(tall), _made("wide", f"room_{key}.png"))
+    text = ("Image 1 is a wide film picture that is only painted in the middle. The flat grey areas on the left and on the right are empty. Replace all grey with the natural continuation of the place in the middle: "
+            "the same ground, walls, trees and sky in the same light, and the rest of any body that is cut off at the grey edge. One single seamless wide picture, no grey left, no edge, no frame, no border. "
+            "The middle stays exactly as it is: the same characters with the same faces, ears, bodies, poses, size and position. No other animal or person.")
+    for seed in range(first, first + 4):
+        p = Path(pictures.picture(text, [str(canvas)], seed, size))
+        if editions.unfilled(p):
+            continue
+        if not base["who"] or _right(pictures.judge([p], {**base, "size": size, "text": words}, _ask(1, base["who"]))[0], base["who"]):
+            return p, False
+    return editions.whole(Path(tall), _made("wide", f"{key}.png")), True
+
+
+BOX = {"type": "object", "required": ["shot", "top", "bottom"], "properties": {"shot": {"type": "integer"}, "top": {"type": "number"}, "bottom": {"type": "number"}}}
+
+
+def _faces(f: dict, painted: list[dict]) -> dict:
+    """Where the faces are, so subtitles never cover a mouth. One look at all pictures together. If it fails, subtitles stand low as always."""
+    note = core.folder(f["id"]) / f"faces_{_key([[core.sha(p) for p in x.values()] for x in painted])}.json"
+    if note.exists():
+        return json.loads(note.read_text())
+    sheets = {s: editions.sheet([x[s] for x in painted], s, core.folder(f["id"]) / f"faces_{'tall' if s == editions.TALL else 'wide'}.png") for s in (editions.TALL, editions.WIDE)}
+    r = claude.run("Subtitles must not cover faces. Open both files with the Read tool. Each shows the numbered pictures of a film. The thin red lines are at 0.25, 0.5 and 0.75 of the height of a picture.\n"
+                   f"tall: {sheets[editions.TALL]}\nwide: {sheets[editions.WIDE]}\nFor every picture of both files: top and bottom of the part of its height that is filled by the face of the biggest person or animal, "
+                   "from the eyes to the chin or the end of the muzzle. 0 is the top edge of that picture, 1 is its bottom edge. No face: top 0 and bottom 0.",
+                   schema={"type": "object", "required": ["tall", "wide"], "properties": {"tall": {"type": "array", "items": BOX}, "wide": {"type": "array", "items": BOX}}},
+                   model="sonnet", tools="Read", cwd=str(ROOT), timeout=600)
+    if r.limited:
+        raise Limited(r)
+    if not r.ok or not {"tall", "wide"} <= set(r.data or {}):
+        return {}
+    out = {}
+    for name, shape in (("tall", editions.TALL), ("wide", editions.WIDE)):
+        by = {x["shot"]: x for x in r.data[name]}
+        out[shape] = [by.get(n) for n in range(1, len(painted) + 1)]
+    note.write_text(json.dumps(out))
+    return out
+
+
 # ---------------------------------------------------------------------------------------------- movement
-def camera(still: Path, seconds: float, move: str, to: Path) -> None:
+def camera(still: Path, seconds: float, move: str, to: Path, size: tuple[int, int] = (1080, 1920)) -> None:
     """A slow, smooth camera over a still. Worked on at four times the size, so it does not shake."""
-    n = max(2, round(seconds * FPS))
+    n, (w, h) = max(2, round(seconds * FPS)), size
     e = f"(0.5-0.5*cos(PI*on/{n - 1}))"
     z = {"push_in": f"1.02+0.10*{e}", "pull_back": f"1.12-0.10*{e}"}.get(move, "1.10")
     x = {"left": f"(iw-iw/zoom)*(1-{e})", "right": f"(iw-iw/zoom)*{e}"}.get(move, "(iw-iw/zoom)/2")
     y = {"up": f"(ih-ih/zoom)*(1-{e})", "down": f"(ih-ih/zoom)*{e}"}.get(move, "(ih-ih/zoom)*0.45")
     t = to.with_suffix(f".{os.getpid()}.mp4")
-    ff.run("-i", still, "-vf", f"scale={1080 * SHARP}:{1920 * SHARP}:force_original_aspect_ratio=increase:flags=lanczos,crop={1080 * SHARP}:{1920 * SHARP},zoompan=z='{z}':x='{x}':y='{y}':d={n}:s=1080x1920:fps={FPS},setsar=1",
+    ff.run("-i", still, "-vf", f"scale={w * SHARP}:{h * SHARP}:force_original_aspect_ratio=increase:flags=lanczos,crop={w * SHARP}:{h * SHARP},zoompan=z='{z}':x='{x}':y='{y}':d={n}:s={w}x{h}:fps={FPS},setsar=1",
            "-frames:v", n, "-an", *X264, t)
     t.replace(to)
 
 
-def fit(clip: Path, seconds: float, to: Path) -> None:
-    """A clip from the video model, 16 pictures a second and small, becomes 1080x1920 at 30 with exactly the length of the shot."""
-    n, have = round(seconds * FPS), ff.info(clip)["seconds"]
+def fit(clip: Path, seconds: float, to: Path, size: tuple[int, int] = (1080, 1920)) -> None:
+    """A clip from the video model, 16 pictures a second and small, becomes full size at 30 with exactly the length of the shot."""
+    n, have, (w, h) = round(seconds * FPS), ff.info(clip)["seconds"], size
     slow = max(1.0, seconds / max(.1, have - .1))
     t = to.with_suffix(f".{os.getpid()}.mp4")
-    ff.run("-i", clip, "-vf", f"setpts={slow:.4f}*PTS,minterpolate=fps={FPS}:mi_mode=mci:mc_mode=aobmc:vsbmc=1:scd=none,scale=1080:1920:force_original_aspect_ratio=increase:flags=lanczos,"
-           f"crop=1080:1920,unsharp=5:5:0.4,tpad=stop_mode=clone:stop_duration=1,setsar=1", "-frames:v", n, "-an", *X264, t)
+    ff.run("-i", clip, "-vf", f"setpts={slow:.4f}*PTS,minterpolate=fps={FPS}:mi_mode=mci:mc_mode=aobmc:vsbmc=1:scd=none,scale={w}:{h}:force_original_aspect_ratio=increase:flags=lanczos,"
+           f"crop={w}:{h},unsharp=5:5:0.4,tpad=stop_mode=clone:stop_duration=1,setsar=1", "-frames:v", n, "-an", *X264, t)
     t.replace(to)
 
 
@@ -449,11 +577,12 @@ def motion(db, f: dict, s: dict) -> dict:
     for x, q, t in zip(p["shots"], pics, tl):
         sec = t["t1"] - t["t0"]
         frames = min(81, max(33, 4 * round((sec + .15) * 16 / 4) + 1))
-        jobs.append({"id": _key(core.sha(DATA / q["file"]), x["movement"], frames, x["take"], k["style"]), "still": DATA / q["file"], "seconds": sec, "camera": x["camera"],
-                     "prompt": f"{x['movement']} Smooth, natural, lifelike movement. The character keeps exactly the same face, body and clothes. 3D animated film.", "frames": frames, "seed": x["take"]})
+        for shape, name in ((editions.TALL, "file"), (editions.WIDE, "wide")):      # each edition is animated from its own picture
+            jobs.append({"id": _key(core.sha(DATA / q[name]), x["movement"], frames, x["take"], k["style"]), "still": DATA / q[name], "seconds": sec, "camera": x["camera"], "shape": shape, "credit": q.get("credit"),
+                         "prompt": f"{x['movement']} Smooth, natural, lifelike movement. The character keeps exactly the same face, body and clothes. 3D animated film.", "frames": frames, "seed": x["take"]})
     clips = _made("clips", "x").parent
     if LIMITS.get("motion") == "colab":
-        todo = {j["id"]: j for j in jobs if not (clips / f"{j['id']}.mp4").exists()}
+        todo = {j["id"]: j for j in jobs if not j["credit"] and not (clips / f"{j['id']}.mp4").exists()}
         if todo:
             import colab
             d = DATA / "motion" / f"film{f['id']}"
@@ -461,7 +590,7 @@ def motion(db, f: dict, s: dict) -> dict:
             for j in todo.values():
                 (d / "in" / f"{j['id']}.png").write_bytes(j["still"].read_bytes())
             w, h = LIMITS["motion_size"]
-            (d / "job.json").write_text(json.dumps({"items": [{"id": j["id"], "prompt": j["prompt"], "w": w, "h": h, "frames": j["frames"], "seed": j["seed"]} for j in todo.values()]}))
+            (d / "job.json").write_text(json.dumps({"items": [{"id": j["id"], "prompt": j["prompt"], "w": w if j["shape"] == editions.TALL else h, "h": h if j["shape"] == editions.TALL else w, "frames": j["frames"], "seed": j["seed"]} for j in todo.values()]}))
             used = sum(json.loads(r)["units_at_most"] for r in (d.parent / "units.jsonl").read_text().splitlines() if json.loads(r)["job"] == d.name) if (d.parent / "units.jsonl").exists() else 0
             left = LIMITS["motion_units_per_film"] - used
             r = colab.run(d, left) if left >= 4 else {"left": list(todo), "ended": "the units for this film are used"}
@@ -472,15 +601,19 @@ def motion(db, f: dict, s: dict) -> dict:
             if r["left"] and left >= 4 and (f["due"] or "9999") > date.today().isoformat():
                 raise Later(900, f"Waiting for a free graphics card on Colab, {len(r['left'])} shots left")
     out = []
-    for x, j, t in zip(p["shots"], jobs, tl):
-        clip = clips / f"{j['id']}.mp4"
-        real = clip.exists()
-        to = _made("shots", f"{_key('real' if real else 'camera', j['id'], round(j['seconds'] * FPS), '' if real else j['camera'])}.mp4")
-        if not to.exists():
-            fit(clip, j["seconds"], to) if real else camera(j["still"], j["seconds"], j["camera"], to)
-        if not real:
+    for n, (x, t) in enumerate(zip(p["shots"], tl)):
+        made, moving = {}, True
+        for j in jobs[2 * n:2 * n + 2]:
+            clip, size = clips / f"{j['id']}.mp4", editions.SIZE[j["shape"]]
+            real = clip.exists()
+            moving &= real or bool(j["credit"])               # an official poster is a still by nature
+            to = _made("shots", f"{_key('real' if real else 'camera', j['id'], round(j['seconds'] * FPS), '' if real else j['camera'])}.mp4")
+            if not to.exists():
+                fit(clip, j["seconds"], to, size) if real else camera(j["still"], j["seconds"], j["camera"], to, size)
+            made[j["shape"]] = to
+        if not moving:
             still_only.append(t["shot"])
-        out.append({**t, "line": x["line"], "file": _rel(to), "sha256": core.sha(to)})
+        out.append({**t, "line": x["line"], "file": _rel(made[editions.TALL]), "sha256": core.sha(made[editions.TALL]), "wide": _rel(made[editions.WIDE])})
     return {"timeline": out, "camera_only": still_only}
 
 
@@ -508,31 +641,54 @@ def edit(db, f: dict, s: dict) -> dict:
     import subtitles
     from compose import compose
     r, d = s["round"], core.folder(f["id"])
-    p, tl, k = output(db, f["id"], "plan", r), output(db, f["id"], "motion", r)["timeline"], look(f)
+    p, moved, k = output(db, f["id"], "plan", r), output(db, f["id"], "motion", r), look(f)
+    tl, tags = moved["timeline"], [editions.AI] * bool(k.get("realistic")) + [editions.TRIAL] * bool(moved["camera_only"])
     lines, _, end = times(output(db, f["id"], "voice", r)["lines"], p["shots"])
     energy = [[0, p["energy"][0]]] + [[x["start"], max(.1, min(1, e))] for x, e in zip(lines, p["energy"])] + [[end, .2]]
     music = compose(end, _made("music", "x").parent, energy, seed=f["id"], tempo=k.get("tempo", 84))
     effects = [(_sound(q["name"]), t["t0"] + (t["t1"] - t["t0"]) * max(0, min(.95, q["at"])), -13 if q["name"] in ("rain", "wind") else -9)
                for x, t in zip(p["shots"], tl) for q in x["sounds"]]
     track, sound, level = d / "track.wav", d / "sound.wav", d / "level.wav"
-    mix.mix(track, end, [(DATA / x["file"], x["start"]) for x in lines], music, effects)
+    mix.mix(track, end, [(DATA / x["file"], x["start"]) for x in lines if x["file"]], music, effects)
     ff.run("-i", track, "-i", checks.OUTRO, "-filter_complex", "[0:a]aresample=48000,aformat=channel_layouts=stereo[a];[1:a]aresample=48000,aformat=channel_layouts=stereo[b];[a][b]concat=n=2:v=0:a=1[s]",
            "-map", "[s]", "-c:a", "pcm_s24le", sound)
     ff.level(sound, level)
-    words = [{**w, "start": x["start"] + w["start"], "end": x["start"] + w["end"]} for x in lines for w in x["words"]]
-    subs = subtitles.overlay(words, end, d / "subtitles")
-    n, clean, final = len(tl), d / f"clean_r{r}.mp4", d / f"film_r{r}_{f['language']}.mp4"
-    a, b = d / "part1.mp4", d / "part2.mp4"
-    ff.run(*[q for x in tl for q in ("-i", DATA / x["file"])], "-i", checks.OUTRO, "-i", checks.MARK, "-i", level, "-i", subs, "-filter_complex",
+    pics, out = output(db, f["id"], "pictures", r)["shots"], {}
+    for shape, name, key in ((editions.TALL, "", "file"), (editions.WIDE, "_wide", "wide")):
+        clean, final = d / f"clean_r{r}{name}.mp4", d / f"film_r{r}_{f['language']}{name}.mp4"
+        subs = subtitles.overlay(_words(lines, tl, pics, shape), end, d / f"subtitles{name}", shape=shape)
+        _join([DATA / x[key] for x in tl], shape, subs, level, end, clean, final, tags)
+        out.update({key: _rel(final), "clean" if key == "file" else "wide_clean": _rel(clean)})
+    for q in (track, sound, level):
+        q.unlink(missing_ok=True)
+    return out
+
+
+def _words(lines: list[dict], tl: list[dict], pics: list[dict], shape: str) -> list[dict]:
+    """The words with their times in the film. They leave when the pictures of their line end, and stand at the top while a face is at the bottom."""
+    out = []
+    for x in lines:
+        until = max((t["t1"] for t in tl if t["line"] == x["id"]), default=None)
+        for w in x["words"]:
+            a, b = x["start"] + w["start"], x["start"] + w["end"]
+            on = max(range(len(tl)), key=lambda i: min(b, tl[i]["t1"]) - max(a, tl[i]["t0"]))
+            out.append({**w, "start": a, "end": b, "until": until, "high": bool((pics[on].get("high") or {}).get(shape))})
+    return out
+
+
+def _join(shots: list[Path], shape: str, subs: Path, level: Path, end: float, clean: Path, final: Path, tags: list[str] = ()) -> None:
+    """One edition: its shots, subtitles and outro, once without and once with the studio mark. The first shot is the first picture: no logo before it."""
+    n = len(shots)
+    a, b = clean.with_suffix(".part.mp4"), final.with_suffix(".part.mp4")
+    more = [q for t in tags for q in ("-i", editions.label(shape, _made("brand", f"label_{_key(t, shape)}.png"), t))]
+    tag = "".join(f"[t{i}];[t{i}][{n + 4 + i}:v]overlay" for i in range(len(tags)))
+    ff.run(*[q for x in shots for q in ("-i", x)], "-i", editions.outro(shape, _made("brand", "x").parent), "-i", editions.MARK[shape], "-i", level, "-i", subs, *more, "-filter_complex",
            "".join(f"[{i}:v]settb=1/{FPS},setpts=N[c{i}];" for i in range(n)) + "".join(f"[c{i}]" for i in range(n)) + f"concat=n={n}:v=1:a=0,fps={FPS}[v];"
-           f"[v][{n + 3}:v]overlay=eof_action=pass,format=yuv420p,setsar=1[s];[{n}:v]format=yuv420p,setsar=1,fps={FPS}[o];[s][o]concat=n=2:v=1:a=0,split[v1][x];"
+           f"[v][{n + 3}:v]overlay=eof_action=pass{tag},format=yuv420p,setsar=1[s];[{n}:v]format=yuv420p,setsar=1,fps={FPS}[o];[s][o]concat=n=2:v=1:a=0,split[v1][x];"
            f"[x][{n + 1}:v]overlay=enable='lt(t,{end})',format=yuv420p[v2]",
            "-map", "[v1]", *X264, a, "-map", "[v2]", "-map", f"{n + 2}:a", *X264, "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart", b)
     a.replace(clean)
     b.replace(final)
-    for q in (track, sound, level):
-        q.unlink(missing_ok=True)
-    return {"file": _rel(final), "clean": _rel(clean)}
 
 
 def agent(db, f: dict, s: dict) -> claude.Reply:
@@ -543,7 +699,16 @@ def work(db, f: dict, s: dict) -> dict:
     from luxe.runner import output
     if s["name"] == "checks":
         e, v = output(db, f["id"], "edit", s["round"]), output(db, f["id"], "voice", s["round"])
-        return {"checks": [*checks.film(DATA / e["file"], clean=DATA / e["clean"]),
+        p, first = output(db, f["id"], "plan", s["round"]), scenes(script_of(db, f))[0]
+        cache, still, most = _made("brand", "x").parent, output(db, f["id"], "motion", s["round"])["camera_only"], length(db, f)
+        soft = [x["shot"] for x in output(db, f["id"], "pictures", s["round"])["shots"] if x.get("wide_whole")]
+        logo = min(checks.difference(ff.frame(DATA / e["file"], t), ff.frame(checks.OUTRO, 1.5)) for t in (0, 1))
+        return {"checks": [*editions.check(DATA / e["file"], DATA / e["clean"], editions.TALL, cache, most),
+                           *editions.check(DATA / e["wide"], DATA / e["wide_clean"], editions.WIDE, cache, most),
+                           # the owner's rule: a camera that moves over a picture is a trial, never a finished film
+                           {"check": "properly animated", "ok": not still, "value": "every shot" if not still else f"trial only: in shot {', '.join(map(str, still))} nothing moves but the camera"},
+                           {"check": "wide film: every picture is wide", "ok": not soft, "value": "every shot" if not soft else f"shot {', '.join(map(str, soft))} is a tall picture with soft sides"},
+                           {"check": "starts with the hook", "ok": p["shots"][0]["line"] == first["id"] and logo > 6, "value": f"line {first['id']}, no logo before it"},
                            {"check": "voice says the script", "ok": len(v["listen"]) <= 1, "value": "every line" if not v["listen"] else f"listen to line {', '.join(map(str, v['listen']))}"}]}
     return {"voice": voice, "looks": looks, "pictures": stills, "motion": motion, "edit": edit}[s["name"]](db, f, s)
 
@@ -556,6 +721,8 @@ def finish(c, f: dict, rows: dict) -> None:
         new = [str(x["shot"]) for x in tl if x["file"] not in before]
         say.append(f"{rows['plan']['changed']} Made again: {'shot ' + ', '.join(new) if new else 'no shot'}.")
     say += [f"Look at shot {x['shot']}: {x['weak']}" for x in rows["pictures"]["shots"] if x["weak"]]
+    if whole := [str(x["shot"]) for x in rows["pictures"]["shots"] if x.get("wide_whole")]:
+        say.append(f"In the wide film, shot {', '.join(whole)} shows the tall picture with soft sides, because no wide picture came out right.")
     if n := len(rows["motion"]["camera_only"]):
-        say.append(f"In {n} of {len(tl)} shots only the camera moves, not the character.")
-    core.final_ready(c, f["id"], DATA / rows["edit"]["file"], rows["checks"]["checks"], {"timeline": tl}, " ".join(x.strip() for x in say))
+        say.append(f"This is a trial, not a finished film: in {n} of {len(tl)} shots only the camera moves. It carries the word TRIAL and cannot be approved.")
+    core.final_ready(c, f["id"], DATA / rows["edit"]["file"], rows["checks"]["checks"], {"timeline": tl, "editions": {editions.TALL: rows["edit"]["file"], editions.WIDE: rows["edit"]["wide"]}}, " ".join(x.strip() for x in say))

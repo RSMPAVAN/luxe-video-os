@@ -185,3 +185,10 @@ def test_the_owners_comments_reach_the_writer_of_the_next_film(room):
     n = len(seen)
     go()
     assert len(seen) == n + 4 and all("The dog talks too much" in p and "Too loud" in p for _, p, _ in seen[n:])
+
+
+def test_only_the_sunday_special_may_be_longer():
+    s = {"lines": [{"te": "oka " * 14, "te_script": "ఒక " * 14, "en": "x", "picture": "x", "action": "x", "seconds": 0} for _ in range(18)]}
+    assert "60 to 180 seconds" in story.length({"format": "movie_reviews", "mode": "sunday"}) and "30 to 60 seconds" in story.length({"format": "movie_reviews", "mode": "public"})
+    long = lambda mode: [x for x in story.script_faults({"format": "movie_reviews", "mode": mode}, s) if "This show" in x]
+    assert long("mine") and not long("sunday")

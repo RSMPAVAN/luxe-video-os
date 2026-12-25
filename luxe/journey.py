@@ -207,6 +207,8 @@ def _states(f: dict, d: dict, table: list) -> tuple[str, str, dict | None, dict[
         elif i < h:
             if sid in YES:
                 out[sid] = "done" if _approved(d, YES[sid]) else "skipped"
+            elif any(s["status"] != "done" for s in now):     # the voices are made before the pictures, so an earlier stage can still be ahead
+                out[sid] = "skipped" if off else "later"
             else:
                 out[sid] = "done" if own or sid in ("idea", "found", "ready") else "skipped"
         elif now and all(s["status"] == "done" for s in now):
@@ -216,7 +218,7 @@ def _states(f: dict, d: dict, table: list) -> tuple[str, str, dict | None, dict[
         else:
             out[sid] = "skipped" if off else "later"
     if state != "next" and not off and state != "blocked":
-        n = next((sid for sid in ids[h + 1:] if out[sid] == "later"), None)
+        n = next((sid for sid in ids if out[sid] == "later"), None)
         if n:
             out[n] = "next"
     return here, state, step, out

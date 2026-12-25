@@ -4,6 +4,8 @@ length: "30 to 60 seconds"
 order: 6
 seconds: [30, 60]          # the whole film with its ending
 words: [55, 125]           # spoken Telugu words
+modes:                     # a kind of film with its own length. look.yaml allows the same seconds
+  sunday: {seconds: [60, 180], words: [110, 330]}
 steps:                     # which persona works in which step of the writing
   research: [Movie researcher]
   ideas: [Review writer]

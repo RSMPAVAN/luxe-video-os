@@ -146,3 +146,20 @@ def test_every_answer_says_what_he_does_now_and_what_comes_next(studio):
     assert "script" in x["needs"] and "film is made" in x["then"] and "2027-01-15" in x["then"]
     b = {**studio.film(i), "kind": "bulletin", "status": "final_wait"}
     assert "do not answer" in journey.then(b) and "10 days" in journey.then({**b, "kind": "film", "status": "in_reserve"})
+
+
+def test_pictures_are_not_done_while_the_voices_are_made_first(web):
+    s, c = web
+    i = s.begin()
+    s.drain(s.runner())
+    s.yes(i, "script")
+    with s.db.tx() as x:                                      # the order of the real films: plan, voice, looks, pictures
+        x.execute("DELETE FROM steps WHERE film_id=? AND round=(SELECT round FROM films WHERE id=?) AND status='queued'", (i, i))
+        for n, st in (("plan", "done"), ("voice", "queued"), ("looks", "queued"), ("pictures", "queued"), ("motion", "queued"), ("edit", "queued"), ("checks", "queued")):
+            x.execute("INSERT INTO steps(film_id,round,name,kind,status,output) SELECT id,round,?,'work',?,'{}' FROM films WHERE id=? ON CONFLICT DO UPDATE SET status=excluded.status", (n, st, i))
+    j, st = see(c, i)
+    assert (j["here"], st["sound"]["state"], st["places"]["state"], st["shots"]["state"]) == ("sound", "queued", "next", "later")
+    with s.db.tx() as x:
+        x.execute("UPDATE steps SET status='done' WHERE film_id=? AND name IN('voice','looks')", (i,))
+    j, st = see(c, i)
+    assert (j["here"], st["sound"]["state"], st["places"]["state"], st["edit"]["state"]) == ("shots", "done", "done", "next")

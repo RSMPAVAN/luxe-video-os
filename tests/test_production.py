@@ -18,7 +18,7 @@ def shot(line, share=1, **k):
 
 
 def plan(**k):
-    return {"people": [], "places": [], "energy": [.2, .5, .3], "voices": [{"speaker": "Dog", "voice": "te_dog_a", "size": 1}, {"speaker": "Cat", "voice": "te_cat_a", "size": 1}],
+    return {"people": [], "places": [], "energy": [.2, .5, .3], "voices": [{"speaker": "Dog", "voice": "gem_dog", "size": 1}, {"speaker": "Cat", "voice": "gem_cat", "size": 1}],
             "shots": [shot(1, .5), shot(1, .5), shot(2), shot(3)], "changed": "", **k}
 
 
@@ -33,16 +33,17 @@ def test_every_show_has_a_look_and_real_voices():
     for name in ("explainers", "animals", "potta_man", "movie_reviews"):
         k = yaml.safe_load((ROOT / "packs" / name / "look.yaml").read_text())
         p._known(k)
-        for v in [*k["voices"], *k["cast"].values(), *k["english"].values()]:
-            assert v in all_, (name, v)
+        for v in [*k["voices"], *k["cast"].values()]:         # the owner refused the first free voices, so no show may name one
+            assert v in all_ and all_[v]["engine"] == "gemini", (name, v)
+        assert set(k["cast"].values()) <= set(k["voices"]) and k["realistic"] is False and "english" not in k
 
 
 def test_a_good_plan_passes_and_bad_ones_do_not():
     assert p.problems(plan(), SCRIPT, ANIMALS, KNOWN, NONE) == []
     for wrong, word in [(dict(shots=[shot(1), shot(2)]), "Every script line"), (dict(shots=[shot(1, .5), shot(2), shot(3)]), "add up"),
                         (dict(shots=[shot(1, who=["lion"]), shot(2), shot(3)]), "lion"), (dict(shots=[shot(1, place="moon"), shot(2), shot(3)]), "moon"),
-                        (dict(voices=[{"speaker": "Dog", "voice": "te_dog_a", "size": 1}]), "Cat has no voice"),
-                        (dict(voices=[{"speaker": "Dog", "voice": "te_dog_a", "size": 1}, {"speaker": "Cat", "voice": "te_dog_a", "size": 1}]), "same voice"),
+                        (dict(voices=[{"speaker": "Dog", "voice": "gem_dog", "size": 1}]), "Cat has no voice"),
+                        (dict(voices=[{"speaker": "Dog", "voice": "gem_dog", "size": 1}, {"speaker": "Cat", "voice": "gem_dog", "size": 1}]), "same voice"),
                         (dict(shots=[shot(1, poses=[{"who": "dog", "pose": "flying", "face": "sad"}]), shot(2), shot(3)]), "flying")]:
         assert word in " ".join(p.problems(plan(**wrong), SCRIPT, ANIMALS, KNOWN, NONE)), wrong
 
@@ -64,14 +65,17 @@ def film(studio, monkeypatch, tmp_path):
     """A film with an approved script. Voices, pictures and Claude are fakes."""
     from luxe import checks, ff
     p._tools()
-    import compose, mix, pictures, speak, subtitles  # noqa: E401
+    import colab, gemini, compose, mix, pictures, speak, subtitles  # noqa: E401
     s, seen = studio, {"judged": 0, "bad": set(), "limit": False}
     with s.db.tx() as c:
         c.execute("INSERT INTO shows(id,name,format) VALUES('farm','Farm','animals')")
         i = core.new_film(c, kind="film", show="farm", title="T", due="2099-01-01")
         core.script_ready(c, i, SCRIPT)
 
-    def say(lines, cast, out):
+    def say(lines, cast, out, raw=None):
+        seen["cast"], seen["said"] = cast, lines
+        if seen.get("busy"):
+            raise gemini.Busy("slow down", seen["busy"])
         res = []
         for x in lines:
             f = tmp_path / f"v{x['id']}.wav"
@@ -81,10 +85,10 @@ def film(studio, monkeypatch, tmp_path):
         return res
 
     def paint(words, refs=(), seed=1, size=(576, 1024), run=None):
-        q = p.DATA / "cache" / f"{p._key(words, seed)}.png"
+        q = p.DATA / "cache" / f"{p._key(words, seed, [str(r) for r in refs], size)}.png"
         q.parent.mkdir(parents=True, exist_ok=True)
         if not q.exists():
-            Image.effect_noise((576, 1024), 60).convert("RGB").save(q)
+            Image.effect_noise(size, 60).convert("RGB").save(q)
         return q
 
     def judge(files, shot, ask=None):
@@ -101,16 +105,32 @@ def film(studio, monkeypatch, tmp_path):
         ff.run("-f", "lavfi", "-i", f"sine=f=110:d={sec}:r=48000", f)
         return f
 
-    def subs(words, sec, out, script="roman"):
+    def subs(words, sec, out, script="roman", shape="9:16"):
+        seen.setdefault("words", {})[shape], wh = words, 'x'.join(map(str, subtitles.SHAPES[shape]['size']))
         f = out.with_suffix(".mov")
-        ff.run("-f", "lavfi", "-i", f"color=black@0.0:s=1080x1920:r=30:d={sec},format=rgba", "-c:v", "qtrle", f)
+        ff.run("-f", "lavfi", "-i", f"color=black@0.0:s={wh}:r=30:d={sec},format=rgba", "-c:v", "qtrle", f)
         return f
 
     def ask(prompt, *, schema=None, **k):
         if "Animation Director" in prompt:
             return claude.Reply(ok=True, data=seen.get("plan") or plan())
+        if "Subtitles must not cover faces" in prompt:
+            box = lambda a, b: [{"shot": n, "top": a if n == 3 else 0, "bottom": b if n == 3 else 0} for n in range(1, 5)]
+            return claude.Reply(ok=True, data={"tall": box(.3, .75), "wide": box(.2, .6)})
         return claude.Reply(ok=True, data={"picture": "simpler words"})
 
+    def animate(d, units):
+        """Colab is replaced: it brings back a short real clip for every picture."""
+        import hashlib
+        (d / "out").mkdir(exist_ok=True)
+        for x in json.loads((d / "job.json").read_text())["items"]:
+            v = d / "out" / f"{x['id']}.mp4"
+            ff.run("-f", "lavfi", "-i", f"testsrc2=s={'108x192' if x['h'] > x['w'] else '192x108'}:r=16:d=5", "-pix_fmt", "yuv420p", v)
+            (d / "out" / f"{x['id']}.json").write_text(json.dumps({"sha256": hashlib.sha256(v.read_bytes()).hexdigest()}))
+        return {"left": [], "ended": "done"}
+
+    monkeypatch.setitem(p.LIMITS, "motion", "colab")
+    monkeypatch.setattr(colab, "run", animate)
     monkeypatch.setattr(speak, "speak", say)
     monkeypatch.setattr(pictures, "picture", paint)
     monkeypatch.setattr(pictures, "judge", judge)
@@ -131,7 +151,9 @@ def test_a_story_film_from_yes_to_rework(film):
     s.drain(r)
     assert s.status(i) == "final_wait", s.film(i)["blocked_why"]
     one = json.loads(s.ver(i, "final")["meta"])["timeline"]
-    assert len(one) == 4 and "only the camera moves" in s.ver(i, "final")["change_plan"]
+    assert len(one) == 4 and "only the camera moves" not in s.ver(i, "final")["change_plan"]
+    from luxe.runner import output
+    assert output(s.db, i, "motion")["camera_only"] == [] and all(t["wide"] != t["file"] for t in one)     # both shapes are animated, each from its own picture
     # one comment on one moment: only that shot is made again
     new = plan(changed="Shot 3 is made again, softer.")
     new["shots"][2] = shot(2, take=2)
@@ -189,3 +211,22 @@ def test_no_free_card_waits(film, monkeypatch):
     s.drain(s.runner())
     st = s.db.one("SELECT * FROM steps WHERE film_id=? AND name='motion'", seen["id"])
     assert st["status"] == "queued" and st["tries"] == 0 and "free graphics card" in st["error"] and s.status(seen["id"]) == "producing"
+
+
+def test_a_film_where_only_the_camera_moves_is_a_trial_and_can_not_be_approved(film, monkeypatch):
+    s, seen = film
+    monkeypatch.setitem(p.LIMITS, "motion", "camera")
+    s.yes(seen["id"], "script")
+    s.drain(s.runner())
+    v = s.ver(seen["id"], "final")
+    bad = [x["check"] for x in json.loads(v["checks"]) if not x["ok"]]
+    assert bad == ["properly animated"] and s.status(seen["id"]) == "blocked" and "This is a trial, not a finished film" in v["change_plan"]
+    with pytest.raises(core.Refused):
+        s.yes(seen["id"], "final")
+
+
+def test_a_poster_is_short_real_and_has_nobody_in_it():
+    k = lambda **q: " ".join(p.problems(plan(shots=[shot(1, .5), shot(1, .5), shot(2, who=[], **q), shot(3)]), SCRIPT, ANIMALS, KNOWN, NONE, 1))
+    assert k(poster=1) == "" and "poster" in k(poster=2) and "poster" in " ".join(p.problems(plan(shots=[shot(1, poster=1), shot(2), shot(3)]), SCRIPT, ANIMALS, KNOWN, NONE, 1))
+    slow = {"lines": [{**LINES[0], "te": "", "seconds": 8}, *LINES[1:]]}
+    assert "at most 3.5 seconds" in " ".join(p.problems(plan(shots=[shot(1, who=[], poster=1), shot(2), shot(3)]), slow, ANIMALS, KNOWN, NONE, 1))

@@ -35,7 +35,7 @@ LINE = _obj(speaker=S, te=S, te_script=S, en=S, factual=B, sources=_list(I), pic
 HOOK = _obj(te=S, te_script=S, en=S, why=S)
 STORY = _obj(type=S, area=S, lead=S, want=S, problem=S, place=S, twist=S, ending=S, punchline=S, format=S)
 POST = _obj(title=S, summary=S, hashtags=_list(S, 3, 8))
-WHOLE = dict(title=S, characters=_list(S), place=S, time=S, hooks=_list(HOOK, 3, 3), best_hook={"type": "integer", "minimum": 0, "maximum": 2}, story=STORY, lines=_list(LINE, 6, 24), next_hook=S, post=POST)
+WHOLE = dict(title=S, characters=_list(S), place=S, time=S, hooks=_list(HOOK, 3, 3), best_hook={"type": "integer", "minimum": 0, "maximum": 2}, story=STORY, lines=_list(LINE, 6, 40), next_hook=S, post=POST)
 FACTS = _obj(facts=_list(FACT, 4, 16), careful=S)
 IDEAS = _obj(options=_list(_obj(hook=S, story=S, why_it_holds=S, risk=S, problem=S, twist=S, ending=S, punchline=S), 3, 20), pick=I, why=S)
 SCRIPT = _obj(**WHOLE)
@@ -113,7 +113,8 @@ def _brief(db, f: dict) -> str:
 # ---------------------------------------------------------------------------------------------- what the show asks for
 def pack(f: dict) -> dict:
     p = ROOT / "packs" / f["format"] / "pack.yaml"
-    return yaml.safe_load(p.read_text()) if p.exists() else {}
+    k = yaml.safe_load(p.read_text()) if p.exists() else {}
+    return {**k, **(k.get("modes") or {}).get(f.get("mode"), {})}
 
 
 def persona(f: dict, step: str) -> str:
@@ -272,6 +273,9 @@ def agent(db, f: dict, s: dict) -> claude.Reply:
     from luxe.runner import output
     if s["name"] == "plan":
         return production.agent(db, f, s)
+    if f["format"] == "movie_reviews":                        # the Sunday special may be longer
+        from luxe.wings import movies
+        f = {**f, "mode": (movies.link(db, f["id"]) or {}).get("mode")}
     if f["show"] == "explainers":                             # a format that cannot be used is said before any work is done
         from luxe.wings import memory
         if bad := memory.format_of(lambda q, a: db.all(q, *a), f["id"])[1]:

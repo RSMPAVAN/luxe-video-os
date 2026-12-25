@@ -3,6 +3,58 @@
 # pitch: below 1 the tune is lower while the body of the voice stays. Only bhava and kokoro.
 # lively: above 1 the voice rises and falls more, below 1 it is flatter. Only bhava and kokoro.
 # blend: mixes several stock timbres, so the result is a designed voice that belongs to no single person.
+# Gemini, with the owner's own free key. The first eight are the voices he approved on 25 December 2026, same voice and same words
+# as in scripts/connect_voice.py. They act, so they have a style in words and no size or pace. One line is one request.
+gem_story:
+  {lang: te, engine: gemini, voice: Algieba, role: storyteller, style: "A warm friendly storyteller, curious, small pauses before surprises.",
+   licence: "commercial use allowed: Google's terms are for business use and Google claims no ownership of the result, read 25 December 2026", credit: "Google Gemini"}
+gem_news:
+  {lang: te, engine: gemini, voice: Kore, role: news anchor, style: "A calm clear news presenter, friendly and exact.",
+   licence: "commercial use allowed: Google's terms are for business use and Google claims no ownership of the result, read 25 December 2026", credit: "Google Gemini"}
+gem_potta:
+  {lang: te, engine: gemini, voice: Zubenelgenubi, role: POTTA MAN, style: "A lazy, funny, relaxed man who loves food and is sure of himself.",
+   licence: "commercial use allowed: Google's terms are for business use and Google claims no ownership of the result, read 25 December 2026", credit: "Google Gemini"}
+gem_movie:
+  {lang: te, engine: gemini, voice: Algenib, role: movie, style: "A big excited film fan talking to his friends.",
+   licence: "commercial use allowed: Google's terms are for business use and Google claims no ownership of the result, read 25 December 2026", credit: "Google Gemini"}
+gem_dog:
+  {lang: te, engine: gemini, voice: Puck, role: dog, style: "A small excited puppy in a cartoon, quick, brave and scared at once.",
+   licence: "commercial use allowed: Google's terms are for business use and Google claims no ownership of the result, read 25 December 2026", credit: "Google Gemini"}
+gem_cat:
+  {lang: te, engine: gemini, voice: Despina, role: cat, style: "A bored sleepy cat in a cartoon, dry and slow.",
+   licence: "commercial use allowed: Google's terms are for business use and Google claims no ownership of the result, read 25 December 2026", credit: "Google Gemini"}
+gem_cow:
+  {lang: te, engine: gemini, voice: Sulafat, role: cow, style: "A loving motherly cow in a cartoon, soft and slow.",
+   licence: "commercial use allowed: Google's terms are for business use and Google claims no ownership of the result, read 25 December 2026", credit: "Google Gemini"}
+gem_buffalo:
+  {lang: te, engine: gemini, voice: Charon, role: buffalo, style: "A huge calm buffalo in a cartoon, very deep, very slow, nothing worries him.",
+   licence: "commercial use allowed: Google's terms are for business use and Google claims no ownership of the result, read 25 December 2026", credit: "Google Gemini"}
+# Side people. The owner has not heard these one by one yet.
+gem_woman:
+  {lang: te, engine: gemini, voice: Aoede, role: woman, style: "A grown woman in the middle of her day, lively and direct.",
+   licence: "commercial use allowed: Google's terms are for business use and Google claims no ownership of the result, read 25 December 2026", credit: "Google Gemini"}
+gem_woman_2:
+  {lang: te, engine: gemini, voice: Vindemiatrix, role: woman, style: "A quiet, kind woman who thinks before she speaks.",
+   licence: "commercial use allowed: Google's terms are for business use and Google claims no ownership of the result, read 25 December 2026", credit: "Google Gemini"}
+gem_man:
+  {lang: te, engine: gemini, voice: Achird, role: man, style: "An ordinary friendly man, talking to someone he knows.",
+   licence: "commercial use allowed: Google's terms are for business use and Google claims no ownership of the result, read 25 December 2026", credit: "Google Gemini"}
+gem_man_2:
+  {lang: te, engine: gemini, voice: Alnilam, role: man, style: "A firm man who is used to being obeyed.",
+   licence: "commercial use allowed: Google's terms are for business use and Google claims no ownership of the result, read 25 December 2026", credit: "Google Gemini"}
+gem_old_woman:
+  {lang: te, engine: gemini, voice: Gacrux, role: older woman, style: "An old grandmother with a dry, slightly shaky voice, slow and sure.",
+   licence: "commercial use allowed: Google's terms are for business use and Google claims no ownership of the result, read 25 December 2026", credit: "Google Gemini"}
+gem_old_man:
+  {lang: te, engine: gemini, voice: Rasalgethi, role: older man, style: "An old man with a rough, slow voice, who has seen everything.",
+   licence: "commercial use allowed: Google's terms are for business use and Google claims no ownership of the result, read 25 December 2026", credit: "Google Gemini"}
+gem_young_woman:
+  {lang: te, engine: gemini, voice: Leda, role: young person, style: "A young woman of twenty, quick and bright.",
+   licence: "commercial use allowed: Google's terms are for business use and Google claims no ownership of the result, read 25 December 2026", credit: "Google Gemini"}
+gem_young_man:
+  {lang: te, engine: gemini, voice: Sadachbia, role: young person, style: "A young man of twenty, quick, restless and full of energy.",
+   licence: "commercial use allowed: Google's terms are for business use and Google claims no ownership of the result, read 25 December 2026", credit: "Google Gemini"}
+# The free models on the Mac. The owner did not like the Telugu ones: kept for old films and tests, no show uses them.
 te_story_tiny:
   {lang: te, engine: tiny, model: tiny-te, voice: male, size: 0.88, pace: 0.96, role: storyteller,
    licence: "CC-BY-4.0, commercial use allowed with credit; vocoder MIT", credit: "Indic Tiny TTS Telugu (Sulabh Katiyar), Rasa dataset (AI4Bharat)"}

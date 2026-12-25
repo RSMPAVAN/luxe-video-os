@@ -16,7 +16,7 @@ import models
 def main(job_file: str) -> None:
     job = json.loads(Path(job_file).read_text(encoding="utf-8"))
     for ln in job["lines"]:
-        v = ln["voice"]
+        v = {**ln["voice"], **({"raw": ln["raw"]} if ln.get("raw") else {})}
         t0 = time.time()
         x = models.make(ln["spoken"], v)
         x = models.level(x, ln["lufs"])
