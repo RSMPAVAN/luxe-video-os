@@ -64,14 +64,25 @@ def test_the_wide_outro_shows_the_whole_mark(tmp_path):
     assert all(abs(n) <= 2 for n in (b[0] - a[0] - 420, b[2] - a[2] - 420, b[1] - a[1] + 420, b[3] - a[3] + 420))
 
 
-def test_when_no_wide_picture_is_right_the_film_is_not_finished(film):
+def test_when_no_wide_picture_is_right_the_film_is_not_finished(film, monkeypatch):
     s, seen = film
+    import pictures
+    seeds, paint = [], pictures.picture
+    monkeypatch.setattr(pictures, "picture", lambda words, refs=(), seed=1, size=(576, 1024), run=None: (seeds.append(seed) if size[0] > size[1] else None) or paint(words, refs, seed, size))
     seen["seam"] = True                                       # the check of the painted sides says no each time
     s.yes(seen["id"], "script")
     s.drain(s.runner())
     v = s.ver(seen["id"], "final")
     assert s.status(seen["id"]) == "blocked" and [x["check"] for x in json.loads(v["checks"]) if not x["ok"]] == ["wide film: every picture is wide"]
     assert "In the wide film, shot 1, 2, 3, 4 shows the tall picture" in v["change_plan"]
+    # this fault has a step that can mend it: the pictures are made again, with new seeds, and then the film is right
+    before, asked = set(seeds), seen["sides"]
+    seen["seam"] = False
+    core.try_again(s.db, seen["id"])
+    assert s.status(seen["id"]) == "producing"
+    s.drain(s.runner())
+    assert s.status(seen["id"]) == "final_wait" and s.ver(seen["id"], "final")["number"] == v["number"] + 1
+    assert set(seeds) - before == {11} and seen["sides"] == asked + 3, "one new picture each (shots 1 and 2 are the same picture), and the refused ones are not looked at again"
 
 
 def test_empty_sides_are_seen(tmp_path):
@@ -172,9 +183,3 @@ def test_waiting_for_the_free_voices_costs_no_try(film):
     seen["busy"], s.t = 0, s.t + 3601
     s.drain(r)
     assert s.status(seen["id"]) == "final_wait"
-    # this fault has a step that can mend it: the pictures are made again, with new seeds, and then the film is right
-    seen["seam"] = False
-    core.try_again(s.db, seen["id"])
-    assert s.status(seen["id"]) == "producing"
-    s.drain(s.runner())
-    assert s.status(seen["id"]) == "final_wait" and s.ver(seen["id"], "final")["number"] == v["number"] + 1

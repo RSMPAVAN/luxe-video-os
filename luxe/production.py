@@ -643,7 +643,7 @@ def stills(db, f: dict, s: dict) -> dict:
         if not good:
             raise Fixable(f"Shot {n} has no usable picture: {seen[-1]['faults']}")
         weak = "" if good.get("passed", True) else good["faults"]     # a small fault is told to the owner
-        wide, whole = _wide(x["picture"], good["file"], first, places.get(x["place"], {}).get("look", ""))
+        wide, whole = _wide(x["picture"], good["file"], first, places.get(x["place"], {}).get("look", ""), _variant(s))
         painted.append({editions.TALL: Path(good["file"]), editions.WIDE: wide})
         out.append({"shot": n, "file": _rel(good["file"]), "score": good["score"], "weak": weak, "tries": len(seen), "wide": _rel(wide), "wide_whole": whole})
     for shape, seen in _faces(f, painted).items():
@@ -670,9 +670,10 @@ def _sides(picture: Path) -> bool:
     return r.data["seam"] is False and r.data["same_light"] is True and r.data["somebody_new"] is False and r.data["same_place"] is True
 
 
-def _wide(words: str, tall: str | Path, first: int, place: str) -> tuple[Path, bool]:
+def _wide(words: str, tall: str | Path, first: int, place: str, variant: int = 0) -> tuple[Path, bool]:
     """The tall picture grows to the left and to the right. Only the sides are painted: the middle is laid back over them, so the characters stay
-    exactly the ones that were checked. True if no try was right and the tall picture is shown whole, with soft sides."""
+    exactly the ones that were checked. True if no try was right and the tall picture is shown whole, with soft sides.
+    variant: how many tries of the step went before. Sides that passed then are kept, sides that were refused are painted with new seeds."""
     import pictures
     key = _key(core.sha(Path(tall)))
     canvas = editions.room(Path(tall), _made("wide", f"room_{key}.png"))
@@ -684,13 +685,14 @@ def _wide(words: str, tall: str | Path, first: int, place: str) -> tuple[Path, b
             f"The light, the darkness, the time of day and the colour of the walls are exactly those of the painted middle{': ' + light if light else '.'} "
             "Everything runs on from the painted middle without a break, with the same softness. Only things that belong to this place, nothing from outside it. "
             "One single seamless wide picture, no grey left, no visible edge, no frame, no border. The middle stays exactly as it is.")
-    for seed in range(first, first + 4):
+    old = [first + 10 * v + n for v in range(variant) for n in range(4)]
+    for seed in [*old, *range(first + 10 * variant, first + 10 * variant + 4)]:
         raw = Path(pictures.picture(text, [str(canvas)], seed, editions.PAINT[editions.WIDE]))
         if editions.unfilled(raw):
             continue
         p = editions.join(raw, canvas, _made("wide", f"joined_{_key(core.sha(raw), key)}.png"))
         good = p.with_suffix(".good")                         # a picture that passed is not asked about again
-        if good.exists() or _sides(p):
+        if good.exists() or (seed not in old and _sides(p)):
             good.touch()
             return p, False
     return editions.whole(Path(tall), _made("wide", f"{key}.png")), True
