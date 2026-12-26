@@ -646,7 +646,8 @@ def motion(db, f: dict, s: dict) -> dict:
                          "prompt": f"{x['movement']} Smooth, natural, lifelike movement. The character keeps exactly the same face, body and clothes. 3D animated film.", "frames": frames, "seed": x["take"]})
     clips = _made("clips", "x").parent
     if LIMITS.get("motion") == "colab":
-        todo = {j["id"]: j for j in jobs if not j["credit"] and not (clips / f"{j['id']}.mp4").exists()}
+        # the tall ones first: if the units end early, at least the film for phones moves in every shot
+        todo = {j["id"]: j for j in sorted(jobs, key=lambda j: j["shape"] != editions.TALL) if not j["credit"] and not (clips / f"{j['id']}.mp4").exists()}
         if todo:
             import colab
             d = DATA / "motion" / f"film{f['id']}"

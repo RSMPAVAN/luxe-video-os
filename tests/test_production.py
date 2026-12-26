@@ -126,6 +126,8 @@ def film(studio, monkeypatch, tmp_path):
         """Colab is replaced: it brings back a short real clip for every picture."""
         import hashlib
         (d / "out").mkdir(exist_ok=True)
+        tall = [x["h"] > x["w"] for x in json.loads((d / "job.json").read_text())["items"]]
+        assert tall == sorted(tall, reverse=True)             # the film for phones first
         for x in json.loads((d / "job.json").read_text())["items"]:
             v = d / "out" / f"{x['id']}.mp4"
             ff.run("-f", "lavfi", "-i", f"testsrc2=s={'108x192' if x['h'] > x['w'] else '192x108'}:r=16:d=5", "-pix_fmt", "yuv420p", v)
