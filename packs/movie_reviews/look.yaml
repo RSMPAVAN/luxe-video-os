@@ -14,8 +14,9 @@ people:
     refs:
       - {image: data/characters/reviewer/sheet.png, crop: [430, 0, 150, 380], height: 768}
       - {image: data/characters/reviewer/sheet.png, crop: [1340, 0, 332, 384], height: 512}
-voices: [gem_movie, gem_story, gem_woman, gem_woman_2, gem_man, gem_man_2, gem_old_woman, gem_old_man, gem_young_woman, gem_young_man]
-cast: {Presenter: gem_movie, Reviewer: gem_movie, Narrator: gem_story}
+voices: [el_movie, el_story_c, el_woman, el_woman_2, el_young_woman, el_man, el_man_2, el_man_deep, el_man_calm]
+cast: {Presenter: el_movie, Reviewer: el_movie, Narrator: el_story_c}
+swap: {gem_movie: el_movie, gem_story: el_story_c, gem_woman: el_woman, gem_woman_2: el_woman_2, gem_young_woman: el_young_woman, gem_man: el_man, gem_man_2: el_man_2, gem_old_man: el_man_deep, gem_young_man: el_man_calm, gem_old_woman: el_woman_b}      # plans made before 26 December 2026
 tempo: 100
 realistic: false      # true burns a small AI label into the film
 long: {sunday: [30, 180]}      # seconds. Only the Sunday special may be longer than the other films

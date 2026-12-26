@@ -13,7 +13,8 @@ A dog, a cat, a cow and a buffalo live in one old Telugu house, and a new 1-minu
 
 ## Style
 - Soft, cute 3D film look, with real animal bodies and no clothes.
-- Expressions, body language and natural animal sounds come first. Telugu dialogue is allowed when it helps.
+- Expressions and body language come first. Telugu dialogue is allowed when it helps.
+- What an animal says is normal, simple Telugu words. Never write its own cry (bow bow, meow, moo, amba, a grunt) in `te`, `te_script` or `en`. The voice itself already sounds like a cartoon animal, not like a human.
 - Not only comedy: also fights, teasing, care and cute love, all from real animal behaviour.
 - Any place or setting the story needs.
 

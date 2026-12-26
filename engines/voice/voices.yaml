@@ -95,6 +95,26 @@ el_man_deep:
 el_man_calm:
   {lang: te, engine: elevenlabs, voice: Rpaq39gNoOnmkx1rWLyr, role: man,
    licence: "ElevenLabs voice library, paid Starter plan with commercial licence, read 25 December 2026", credit: "ElevenLabs, Srirama"}
+# Picked by the owner on 26 December 2026. The same speakers as el_man_lively and el_man_calm, so a show with one of these must not list that one too.
+el_movie:
+  {lang: te, engine: elevenlabs, voice: KWTBOTaiQWuN5Fawy3dH, role: movie,
+   licence: "ElevenLabs voice library, paid Starter plan with commercial licence, read 25 December 2026", credit: "ElevenLabs, Gana"}
+el_potta:
+  {lang: te, engine: elevenlabs, voice: Rpaq39gNoOnmkx1rWLyr, role: POTTA MAN,
+   licence: "ElevenLabs voice library, paid Starter plan with commercial licence, read 25 December 2026", credit: "ElevenLabs, Srirama"}
+# The animals: cartoon voices made from a description, they belong to no person. The owner picked Dog 2, Cat 1, Cow 1 and Buffalo 2 on 26 December 2026.
+el_dog:
+  {lang: te, engine: elevenlabs, voice: GLE1o3NhdwZ9xUKG136p, role: dog,
+   licence: "designed with ElevenLabs Voice Design on the paid Starter plan with commercial licence", credit: "ElevenLabs"}
+el_cat:
+  {lang: te, engine: elevenlabs, voice: SMdaf7m3lQqoALkzBBbe, role: cat,
+   licence: "designed with ElevenLabs Voice Design on the paid Starter plan with commercial licence", credit: "ElevenLabs"}
+el_cow:
+  {lang: te, engine: elevenlabs, voice: ipiLidgUy2UXQrKXRtAk, role: cow,
+   licence: "designed with ElevenLabs Voice Design on the paid Starter plan with commercial licence", credit: "ElevenLabs"}
+el_buffalo:
+  {lang: te, engine: elevenlabs, voice: aGFfjnRI9iqRIlhHVdVN, role: buffalo,
+   licence: "designed with ElevenLabs Voice Design on the paid Starter plan with commercial licence", credit: "ElevenLabs"}
 # The free models on the Mac. The owner did not like the Telugu ones: kept for old films and tests, no show uses them.
 te_story_tiny:
   {lang: te, engine: tiny, model: tiny-te, voice: male, size: 0.88, pace: 0.96, role: storyteller,

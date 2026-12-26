@@ -14,7 +14,8 @@ people:
     refs:
       - {image: data/characters/reviewer/sheet.png, crop: [430, 0, 150, 380], height: 768}
       - {image: data/characters/reviewer/sheet.png, crop: [1340, 0, 332, 384], height: 512}
-voices: [gem_dog, gem_cat, gem_cow, gem_buffalo, gem_potta, gem_movie, gem_story, gem_woman, gem_woman_2, gem_man, gem_man_2, gem_old_woman, gem_old_man, gem_young_woman, gem_young_man]
-cast: {Dog: gem_dog, Cat: gem_cat, Cow: gem_cow, Buffalo: gem_buffalo, POTTA MAN: gem_potta, Potta Man: gem_potta, Movie reviewer: gem_movie, Narrator: gem_story}
+voices: [el_dog, el_cat, el_cow, el_buffalo, el_potta, el_movie, el_story_c, gem_woman, gem_woman_2, gem_man, gem_man_2, gem_old_woman, gem_old_man, gem_young_woman, gem_young_man]
+cast: {Dog: el_dog, Cat: el_cat, Cow: el_cow, Buffalo: el_buffalo, POTTA MAN: el_potta, Potta Man: el_potta, Movie reviewer: el_movie, Narrator: el_story_c}
+swap: {gem_dog: el_dog, gem_cat: el_cat, gem_cow: el_cow, gem_buffalo: el_buffalo, gem_potta: el_potta, gem_movie: el_movie, gem_story: el_story_c}      # plans made before 26 December 2026
 tempo: 92
 realistic: false      # true burns a small AI label into the film

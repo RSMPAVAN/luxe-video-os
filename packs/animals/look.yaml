@@ -6,7 +6,8 @@ rules: |
 no_poses: [back, side]
 characters: [dog, cat, cow, buffalo]
 places: [outside, yard, inside, mud]
-voices: [gem_dog, gem_cat, gem_cow, gem_buffalo, gem_story, gem_woman, gem_woman_2, gem_man, gem_man_2, gem_old_woman, gem_old_man, gem_young_woman, gem_young_man]
-cast: {Dog: gem_dog, Cat: gem_cat, Cow: gem_cow, Buffalo: gem_buffalo, Narrator: gem_story}
+voices: [el_dog, el_cat, el_cow, el_buffalo, el_story_c, el_woman, el_woman_2, el_young_woman, el_man, el_man_2, el_man_deep, el_man_lively, el_man_calm]
+cast: {Dog: el_dog, Cat: el_cat, Cow: el_cow, Buffalo: el_buffalo, Narrator: el_story_c}
+swap: {gem_dog: el_dog, gem_cat: el_cat, gem_cow: el_cow, gem_buffalo: el_buffalo, gem_story: el_story_c, gem_woman: el_woman, gem_woman_2: el_woman_2, gem_young_woman: el_young_woman, gem_man: el_man, gem_man_2: el_man_2, gem_old_man: el_man_deep, gem_young_man: el_man_lively, gem_old_woman: el_woman_b}      # plans made before 26 December 2026
 tempo: 96
 realistic: false      # true burns a small AI label into the film
