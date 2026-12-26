@@ -7,6 +7,7 @@ from __future__ import annotations
 import hashlib
 import io
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -18,12 +19,15 @@ from pathlib import Path
 HERE = Path(__file__).parent
 UNITS_PER_HOUR = 20.0                                        # used only when Colab does not tell its real rate: never counts too little
 MACHINES = (("--gpu", "A100", "--high-mem"), ("--gpu", "G4"), ("--gpu", "H100"), ("--gpu", "A100"))   # Google often has none of one kind free
+# Google may think for minutes before it gives a card. The tool itself hangs up after 120 s, and a request that is cut off never gets one.
+ANSWER, PATIENCE = 540, 1200                                 # seconds: for one answer, and for one kind of machine with the tool's own second try
 EXE = shutil.which("colab") or str(Path.home() / ".local/bin/colab")
 
 
 def colab(*a: str, timeout: float = 600) -> subprocess.CompletedProcess:
     try:
-        return subprocess.run([EXE, *a], capture_output=True, text=True, timeout=timeout)
+        return subprocess.run([EXE, *a], capture_output=True, text=True, timeout=timeout,
+                              env={**os.environ, "COLAB_CLI_REQUEST_TIMEOUT": str(ANSWER)})
     except subprocess.TimeoutExpired as e:
         return subprocess.CompletedProcess(e.cmd, 124, "", f"no answer in {timeout:g} s")
 
@@ -69,12 +73,13 @@ def run(folder: Path, max_units: float, call=colab, sleep=time.sleep, say=print)
 
     try:
         for m in MACHINES:
-            r = call("new", "-s", name, *m, timeout=240)
+            r = call("new", "-s", name, *m, timeout=PATIENCE)
             if r.returncode == 0:
                 machine = m[1]
                 break
         if not machine:
-            raise RuntimeError(f"no graphics card is free on Colab now: {(r.stderr or r.stdout).strip()[-200:]}")
+            lost = re.search(r"Active assignments:\s*([1-9]\d*)", call("usage").stdout or "")      # given to us after we hung up: it would cost units
+            raise RuntimeError(f"{'A MACHINE MAY STILL RUN on Colab, look there. ' if lost else ''}no graphics card is free on Colab now: {(r.stderr or r.stdout).strip()[-200:]}")
         t0 = time.time()
         if k := re.search(r"Usage rate:\s*([\d.]+)", call("usage").stdout or ""):
             rate = float(k[1]) or rate
