@@ -339,3 +339,21 @@ def test_a_wide_picture_with_a_seam_is_refused_and_the_shot_words_give_the_light
     assert "The place: a lane, red roofs. " in asked[0] and "A dark night sky." in asked[0] and "morning" not in asked[0]
     seen["seam"] = False
     assert p._wide("A door. A dark night sky.", tmp_path / "tall.png", 1, "a lane")[1] is False
+
+
+@pytest.mark.parametrize("over,fits", [(.1, True), (.5, False)])
+def test_a_moment_too_long_takes_a_shorter_breath(film, monkeypatch, over, fits):
+    import speak
+    s, seen = film
+    say, most = speak.speak, p.LIMITS["film_seconds"][1] - p.ff.info(p.checks.OUTRO)["seconds"] - .2
+    each = p.FASTEST * (most - p.LEAD - 3 * p.GAP - p.TAIL + over) / 3
+    monkeypatch.setattr(speak, "speak", lambda *a, **k: [{**x, "seconds": each} for x in say(*a, **k)])
+    s.yes(seen["id"], "script")
+    r = s.runner()
+    for _ in range(4):
+        r.tick("agent") or r.tick("work")
+    out = s.db.one("SELECT output x FROM steps WHERE name='voice' AND film_id=? AND status='done'", seen["id"])
+    assert bool(out) == fits
+    if fits:
+        lines = json.loads(out["x"])["lines"]
+        assert p.TIGHT <= lines[0]["gap"] < p.GAP and p.times(lines, plan()["shots"])[2] <= most + .02

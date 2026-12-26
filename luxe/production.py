@@ -25,6 +25,7 @@ FPS, LEAD, GAP, TAIL, FASTEST = 30, .35, .22, .7, 1.15
 SHARP = 4                                                     # the camera works on a picture this many times larger, so it does not shake
 CAMERA = ["push_in", "pull_back", "left", "right", "up", "down"]
 SOUNDS = ["bark_dog", "meow_cat", "moo_cow", "moo_buffalo", "grunt_buffalo", "bell_cow", "chewing", "rain", "wind"]
+TIGHT = .17                                                   # the shortest breath between two lines, in seconds
 ACTS = ("gem_", "el_")                                        # voices that act from words: used as the owner chose them, never bent
 PERSON = {"legs": 2, "hands": 2, "ears": 2, "eyes": 2}
 X264 = ["-c:v", "libx264", "-preset", "medium", "-crf", "17", "-pix_fmt", "yuv420p", "-r", str(FPS)]
@@ -275,7 +276,7 @@ def times(spoken: list[dict], shots: list[dict]) -> tuple[list[dict], list[dict]
     t, starts, gap = LEAD, [], 0
     for x in spoken:
         starts.append(t)
-        gap = 0 if x.get("silent") else GAP
+        gap = 0 if x.get("silent") else x.get("gap", GAP)
         t += x["seconds"] + gap
     end = t - gap + TAIL
     edges = {x["id"]: (0 if i == 0 else starts[i], starts[i + 1] if i + 1 < len(spoken) else end) for i, x in enumerate(spoken)}
@@ -322,7 +323,11 @@ def voice(db, f: dict, s: dict) -> dict:
     most = length(db, f)[1] - ff.info(checks.OUTRO)["seconds"] - .2
     rest = LEAD + GAP * len(spoken) + TAIL + still
     fast = max(1.0, talk / (most - rest)) if most > rest else 99
-    if fast > k.get("fastest", FASTEST):
+    top, gap = k.get("fastest", FASTEST), GAP
+    if fast > top and spoken:                                 # a moment too long: a slightly shorter breath between the lines, never less than TIGHT
+        gap = GAP - (talk / top - (most - rest)) / len(spoken) - 1e-6
+        fast = top if gap >= TIGHT else fast
+    if fast > top:
         raise RuntimeError(f"The script is too long. It takes {talk + rest:.0f} seconds, and {most:.0f} is the most")
     out = []
     for l in script:
@@ -340,7 +345,7 @@ def voice(db, f: dict, s: dict) -> dict:
         shown = l["te"].split() if te else []
         words = [{"text": a["text"], "start": a["start"] / fast, "end": a["end"] / fast,
                   "show": shown[i] if len(shown) == len(x["words"]) else roman(a["text"]) if te else a["text"]} for i, a in enumerate(x["words"])]
-        out.append({"id": x["id"], "file": _rel(w), "seconds": x["seconds"] / fast, "words": words, "match": x["match"]})
+        out.append({"id": x["id"], "file": _rel(w), "seconds": x["seconds"] / fast, "gap": gap, "words": words, "match": x["match"]})
     return {"lines": out, "cost_usd": round(sum(paid), 4), "faster": round(fast, 3), "listen": [x["id"] for x in out if x["match"] < .6]}
 
 
