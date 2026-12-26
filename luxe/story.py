@@ -8,8 +8,8 @@ import re
 
 import yaml
 
-from luxe import claude, core, production
-from luxe.config import DATA, ROOT
+from luxe import claude, core, pace, production
+from luxe.config import DATA, LIMITS, ROOT
 from luxe.greybox import comments, prev, script_of
 from luxe.ops import untrusted
 
@@ -128,17 +128,18 @@ def persona(f: dict, step: str) -> str:
 def length(f: dict) -> str:
     k = pack(f)
     if not k.get("words"):
-        return "50 to 60 seconds: 100 to 125 Telugu words in all, 8 to 14 lines"
+        return "50 to 60 seconds: 70 to 90 Telugu words in all, 8 to 14 lines"
     (a, b), (lo, hi) = k["seconds"], k["words"]
     return (f"{a} to {b} seconds with silent moments and a 2 second ending of the studio: " + (f"{lo} to {hi}" if lo else f"at most {hi}") + " Telugu words in all")
 
 
-def seconds(script: dict) -> float:
-    """About how long the film gets, with its ending. A silent line says it itself, a spoken one takes about 2.3 words a second."""
-    t = 3.05                                                  # a breath before and after, and the studio's ending
-    for x in script["lines"]:
-        t += .22 + (len(x["te"].split()) / 2.3 if x["te"].strip() else float(x.get("seconds") or 0))
-    return t
+def seconds(script: dict, f: dict | None = None) -> float:
+    """About how long the film gets, with its ending, spoken by the voices of the show. Speech that is a little too long is played faster, up to its limit."""
+    k = pace.look(f or {"format": "brand"})
+    talk, still, n = pace.measure(script["lines"], k)
+    t = pace.seconds(script["lines"], k)
+    most = LIMITS["film_seconds"][1] if not f else pack(f)["seconds"][1]
+    return t if t <= most else max(float(most), t - talk + talk / k.get("fastest", pace.FASTEST))
 
 
 # the owner's rule: no quota, caste or religion, no real parties. Whole words, so that nothing harmless is caught
@@ -163,11 +164,13 @@ def script_faults(f: dict, script: dict) -> list[str]:
                 bad.append("The film must open with the best hook, word for word.")
     if not k.get("words"):
         return bad
-    spoken, t, (a, b), (lo, hi) = sum(len(x["te"].split()) for x in lines), seconds(script), k["seconds"], k["words"]
+    spoken, t, (a, b), (lo, hi) = sum(len(x["te"].split()) for x in lines), seconds(script, f), k["seconds"], k["words"]
     if not lo <= spoken <= hi:
         bad.append(f"It has {spoken} Telugu words. This show has {lo} to {hi}.")
     if not a - 2 <= t <= b + 2:
         bad.append(f"It takes about {t:.0f} seconds. This show takes {a} to {b}. Change words or the seconds of silent lines.")
+    elif why := pace.too_long(lines, pace.look(f), b):
+        bad.append(why)
     bad += [f"Line {n} has more than 16 words. Split it." for n, x in enumerate(lines, 1) if len(x["te"].split()) > 16]
     if k.get("parts"):
         got = [x.get("scene") for x in lines]
@@ -279,7 +282,7 @@ def agent(db, f: dict, s: dict) -> claude.Reply:
     if f["show"] == "explainers":                             # a format that cannot be used is said before any work is done
         from luxe.wings import memory
         if bad := memory.format_of(lambda q, a: db.all(q, *a), f["id"])[1]:
-            return claude.Reply(error=bad)
+            return claude.Reply(error=bad, owner=True)
     brief, step = _brief(db, f), s["name"]
     if step == "research":
         return claude.run(brief + f"\nYou are the Researcher. {persona(f, step)}If the film has no topic yet, find facts that fit the plan of this episode. Search the web and open the pages. Bring 8 to 12 facts that a story can use: odd objects, real people, turning points, "

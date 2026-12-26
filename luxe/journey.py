@@ -6,6 +6,7 @@ from __future__ import annotations
 import json
 import sqlite3
 
+from luxe import trouble
 from luxe.config import DATA
 from luxe.db import DB, NEWS
 
@@ -41,6 +42,7 @@ STEPS = {
     "script": ("script", "written", "writing the script"),
     "check": ("script", "written", "checking every line of the script"),
     "recheck": ("script", "written", "checking the lines you changed"),
+    "shorten": ("script", "written", "making the script shorter, because the voices cannot say it in time"),
     "write": ("script", "written", "writing the words"),
     "standards": ("script", "written", "reading the words and looking for a reason to stop them"),
     "reader": ("script", None, "reading it as a stranger and looking for a reason to stop it"),
@@ -153,6 +155,8 @@ def _brand_waits(db: DB, f: dict) -> str:
 
 def _sentence(db: DB, f: dict, state: str, step: dict | None, paused: bool) -> str:
     st, news = f["status"], f["kind"] in NEWS
+    if state == "queued" and (t := trouble.of(db, f)) and not (paused and step and step["kind"] == "agent"):
+        return f"Waiting. {t['reason']}"
     if step and state in ("now", "queued"):
         who, doing = step["agent"] or "The crew", STEPS.get(step["name"], ("", "", "working on: " + step["name"].replace("_", " ")))[2]
         if state == "now":

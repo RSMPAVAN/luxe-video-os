@@ -93,6 +93,19 @@ class DB:
             c.execute("ALTER TABLE approvals ADD COLUMN decided_by TEXT NOT NULL DEFAULT 'owner'")
         if "wait_until" not in {r["name"] for r in c.execute("PRAGMA table_info(steps)")}:
             c.execute("ALTER TABLE steps ADD COLUMN wait_until REAL")
+        if "trouble" not in {r["name"] for r in c.execute("PRAGMA table_info(steps)")}:
+            c.execute("ALTER TABLE steps ADD COLUMN trouble TEXT NOT NULL DEFAULT ''")
+        if "trouble" not in {r["name"] for r in c.execute("PRAGMA table_info(films)")}:
+            from luxe import trouble
+            c.execute("BEGIN IMMEDIATE")
+            c.execute("ALTER TABLE films ADD COLUMN trouble TEXT NOT NULL DEFAULT ''")
+            for r in c.execute("SELECT id, blocked_why FROM films WHERE status='blocked'").fetchall():      # films that stopped before the kinds were saved, read once
+                w = r["blocked_why"]
+                t = (trouble.checks(w.removeprefix("Checks failed: ").split(", ")) if w.startswith("Checks failed: ") else
+                     {"class": "fix", "reason": w, "question": "Shall the crew try again? Press Try again.", "can_try_again": True} if "failed three times" in w else None)
+                if t:
+                    c.execute("UPDATE films SET trouble=? WHERE id=?", (js(t), r["id"]))
+            c.execute("COMMIT")
         c.executescript(NEWS_RULE)
         from luxe import wings                      # here, because the wings use the database too
         for m in wings.modules():

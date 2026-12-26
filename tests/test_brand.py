@@ -25,7 +25,7 @@ def png(c=(10, 90, 20), size=(300, 200)) -> bytes:
 
 
 def line(en, **k):
-    return {"speaker": "Dog", "te": en, "te_script": "మాట", "en": en, "factual": False, "sources": [], "picture": "a yard", "feeling": "calm", **k}
+    return {"speaker": "Dog", "te": en, "te_script": " ".join(["మాటలు"] * len(en.split())), "en": en, "factual": False, "sources": [], "picture": "a yard", "feeling": "calm", **k}
 
 
 class Room:

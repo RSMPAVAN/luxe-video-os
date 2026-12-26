@@ -105,6 +105,15 @@ def picture(prompt, refs=(), seed=1, size=(576, 1024), run=None):
     return pictures(prompt, refs, (seed,), size, run)[0]
 
 
+class Broken(RuntimeError):
+    """The picture maker stopped. passing: it was killed from outside, mostly because the memory was full, so it can work later."""
+    technical = True
+
+    def __init__(self, text, code):
+        super().__init__(text)
+        self.passing = code < 0 or code in (137, 143)
+
+
 def _flux(prompt, paths, seeds, w, h, folder):
     tool = "mflux-generate-flux2-edit" if paths else "mflux-generate-flux2"
     cmd = [str(ROOT / "scripts/heavy.sh"), "/usr/bin/time", "-l", str(VENV / tool), "--model", MODEL, "--quantize", str(QUANT), "--low-ram", "--steps", str(STEPS),
@@ -114,7 +123,7 @@ def _flux(prompt, paths, seeds, w, h, folder):
     env = {**os.environ, "HF_HOME": str(ROOT / "data/models/image/hf"), "HF_HUB_OFFLINE": "1"}
     r = subprocess.run(cmd, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True)
     if r.returncode:
-        raise RuntimeError(f"picture maker stopped with code {r.returncode}:\n{r.stderr[-1500:]}")
+        raise Broken(f"picture maker stopped with code {r.returncode}:\n{r.stderr[-1500:]}", r.returncode)
     for s in seeds:
         made = folder / (f"p_seed_{s}.png" if len(seeds) > 1 else "p.png")
         if made.exists():

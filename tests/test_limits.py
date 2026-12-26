@@ -84,7 +84,7 @@ def test_order_news_rework_nearest_date_then_the_rest(studio):
     post, far, near = s.begin(kind="post", due=None), s.begin(due="2027-02-01"), s.begin(due="2027-01-01")
     news = s.begin(kind="bulletin", due="2027-01-01 21:00")
     got = []
-    while x := s.db.one(ORDER, "agent", s.t):
+    while x := s.db.one(ORDER, "agent", s.t, s.t):
         got.append(x["film_id"])
         with s.db.tx() as c:
             c.execute("UPDATE steps SET status='done' WHERE film_id=?", (x["film_id"],))
@@ -96,7 +96,7 @@ def test_a_step_that_keeps_failing_blocks_only_its_film(studio):
     i, j = s.begin(due="2027-01-01"), s.begin(due="2027-01-02")
     s.fake.first = [claude.Reply(error="bad")] * 3
     s.drain(s.runner())
-    assert s.status(i) == "blocked" and "three times" in s.film(i)["blocked_why"] and s.status(j) == "script_wait"
+    assert s.status(i) == "blocked" and "3 different tries did not work" in s.film(i)["blocked_why"] and s.status(j) == "script_wait"
 
 
 def test_reading_claudes_messages():

@@ -3,7 +3,8 @@ from __future__ import annotations
 
 import yaml
 
-from luxe import greybox, story
+from luxe import greybox, pace, story
+from luxe import production as film
 from luxe.config import ROOT
 from luxe.wings import brand, encounter, movies
 from news import bulletin, post
@@ -39,11 +40,20 @@ def fact_check(f: dict) -> list:
     return getattr(_engine(f), "FACT_CHECK", [])
 
 
+def too_long(f: dict, script: dict) -> str:
+    """One sentence if the voices of this show cannot say the script in time. Only for shows whose voices are known."""
+    if getattr(ENGINES.get(f.get("format")), "PRODUCTION", None) != film.STEPS:
+        return ""
+    return pace.too_long(script["lines"], pace.look(f), story.pack(f).get("seconds", [0, None])[1])
+
+
 def production(f: dict, rework: bool = False) -> list:
     return _engine(f).PRODUCTION
 
 
 def agent(db, f: dict, s: dict):
+    if s["name"] == "shorten":                                # the same for every show that uses production.py
+        return film.shorten(db, f, s)
     return _engine(f).agent(db, f, s)
 
 
@@ -52,4 +62,6 @@ def work(db, f: dict, s: dict) -> dict:
 
 
 def finish(c, f: dict) -> None:
+    if c.execute("SELECT 1 FROM steps WHERE film_id=? AND round=? AND name='shorten'", (f["id"], f["round"])).fetchone():
+        return film.shortened(c, f)
     _engine(f).finish(c, f)

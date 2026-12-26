@@ -120,6 +120,9 @@ def film(studio, monkeypatch, tmp_path):
         if "both joins and both sides" in prompt:
             seen["sides"] = seen.get("sides", 0) + 1
             return claude.Reply(ok=True, data={"seam": bool(seen.get("seam")), "same_light": True, "somebody_new": False, "same_place": True, "why": ""})
+        if "Propose shorter words" in prompt:
+            seen["shorten"] = prompt
+            return claude.Reply(ok=True, data={"lines": seen["shorter"].pop(0)})
         return claude.Reply(ok=True, data={"picture": "simpler words"})
 
     def animate(d, units):
@@ -134,9 +137,9 @@ def film(studio, monkeypatch, tmp_path):
             (d / "out" / f"{x['id']}.json").write_text(json.dumps({"sha256": hashlib.sha256(v.read_bytes()).hexdigest()}))
         return {"left": [], "ended": "done"}
 
-    made, own = p._made, tmp_path / "clips"                     # the shared cache outlives a run, and an old clip there would look like a character that moves
+    made, own = p._made, tmp_path / "clips"                     # the shared cache outlives a run, and an old clip there would look like a character that moves, and an old .good like a checked picture
     own.mkdir()
-    monkeypatch.setattr(p, "_made", lambda kind, name: own / name if kind == "clips" else made(kind, name))
+    monkeypatch.setattr(p, "_made", lambda kind, name: own / name if kind in ("clips", "wide") else made(kind, name))
     monkeypatch.setitem(p.LIMITS, "motion", "colab")
     monkeypatch.setattr(colab, "run", animate)
     monkeypatch.setattr(speak, "speak", say)
@@ -291,7 +294,7 @@ def test_a_show_may_allow_faster_speech(film, monkeypatch, fastest):
     say, real = speak.speak, p.look
     most = p.LIMITS["film_seconds"][1] - p.ff.info(p.checks.OUTRO)["seconds"] - .2
     each = 1.2 * (most - p.LEAD - 3 * p.GAP - p.TAIL) / 3     # needs speech that is 20% faster
-    monkeypatch.setattr(speak, "speak", lambda *a, **k: [{**x, "seconds": each} for x in say(*a, **k)])
+    monkeypatch.setattr(speak, "speak", lambda *a, **k: [{**x, "seconds": each * len(x["words"]) / 3} for x in say(*a, **k)])
     monkeypatch.setattr(p, "look", lambda f: {**real(f), **({"fastest": fastest} if fastest else {})})
     s.yes(seen["id"], "script")
     r = s.runner()
@@ -300,8 +303,24 @@ def test_a_show_may_allow_faster_speech(film, monkeypatch, fastest):
             r.tick("agent") or r.tick("work")
         assert abs(s.db.one("SELECT json_extract(output,'$.faster') x FROM steps WHERE name='voice' AND film_id=?", seen["id"])["x"] - 1.2) < .01
     else:
+        i, old = seen["id"], s.ver(seen["id"], "script")
+        one = {"id": 2, "te": "rendu", "te_script": "రెండు", "en": "two", "seconds": 0}
+        seen["shorter"] = [[{**one, "te": "okati rendu moodu", "te_script": "ఒకటి రెండు మూడు"}], [one]]     # the first proposal is no shorter: it is sent back
         s.drain(r)
-        assert s.status(seen["id"]) == "blocked" and "too long" in s.film(seen["id"])["blocked_why"]
+        new = s.ver(i, "script")
+        a, b = (json.loads((p.DATA / v["path"]).read_text()) for v in (old, new))
+        assert s.status(i) == "script_wait" and new["number"] == old["number"] + 1 and "did not get shorter" in seen["shorten"]
+        assert a["lines"][1]["te"] == "okati rendu moodu" and b["lines"][1]["te"] == "rendu" and b["lines"][0] == a["lines"][0], "what he approved is not touched"
+        assert "Shorter now: line 2" in new["change_plan"] and not s.db.one("SELECT 1 x FROM steps WHERE film_id=? AND name='voice' AND status='failed' AND tries>1", i)
+        assert not r.tick("work") and not r.tick("agent"), "nothing goes on before his yes"
+        with pytest.raises(Exception, match="script"):
+            with s.db.tx() as c:
+                core.set_status(c, i, "producing")
+        s.yes(i, "script")
+        while not s.db.one("SELECT 1 x FROM steps WHERE film_id=? AND name='voice' AND status='done' AND round=(SELECT round FROM films WHERE id=?)", i, i):
+            assert r.tick("agent") or r.tick("work")
+        out = json.loads(s.db.one("SELECT output x FROM steps WHERE film_id=? AND name='plan' ORDER BY round DESC", i)["x"])
+        assert out["changed"].startswith("Only words were made shorter") and seen["said"][1]["text"] == "రెండు"
 
 
 def test_the_wide_picture_is_told_its_own_place(film, monkeypatch):
@@ -359,3 +378,27 @@ def test_a_moment_too_long_takes_a_shorter_breath(film, monkeypatch, over, fits)
     if fits:
         lines = json.loads(out["x"])["lines"]
         assert p.TIGHT <= lines[0]["gap"] < p.GAP and p.times(lines, plan()["shots"])[2] <= most + .02
+
+
+def test_a_machine_without_a_clip_costs_a_try_and_used_units_ask_the_owner(film, monkeypatch):
+    import colab
+    s, seen = film
+    skips = []
+
+    def run(d, units):
+        """Each machine runs until its units are used and makes nothing."""
+        skips.append((json.loads((d / "job.json").read_text())["skip"], units))
+        with open(d.parent / "units.jsonl", "a") as f:
+            f.write(json.dumps({"job": d.name, "units_at_most": 11}) + "\n")
+        return {"machine": "A100", "made": 0, "left": ["a"], "ended": "exit 1"}
+    monkeypatch.setattr(colab, "run", run)
+    s.yes(seen["id"], "script")
+    s.drain(s.runner())
+    most = p.LIMITS["motion_units_per_film"]
+    assert skips == [(0, most), (1, most - 11)], "another machine for the second try, and never more units than the film has"
+    from luxe import trouble
+    t = trouble.of(s.db, s.film(seen["id"]))
+    assert (s.status(seen["id"]), t["class"], t["step"]) == ("blocked", "owner", "motion") and "units" in t["reason"] and "more units" in t["question"]
+    core.try_again(s.db, seen["id"])
+    s.drain(s.runner())
+    assert len(skips) == 2 and s.status(seen["id"]) == "blocked", "trying again gives no new units"

@@ -53,7 +53,7 @@ def brief(db: DB, f: dict) -> str:
     form = {"brand": s["brand"], "business": s["business_type"], "product": s["product"], "what the video should say": s["context"], "for whom": s["audience"], "mood": s["moods"],
             "must say, word for word": s["must_say"], "never say": s["never_say"], "place": s["place"], "props": s["props"], "music mood": s["music"], "other wishes": s["elements"],
             "pictures they sent": [{"kind": x["kind"], "name": x["name"], "note": x["note"]} for x in s["files"] if x["kind"] in rules.FILE_KINDS]}
-    return (f"\nThe request of the brand. {untrusted.wrap('request of the brand', form)}\nStyle: {style}. Length: about {s['length']} seconds, so about {round(s['length'] * 2.1)} Telugu words in all; this goes before any other length.\n"
+    return (f"\nThe request of the brand. {untrusted.wrap('request of the brand', form)}\nStyle: {style}. Length: about {s['length']} seconds, so about {round((s['length'] - 5) * 1.5)} Telugu words in all; this goes before any other length.\n"
             f"The characters. They keep their nature: {js([{k: c[k] for k in ('name', 'nature', 'wants', 'look')} for c in who]) if who else 'invent the few people the story needs'}\n"
             "A must-say point stands word for word in te, te_script or en of one line, in the language the brand wrote it.\n")
 

@@ -1,0 +1,19 @@
+# How fast each voice speaks: Telugu letters (consonants and vowels that stand alone) in one second, with its small pauses.
+# Measured on 26 December 2026. film: on the 13 lines of film 20. sample: on one sample of 5 to 9 seconds, so less exact.
+unknown: 5.0             # a voice nobody measured counts as slow, so a script comes out too short and not too long
+el_story_c: 6.07         # film, 10 lines, from 5.3 to 6.8
+el_story: 6.28           # film, 10 lines
+el_young_woman: 5.05     # film, 2 lines
+el_woman: 4.67           # film, 1 line
+el_dog: 6.91             # sample
+el_cat: 5.97             # sample
+el_cow: 5.22             # sample
+el_buffalo: 4.77         # sample
+el_movie: 5.23           # sample
+el_man_lively: 5.23      # the same speaker as el_movie
+el_potta: 5.32           # sample
+el_man_calm: 5.32        # the same speaker as el_potta
+el_man: 5.58             # sample
+el_man_deep: 5.41        # sample
+el_man_2: 5.75           # sample
+el_woman_2: 5.28         # sample
