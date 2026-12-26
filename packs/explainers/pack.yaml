@@ -3,5 +3,5 @@ status: planned
 length: "30 to 60 seconds"
 order: 1
 seconds: [30, 60]
-words: [55, 125]
+words: [55, 95]             # Radha says about 1.8 Telugu words in a second
 object: true               # opens and closes on the real object named in story.lead

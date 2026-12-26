@@ -107,7 +107,7 @@ verdict "hold" if the main fact stands on one report that is not official, is a 
     good = {x["story"]: x for x in research["stories"] if x["ok"]}
     line = [x for x in line if x["story_id"] in good]
     if len(line) < 3:
-        return claude.Reply(error="Fewer than three stories passed the Verifier")
+        return claude.Reply(error="Fewer than three stories passed the Verifier", owner=True)
     if s["name"] == "reader":
         if not output(db, f, "standards")["ok"]:              # it goes back to the writer, there is nothing finished to read
             return claude.Reply(ok=True, data={"skipped": True})

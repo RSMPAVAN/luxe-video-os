@@ -98,7 +98,7 @@ def _speed(db: DB, watch, since: float) -> list[dict]:
     rows += [x[1:] for x in list(watch.speeds) if x[0] >= since] if watch else []
     rows += [(f"Step: {r['name']}", r["s"], r["status"] == "done") for r in
              db.all("SELECT name,status,ended-started s FROM steps WHERE started>=? AND ended>=started AND status='done'", since)]
-    for r in db.all("SELECT name,COUNT(*) n FROM steps WHERE started>=? AND status='failed' AND tries>=3 GROUP BY name", since):
+    for r in db.all("SELECT name,COUNT(*) n FROM steps WHERE started>=? AND status='failed' AND (trouble<>'' OR tries>=3) GROUP BY name", since):
         by.setdefault(f"Step: {r['name']}", [[], 0])[1] += r["n"]
     for name, sec, ok in rows:
         x = by.setdefault(name, [[], 0])

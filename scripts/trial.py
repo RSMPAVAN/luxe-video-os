@@ -36,6 +36,7 @@ for s in db.all("SELECT * FROM steps WHERE film_id=? AND status<>'done' ORDER BY
     t = time.time()
     with db.tx() as c:
         c.execute("UPDATE steps SET tries=tries+1 WHERE id=?", (s["id"],))
+    s["variant"] = s["tries"]
     s["tries"] += 1
     if s["kind"] == "agent":
         r = production.agent(db, f, s)

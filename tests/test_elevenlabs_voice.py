@@ -64,6 +64,26 @@ def test_a_line_is_booked_first_and_paid_once(tmp_path, monkeypatch):
     assert len(did) == 2
 
 
+def test_a_sound_that_never_came_is_not_booked_again(tmp_path, monkeypatch):
+    booked, answers = [], [elevenlabs.Busy("slow down", 60), elevenlabs.Busy("slow down", 60), SOUND, SOUND]
+
+    def say(key, text, voice):
+        x = answers.pop(0)
+        if isinstance(x, Exception):
+            raise x
+        return x
+    monkeypatch.setattr(elevenlabs, "key", lambda: "K")
+    monkeypatch.setattr(elevenlabs, "speak", say)
+    v = speak.act(speak.person("el_story", speak.voices())[1], "calm")[0]
+    for _ in range(2):
+        with pytest.raises(elevenlabs.Busy):
+            speak.ask("కదా", v, tmp_path, booked.append)
+    f = speak.ask("కదా", v, tmp_path, booked.append)
+    assert len(booked) == 1 and f.exists() and not list(tmp_path.glob("*.booked"))
+    speak.ask("వేరే", v, tmp_path, booked.append)
+    assert len(booked) == 2, "another sound is another payment"
+
+
 def test_the_price_is_known_and_a_whole_film_stays_far_below_the_limit(studio):
     i = studio.begin()
     assert 0 < core.spend(studio.db, i, "Dubbing Artist", "elevenlabs_letter", 1500) < .5

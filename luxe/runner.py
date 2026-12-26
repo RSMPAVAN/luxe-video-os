@@ -10,12 +10,12 @@ import threading
 import time
 from collections.abc import Callable
 
-from luxe import claude, core, packs, production
+from luxe import claude, core, packs, production, trouble
 from luxe.db import DB, event, js
 from luxe.ops import faults, store
 
 log = logging.getLogger("luxe")
-AFTER_RESET, NO_TIME_GIVEN, MAX_TRIES = 120, 1800, 3
+AFTER_RESET, NO_TIME_GIVEN = 120, 1800
 DOWN_WAITS = (60, 120, 300, 900, 1800)                        # Claude does not answer: seconds until the next small question
 # the pictures need no voice, so they go on while Google's free voices have no room. After that: next news bulletin, the owner's rework comments, the nearest calendar date, then everything else
 ORDER = """SELECT s.*, f.status film_status FROM steps s JOIN films f ON f.id=s.film_id
@@ -35,9 +35,15 @@ class Runner:
         self.began: dict[str, tuple[str, float]] = {}         # kind: (step, since), for the page of the system
         store.setup(db)
         with db.tx() as c:                                    # the app stopped in the middle of these
-            n = c.execute("UPDATE steps SET status='queued', tries=CASE kind WHEN 'agent' THEN MAX(tries-1,0) ELSE tries END WHERE status='running'").rowcount
-            if n:
-                event(c, None, f"continued after a stop, {n} unfinished step(s)")
+            cut = [dict(r) for r in c.execute("SELECT * FROM steps WHERE status='running'")]
+            for s in cut:                                     # a stop costs no try. A step that takes the app down each time must not do it for ever
+                t = trouble.read(s["trouble"])
+                n = t.get("cut", 0) + 1
+                c.execute("UPDATE steps SET status='queued', tries=MAX(tries-1,0), trouble=? WHERE id=?", (js({**t, "cut": n}), s["id"]))
+                if n >= trouble.CUTS:
+                    self._stop(c, s, trouble.Ask(f"The app stopped {n} times in the middle of this step.", "Was the Mac switched off each time? Then press Try again. If not, this step has to be repaired first."))
+            if cut:
+                event(c, None, f"continued after a stop, {len(cut)} unfinished step(s)")
 
     # -- the Claude limit ---------------------------------------------------------------------------------
     def limit(self) -> dict:
@@ -106,7 +112,9 @@ class Runner:
             c.execute("UPDATE steps SET status='running', started=?, tries=tries+1 WHERE id=?", (self.now(), s["id"]))
             f = core.film(c, s["film_id"])
         before = self.limit()
-        claude.forget(s["film_id"], s["id"])
+        told = trouble.read(s["trouble"])
+        s["variant"] = told.get("used", 0)                    # how many different tries were used up: the next one must differ from all of them
+        claude.forget(s["film_id"], s["id"], told.get("hint", "") if kind == "agent" else "")
         self.began[kind] = (s["name"], self.now())
         try:
             out = packs.agent(self.db, f, s) if kind == "agent" else packs.work(self.db, f, s)
@@ -115,24 +123,22 @@ class Runner:
                 self._seen(c, e.reply)
                 self._pause(c, e.reply)
                 until = c.execute("SELECT next_try FROM claude_limit WHERE id=1").fetchone()[0]
-                c.execute("UPDATE steps SET status='queued', tries=MAX(tries-1,0), wait_until=? WHERE id=?", (until, s["id"]))
-            return True
-        except production.Later as e:
-            with self.db.tx() as c:
-                c.execute("UPDATE steps SET status='queued', tries=MAX(tries-1,0), wait_until=?, error=? WHERE id=?", (self.now() + e.seconds, str(e)[:500], s["id"]))
+                self._until(c, s, until, claude.sentence(self._limit(c)))
             return True
         except Exception as e:  # noqa: BLE001 - one bad step must not stop the studio
-            log.exception("step %s", s["name"])
-            if not (kind == "work" and claude.last_trouble()):
-                faults.record(self.db, f"Step {s['name']}", e, film_id=s["film_id"])
-            out = claude.Reply(error=str(e)) if kind == "agent" else e
+            if not isinstance(e, trouble.Trouble):            # a wait or a known fault is no fault of the program
+                log.exception("step %s", s["name"])
+                if not (kind == "work" and claude.last_trouble()):
+                    faults.record(self.db, f"Step {s['name']}", e, film_id=s["film_id"])
+            out = e
         finally:
             self.began.pop(kind, None)
+            claude.unhint()
         if isinstance(out, Exception):
-            if t := claude.last_trouble():
+            if not isinstance(out, (trouble.Later, trouble.Ask)) and (t := claude.last_trouble()):
                 self._waits(s, t, str(out))
             else:
-                self._failed(s, str(out))
+                self._wrong(s, out)
             return True
         if kind == "agent":
             r: claude.Reply = out
@@ -156,7 +162,7 @@ class Runner:
                 if t := r.trouble or claude.last_trouble():
                     self._waits(s, t, r.error)
                 else:
-                    self._failed(s, r.error)
+                    self._wrong(s, trouble.Ask(r.error) if r.owner else trouble.Fixable(r.error))
                 return True
             out = r.data if r.data is not None else {"text": r.text}
         self._done(s, out)
@@ -175,30 +181,66 @@ class Runner:
         except Exception as e:  # noqa: BLE001
             log.exception("finishing %s", s["name"])
             faults.record(self.db, f"Finishing {s['name']}", e, film_id=s["film_id"])
-            self._failed(s, str(e))
+            self._wrong(s, e)
+
+    def _limit(self, c) -> dict:
+        return dict(c.execute("SELECT * FROM claude_limit WHERE id=1").fetchone())
+
+    def _until(self, c, s: dict, until: float, why: str) -> None:
+        """Back in the queue with a time and a reason. The pause itself belongs to Claude, so it does not grow here."""
+        t = trouble.read(s["trouble"])
+        t.update({"class": trouble.WAIT, "what": "claude", "reason": why, "since": t["since"] if t.get("what") == "claude" and t.get("since") else self.now()})
+        c.execute("UPDATE steps SET status='queued', tries=MAX(tries-1,0), wait_until=?, trouble=? WHERE id=? AND status='running'", (until, js(t), s["id"]))
 
     def _waits(self, s: dict, kind: str, why: str) -> None:
         """Claude's fault, not the step's: it goes back in the queue and keeps its tries. Only a step that took too long counts one:
         the task itself may be too big, and trying it for ever would eat the owner's plan."""
         with self.db.tx() as c:
             self._trouble(c, kind)
+            until = None
             if s["kind"] == "work":                           # work steps do not ask about the pause, so they get their own time
                 until = c.execute("SELECT next_try FROM claude_limit WHERE id=1").fetchone()[0]
-                c.execute("UPDATE steps SET wait_until=? WHERE id=?", (until, s["id"]))
             if kind != "slow":
-                c.execute("UPDATE steps SET status='queued', tries=MAX(tries-1,0), error=? WHERE id=? AND status='running'", (why[:500], s["id"]))
+                self._until(c, s, until, claude.sentence(self._limit(c)))
+                c.execute("UPDATE steps SET error=? WHERE id=?", (why[:500], s["id"]))
         if kind == "slow":
-            self._failed(s, why)
+            self._wrong(s, trouble.Fixable("Claude took too long. A shorter and simpler answer is needed."), until)
 
-    def _failed(self, s: dict, why: str) -> None:
+    def _wrong(self, s: dict, e: Exception, until: float | None = None) -> None:
+        """The one place that decides what happens after a fault. The three kinds are explained in luxe/trouble.py."""
+        t, now = trouble.sort(e, s["kind"] == "agent"), self.now()
         with self.db.tx() as c:
-            tries, now = c.execute("SELECT tries, status FROM steps WHERE id=?", (s["id"],)).fetchone()
-            if now != "running":                              # replaced or stopped by the owner while it worked
+            row = c.execute("SELECT tries, status, trouble FROM steps WHERE id=?", (s["id"],)).fetchone()
+            if row["status"] != "running":                    # replaced or stopped by the owner while it worked
                 return
-            last = tries >= MAX_TRIES
-            c.execute("UPDATE steps SET status=?, error=? WHERE id=?", ("failed" if last else "queued", why[:500], s["id"]))
-            if last and core.film(c, s["film_id"])["status"] in ("writing", "producing"):
-                core.set_status(c, s["film_id"], "blocked", f"{s['name']} failed three times. {why[:200]}")
+            old, detail = trouble.read(row["trouble"]), str(e)[:500]
+            if t.kind == trouble.WAIT:
+                same = old.get("class") == trouble.WAIT and old.get("what") == t.what
+                n, since = (old.get("waits", 0), old["since"]) if same else (0, now)
+                told = same and old.get("told") or bool(t.tell and n and now - since >= t.tell)
+                if told and not old.get("told"):
+                    event(c, s["film_id"], f"still waiting after {(now - since) / 3600:.0f} hours: {t}")
+                new = {**old, "class": trouble.WAIT, "what": t.what, "reason": str(t), "since": since, "waits": n + 1, "told": told}
+                c.execute("UPDATE steps SET status='queued', tries=MAX(tries-1,0), wait_until=?, error=?, trouble=? WHERE id=?", (now + trouble.pause(t, n), detail, js(new), s["id"]))
+                return
+            used = old.get("used", 0) + 1
+            c.execute("UPDATE steps SET error=?, trouble=? WHERE id=?", (detail, js({"used": used, "class": t.kind, "reason": str(t)[:500], "hint": detail}), s["id"]))
+            if t.kind == trouble.FIX and row["tries"] < trouble.TRIES:
+                c.execute("UPDATE steps SET status='queued', wait_until=? WHERE id=?", (until, s["id"]))
+                return
+            self._stop(c, s, t, row["tries"])
+
+    def _stop(self, c, s: dict, t: trouble.Trouble, tried: int = 0) -> None:
+        c.execute("UPDATE steps SET status='failed' WHERE id=?", (s["id"],))
+        f = core.film(c, s["film_id"])
+        if f["status"] not in ("writing", "producing"):
+            return
+        if getattr(t, "propose", "") == "shorter" and not f["parent_id"]:      # the script he approved stays as it is. He gets a new version to approve
+            event(c, f["id"], str(t))
+            core.start_round(c, f["id"], "writing", production.SHORTER)
+            return
+        x = trouble.stopped(t, tried)
+        core.set_status(c, f["id"], "blocked", x["reason"][:400], {**x, "step": s["name"]})
 
     # -- running in the background ------------------------------------------------------------------------
     def busy(self) -> bool:

@@ -46,6 +46,15 @@ DELIVERY = {
 LOUDNESS = -18.0     # of each dry voice line; mix() sets the loudness of the film
 
 
+class Broken(RuntimeError):
+    """The voice job stopped. passing: it was killed from outside, so the same job can work later."""
+    technical = True
+
+    def __init__(self, text: str, code: int):
+        super().__init__(text)
+        self.passing = code < 0 or code in (137, 143)
+
+
 def voices() -> dict:
     return yaml.safe_load((HERE / "voices.yaml").read_text(encoding="utf-8"))
 
@@ -148,7 +157,11 @@ def ask(spoken: str, v: dict, raw: Path, book=None) -> Path:
             key = elevenlabs.key()
             if book is None:
                 raise elevenlabs.Refused("ElevenLabs costs money, and nobody books this line")
-            book(len(text))
+            raw.mkdir(parents=True, exist_ok=True)
+            paid_for = f.with_suffix(".booked")              # booked, but the sound did not arrive: the next try does not book it again
+            if not paid_for.exists():
+                book(len(text))
+                paid_for.touch()
             wav = elevenlabs.speak(key, text, v["voice"])
         else:
             wav = gemini.speak(gemini.key(), spoken, v["voice"], v["style"], tries=1)
@@ -156,6 +169,7 @@ def ask(spoken: str, v: dict, raw: Path, book=None) -> Path:
         t = f.with_suffix(f".{os.getpid()}.part")
         t.write_bytes(wav)
         os.replace(t, f)
+        f.with_suffix(".booked").unlink(missing_ok=True)
     return f
 
 
@@ -192,7 +206,7 @@ def speak(lines: list, voice: str | dict, out_dir: Path | str, raw: Path | str |
             json.dump({"lines": list(todo.values())}, job, ensure_ascii=False); job.flush()
             p = subprocess.run([ROOT / "scripts" / "heavy.sh", PYTHON, HERE / "worker.py", job.name], capture_output=True, text=True)
         if p.returncode:
-            raise RuntimeError("voice: " + " ".join(p.stderr.splitlines()[-4:]))
+            raise Broken("voice: " + " ".join(p.stderr.splitlines()[-4:]), p.returncode)
     res = []
     for r, words in plan:
         d = json.loads(Path(f"{r['file']}.json").read_text(encoding="utf-8"))

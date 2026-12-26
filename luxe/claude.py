@@ -31,6 +31,7 @@ class Reply:
     usd: float = 0.0
     tokens: int = 0
     windows: dict = field(default_factory=dict)      # {"five_hour": {"utilization", "resetsAt"}, "seven_day": {...}}
+    owner: bool = False                              # no other answer of Claude can help: a person has to act
     trouble: str = ""                                # down | slow | signed_out: Claude's fault, not the task's
 
 
@@ -122,9 +123,13 @@ _here = threading.local()
 sink: Callable[[dict], None] | None = None           # set by the app: gets one line for each call
 
 
-def forget(film_id: int | None = None, step_id: int | None = None) -> None:
-    """Called by the runner before each step."""
-    _here.trouble, _here.film, _here.step = "", film_id, step_id
+def forget(film_id: int | None = None, step_id: int | None = None, hint: str = "") -> None:
+    """Called by the runner before each step. hint: what was wrong with the last try of an agent, so that this one is different."""
+    _here.trouble, _here.film, _here.step, _here.hint = "", film_id, step_id, hint
+
+
+def unhint() -> None:
+    _here.hint = ""
 
 
 def last_trouble() -> str:
@@ -168,12 +173,14 @@ def read(lines) -> Reply:
 
 def run(prompt: str, *, schema: dict | None = None, model: str = "sonnet", tools: str = "", timeout: float = 1800, cwd=None) -> Reply:
     t = time.time()
+    if hint := getattr(_here, "hint", ""):
+        prompt += f"\n\nThe last try of this task could not be used: {hint}\nDo it differently this time, so that this does not happen again."
     if why := tools_problem(tools):
-        r = Reply(error=why)
+        r = Reply(error=why, owner=True)
     elif STAGING:
-        r = Reply(error="This is the test copy. It does not use Claude.")
+        r = Reply(error="This is the test copy. It does not use Claude.", owner=True)
     elif (n := tokens(prompt)) > LIMITS["prompt_most_tokens"]:
-        r = Reply(error=f"This task is too long for Claude, about {n:,} tokens where {LIMITS['prompt_most_tokens']:,} are allowed.")
+        r = Reply(error=f"This task is too long for Claude, about {n:,} tokens where {LIMITS['prompt_most_tokens']:,} are allowed.", owner=True)
     else:
         r = _run(prompt, schema, model, tools, timeout, cwd)
     _here.trouble = r.trouble

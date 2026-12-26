@@ -15,13 +15,15 @@ from pathlib import Path
 
 import yaml
 
-from luxe import checks, claude, core, editions, ff
+from luxe import checks, claude, core, editions, ff, pace
 from luxe.config import DATA, LIMITS, ROOT
 from luxe.greybox import comments, prev, script_of
+from luxe.trouble import Ask, Fixable, Later
 
 STEPS = [["plan", "agent", "Animation Director"], ["voice", "work", "Dubbing Artist"], ["looks", "work", "Production Designer"],
          ["pictures", "work", "Animation Director"], ["motion", "work", "Animation Director"], ["edit", "work", "Editor"], ["checks", "work", "Script Supervisor"]]
-FPS, LEAD, GAP, TAIL, FASTEST = 30, .35, .22, .7, 1.15
+SHORTER = [["shorten", "agent", "Dialogue Writer"]]           # the voice cannot say the script in time: a shorter one goes to the owner
+FPS, LEAD, GAP, TAIL, FASTEST = 30, pace.LEAD, pace.GAP, pace.TAIL, pace.FASTEST
 SHARP = 4                                                     # the camera works on a picture this many times larger, so it does not shake
 CAMERA = ["push_in", "pull_back", "left", "right", "up", "down"]
 SOUNDS = ["bark_dog", "meow_cat", "moo_cow", "moo_buffalo", "grunt_buffalo", "bell_cow", "chewing", "rain", "wind"]
@@ -38,18 +40,16 @@ class Limited(Exception):
         self.reply = reply
 
 
-class Later(Exception):
-    """Not possible now, and nobody's fault. The step waits and does not lose a try."""
-    def __init__(self, seconds: float, why: str):
-        super().__init__(why)
-        self.seconds = seconds
-
-
 def _tools():
     """The engines are plain scripts, not a package."""
     for d in ("engines/voice", "engines/music", "engines/story3d", "engines/motion"):
         if str(ROOT / d) not in sys.path:
             sys.path.append(str(ROOT / d))
+
+
+def _variant(s: dict) -> int:
+    """How many different tries were used before this one. New pictures, words and machines depend on it."""
+    return s.get("variant") or 0
 
 
 def look(f: dict) -> dict:
@@ -166,7 +166,7 @@ def problems(plan: dict, script: dict, k: dict, known: dict, old: dict, posters:
     shown, by_id = [s for s in plan["shots"] if s.get("poster")], {x["id"]: x for x in scenes(script)}
     for s in shown:                                           # the owner's rule: official pictures for a few seconds only
         x = by_id.get(s["line"], {})
-        sec = (float(x.get("seconds") or 0) if silent(x) else len(x["te"].split()) / 2.3) * s["share"]
+        sec = (float(x.get("seconds") or 0) if silent(x) else pace.speaking(x, k) if x else 0) * s["share"]
         if s["poster"] > posters or s["who"] or sec > 3.5:
             bad.append(f"The shot of line {s['line']} with a poster must use a number from the list, have nobody in who, and last at most 3.5 seconds, not {sec:.1f}.")
     if len(shown) > 3:
@@ -195,6 +195,8 @@ def plan(db, f: dict, s: dict) -> claude.Reply:
         return claude.Reply(ok=True, data=output(db, f["parent_id"], "plan"))
     k, script, al = look(f), script_of(db, f), album(f)
     known, last, final = _known(k), output(db, f["id"], "plan"), prev(db, f, "final")
+    if last and not final and script.get("shorter") and not problems(last, script, k, known, al, len(posters(db, f))):
+        return claude.Reply(ok=True, data={**last, "changed": "Only words were made shorter, so the pictures stay."})
     j = lambda x: json.dumps(x, ensure_ascii=False)
     todo, own, most = scenes(script), posters(db, f), length(db, f)[1]
     line = lambda n, c: f"- {n}: {c['look']}" + (f" | poses: {', '.join(b for b in c['body'] if b not in k.get('no_poses', []))} | faces: {', '.join(c['face'])}" if "sheet" in c else "")
@@ -316,9 +318,13 @@ def voice(db, f: dict, s: dict) -> dict:
     try:
         spoken = {x["id"]: x for x in speak.speak(lines, cast, core.folder(f["id"]) / f"voice_{_key(cast)}", raw=_made("gemini", "x").parent, book=book)} if lines else {}
     except elevenlabs.Busy as e:
-        raise Later(e.seconds, f"Waiting for ElevenLabs, the lines already spoken are kept. {e}") from None
+        raise Later(e.seconds, f"Waiting for ElevenLabs, the lines already spoken are kept. {e}", what="elevenlabs") from None
+    except (elevenlabs.Refused, core.Refused) as e:
+        raise Ask(str(e), "Look at the key, the credits or the money limit for the voices. Then press Try again. The lines already spoken are kept.") from None
     except gemini.Busy as e:
-        raise Later(e.seconds, f"Waiting for the free voices of Google, the lines already spoken are kept. {e}") from None
+        raise Later(e.seconds, f"Waiting for the free voices of Google, the lines already spoken are kept. {e}", what="google") from None
+    except gemini.Refused as e:
+        raise Ask(str(e)) from None
     talk, still = sum(x["seconds"] for x in spoken.values()), sum(x["seconds"] for x in script if silent(x))
     most = length(db, f)[1] - ff.info(checks.OUTRO)["seconds"] - .2
     rest = LEAD + GAP * len(spoken) + TAIL + still
@@ -328,7 +334,10 @@ def voice(db, f: dict, s: dict) -> dict:
         gap = GAP - (talk / top - (most - rest)) / len(spoken) - 1e-6
         fast = top if gap >= TIGHT else fast
     if fast > top:
-        raise RuntimeError(f"The script is too long. It takes {talk + rest:.0f} seconds, and {most:.0f} is the most")
+        core.folder(f["id"]).joinpath("too_long.json").write_text(json.dumps({"seconds": {str(i): x["seconds"] for i, x in spoken.items()}, "room": most - LEAD - TAIL - GAP * len(spoken), "top": top,
+                                                                              "says": f"{talk / top + rest:.0f} seconds at the fastest, and {most:.0f} is the most"}))
+        raise Ask(f"The script is too long for its voices. It takes {talk / top + rest:.0f} seconds at the fastest, and {most:.0f} is the most.",
+                  "Make the Telugu script a little shorter." if f["parent_id"] else "A shorter script is being written for you to approve.", again=False, propose="shorter")
     out = []
     for l in script:
         if silent(l):
@@ -358,7 +367,7 @@ def _ask(n: int, who: list[str]):
         if r.limited:
             raise Limited(r)
         if not r.ok:
-            raise RuntimeError(f"The pictures could not be checked: {r.error[:200]}")
+            raise Fixable(f"The pictures could not be checked: {r.error[:200]}")
         return r.data
     return ask
 
@@ -420,6 +429,112 @@ def _cast(f: dict, p: dict) -> dict:
     return made
 
 
+# ---------------------------------------------------------------------------------------------- a script that is too long
+def _flat(t: str) -> str:
+    return "".join(ch for ch in (t or "").lower() if ch.isalnum())
+
+
+def _fixed_lines(script: dict) -> set:
+    """Lines whose words are used in another place too: the opening hook and the promise of the next episode."""
+    lines, out = script["lines"], set()
+    hooks, n = script.get("hooks") or [], script.get("best_hook") or 0
+    hook = _flat(hooks[n]["te"]) if 0 <= n < len(hooks) else ""
+    out |= {x["id"] for x in lines[:3] if hook and _flat(x["te"]) and (_flat(x["te"]) in hook or hook in _flat(x["te"]))}
+    if script.get("next_hook"):
+        out |= {x["id"] for x in [x for x in lines if not silent(x)][-1:]}
+    return out
+
+
+def _length_now(script: dict, note: dict, new: dict) -> float:
+    """Seconds with the new words, from the real recording: a shorter line takes its share of the time it took."""
+    t = 0.0
+    for x in scenes(script):
+        y = new.get(x["id"], x)
+        if silent(x):
+            t += float(y.get("seconds") or x["seconds"])
+        else:
+            t += note["seconds"][str(x["id"])] / note["top"] * (pace.letters(y) / max(1, pace.letters(x)))
+    return t
+
+
+def _shorter_faults(script: dict, note: dict, new: dict) -> list[str]:
+    was, fixed, bad = {x["id"]: x for x in script["lines"]}, _fixed_lines(script), []
+    for i, y in new.items():
+        x = was.get(i)
+        if not x or i in fixed:
+            bad.append(f"Line {i} {'may not change' if x else 'does not exist'}.")
+        elif silent(x):
+            if y["te"].strip() or not 1 <= y["seconds"] <= x["seconds"]:
+                bad.append(f"Silent line {i} stays silent and gets between 1 and {x['seconds']:g} seconds.")
+        elif not (y["te"].strip() and y["te_script"].strip() and y["en"].strip()):
+            bad.append(f"Line {i} needs te, te_script and en.")
+        elif pace.letters(y) >= pace.letters(x):
+            bad.append(f"Line {i} did not get shorter.")
+        elif more := set(re.findall(r"\d+", y["en"])) - set(re.findall(r"\d+", x["en"])):
+            bad.append(f"Line {i} has a new number: {', '.join(sorted(more))}.")
+    if not bad and (t := _length_now(script, note, new)) > note["room"] * .97:
+        bad.append(f"It still takes {t:.0f} seconds. {note['room'] * .97:.0f} are free.")
+    return bad
+
+
+def shorten(db, f: dict, s: dict) -> claude.Reply:
+    """Proposes a shorter script, line by line. The approved script is not touched: this becomes a new version, and nothing goes on without his yes."""
+    script, note = script_of(db, f), json.loads(core.folder(f["id"]).joinpath("too_long.json").read_text())
+    fixed, j = _fixed_lines(script), lambda x: json.dumps(x, ensure_ascii=False)
+    now, S = _length_now(script, note, {}), {"type": "string"}
+    schema = {"type": "object", "required": ["lines"], "properties": {"lines": {"type": "array", "minItems": 1, "items": {
+        "type": "object", "required": ["id", "te", "te_script", "en", "seconds"], "properties": {"id": {"type": "integer"}, "te": S, "te_script": S, "en": S, "seconds": {"type": "number"}}}}}}
+    text = f"""You are the Dialogue Writer of LUXE STUDIOS. The owner approved this script, but its voices need {now:.0f} seconds and only {note['room'] * .97:.0f} are free. Propose shorter words. He reads and approves your proposal.
+The lines, with the seconds each one takes now: {j([{**{q: x.get(q) for q in ('id', 'speaker', 'te', 'te_script', 'en', 'factual')}, 'seconds': round(note['seconds'][str(x['id'])] / note['top'], 1) if not silent(x) else x['seconds'], 'silent': silent(x)} for x in scenes(script)])}
+The facts it rests on: {j([{q: x.get(q) for q in ('number', 'claim')} for x in script.get('sources', [])])}
+Rules:
+- Return only the lines you change, as few as possible. Never add, remove or join lines. The speaker stays.
+- These lines may not change: {sorted(fixed | {0}) if fixed else 'none'}.
+- The story, the jokes, every opinion and every feeling stay. A line of fact says the same or less, never more, never a new number, and no doubt that it carries may be lost.
+- te: spoken Telugu in English letters. te_script: exactly the same words in Telugu script. en: the same in English. seconds: 0 for a spoken line.
+- A silent line may get fewer seconds, at least 1. Its te, te_script and en stay empty."""
+    usd = tokens = 0
+    for _ in range(2):
+        r = claude.run(text, schema=schema, model="opus")
+        usd, tokens = usd + r.usd, tokens + r.tokens
+        if not r.ok:
+            break
+        new = {x["id"]: x for x in r.data["lines"]}
+        bad = _shorter_faults(script, note, new)
+        facts = [{"id": x["id"], "before": x["en"], "after": new[x["id"]]["en"], "after_te": new[x["id"]]["te_script"], "facts": [q["claim"] for q in script["sources"] if q["number"] in x["sources"]]}
+                 for x in script["lines"] if x["id"] in new and x.get("factual")]
+        if not bad and facts:
+            c = claude.run(f"Lines of a film were made shorter. For each: ok is true only if the new words, in English and in Telugu, still say what the facts say, claim nothing more, and lose no doubt. Lines: {j(facts)}",
+                           schema={"type": "object", "required": ["lines"], "properties": {"lines": {"type": "array", "items": {"type": "object", "required": ["id", "ok", "why"], "properties": {"id": {"type": "integer"}, "ok": {"type": "boolean"}, "why": S}}}}}, model="sonnet")
+            usd, tokens = usd + c.usd, tokens + c.tokens
+            if not c.ok:
+                c.usd, c.tokens = usd, tokens
+                return c
+            ok = {x["id"]: x for x in c.data["lines"]}
+            bad = [f"Line {x['id']}: {ok.get(x['id'], {}).get('why') or 'its fact was not checked'}." for x in facts if not ok.get(x["id"], {}).get("ok")]
+        if not bad:
+            r.data = {"lines": list(new.values()), "was": round(now, 1), "now": round(_length_now(script, note, new), 1), "says": note["says"]}
+            r.usd, r.tokens = usd, tokens
+            return r
+        text += f"\n\nYour last answer: {j(r.data)}\nIt cannot be used: {' '.join(bad)} Return all changed lines again, repaired."
+    r.usd, r.tokens = usd, tokens
+    if r.ok:
+        r.ok, r.data, r.error = False, None, "No shorter script was good enough: " + " ".join(bad)
+    return r
+
+
+def shortened(c, f: dict) -> None:
+    """The proposal becomes a new script version that waits for his yes."""
+    d = json.loads(c.execute("SELECT output FROM steps WHERE film_id=? AND round=? AND name='shorten'", (f["id"], f["round"])).fetchone()[0])
+    script, new = json.loads((DATA / core.latest(c, f["id"], "script")["path"]).read_text()), {x["id"]: x for x in d["lines"]}
+    for x in script["lines"]:
+        if y := new.get(x["id"]):
+            x.update({"seconds": y["seconds"]} if silent(x) else {q: y[q] for q in ("te", "te_script", "en")})
+    script["shorter"] = True                                  # the pictures were planned for the same lines, so the plan can stay
+    core.script_ready(c, f["id"], script, f"The voices could not say it in time: {d['says']}. Shorter now: line {', '.join(str(i) for i in sorted(new))}. The words you approved before are kept as the older version. "
+                      "Nothing more is made before you approve this one.")
+
+
 MARK = re.compile(r"\b(scars?|moles?|birthmarks?|freckles?|dimples?|tattoos?|beauty spots?)\b", re.I)
 
 
@@ -458,13 +573,13 @@ def looks(db, f: dict, s: dict) -> dict:
         like = "The face, beard and dress follow the old portraits in the reference images, but as a 3D film character, not a painting. " if refs else ""
         shot = {"who": [x["id"]], "size": (576, 1024), "style": k["style"], "refs": refs,
                 "text": f"Full body, standing, from the front, whole body in the picture with space around it, relaxed arms, plain light grey studio background, soft even light. {like}{x['label']}: {x['look']}."}
-        first = 1 + 10 * (s.get("tries") or 0)                # tries that failed before this one: a second try of this step paints new pictures, not the same five again
+        first = 1 + 10 * _variant(s)                          # tries that failed before this one: a second try of this step paints new pictures, not the same five again
         good, seen = _try(shot, {}, range(first, first + 5))
         if not good:
             good, more = _repair(shot, seen, first)
             seen += more
         if not good:
-            raise RuntimeError(f"No good picture of {x['label']}: {seen[-1]['faults']}")
+            raise Fixable(f"No good picture of {x['label']}: {seen[-1]['faults']}")
         to = _album(f).parent / f"{x['id']}.png"
         to.write_bytes(Path(good["file"]).read_bytes())
         v = next((v for w, v in voices.items() if w in (x["id"].replace("_", " "), x["label"].lower())), None)
@@ -509,7 +624,7 @@ def stills(db, f: dict, s: dict) -> dict:
             seen += more
             good = good or _close(seen, x["who"])
         if not good:                                          # the words ask for too much: say it more simply, once
-            key = _key(x["picture"], first)
+            key = _key(x["picture"], first, *([_variant(s)] if _variant(s) else []))      # new words for each try
             if key not in simpler:
                 r = claude.run(f"A picture model failed three times on this shot of an animated film. Write it again in simpler words: same moment, same feeling, same characters ({', '.join(x['who'])}), "
                                f"easier pose and angle, fewer things, faces seen from the front or in three-quarter view turned to the right side of the picture. English, at most 45 words.\nShot: {x['picture']}\nWhat went wrong: {[v['faults'] for v in seen]}",
@@ -517,16 +632,16 @@ def stills(db, f: dict, s: dict) -> dict:
                 if r.limited:
                     raise Limited(r)
                 if not r.ok:
-                    raise RuntimeError(r.error)
+                    raise Fixable(r.error)
                 simpler[key] = r.data["picture"]
                 note.write_text(json.dumps(simpler, ensure_ascii=False))
-            again = first + 10 * (s.get("tries") or 0)                      # a second try of this step paints new pictures
+            again = first + 10 * _variant(s)                                # a second try of this step paints new pictures
             safe = {w: {**q, "pose": "quarter"} for w, q in base["cast"].items()}
             good, more = _try({**base, "text": simpler[key], "cast": safe}, made, range(again, again + 3))
             seen += more
             good = good or _close(more, x["who"])
         if not good:
-            raise RuntimeError(f"Shot {n} has no usable picture: {seen[-1]['faults']}")
+            raise Fixable(f"Shot {n} has no usable picture: {seen[-1]['faults']}")
         weak = "" if good.get("passed", True) else good["faults"]     # a small fault is told to the owner
         wide, whole = _wide(x["picture"], good["file"], first, places.get(x["place"], {}).get("look", ""))
         painted.append({editions.TALL: Path(good["file"]), editions.WIDE: wide})
@@ -551,7 +666,7 @@ def _sides(picture: Path) -> bool:
     if r.limited:
         raise Limited(r)
     if not r.ok or not isinstance(r.data, dict):
-        raise RuntimeError(f"The sides of a wide picture could not be checked: {r.error[:200]}")
+        raise Fixable(f"The sides of a wide picture could not be checked: {r.error[:200]}")
     return r.data["seam"] is False and r.data["same_light"] is True and r.data["somebody_new"] is False and r.data["same_place"] is True
 
 
@@ -655,16 +770,22 @@ def motion(db, f: dict, s: dict) -> dict:
             for j in todo.values():
                 (d / "in" / f"{j['id']}.png").write_bytes(j["still"].read_bytes())
             w, h = LIMITS["motion_size"]
-            (d / "job.json").write_text(json.dumps({"items": [{"id": j["id"], "prompt": j["prompt"], "w": w if j["shape"] == editions.TALL else h, "h": h if j["shape"] == editions.TALL else w, "frames": j["frames"], "seed": j["seed"]} for j in todo.values()]}))
+            (d / "job.json").write_text(json.dumps({"items": [{"id": j["id"], "prompt": j["prompt"], "w": w if j["shape"] == editions.TALL else h, "h": h if j["shape"] == editions.TALL else w, "frames": j["frames"], "seed": j["seed"]} for j in todo.values()],
+                                                      "skip": _variant(s)}))       # another kind of machine first, after one that made nothing
             used = sum(json.loads(r)["units_at_most"] for r in (d.parent / "units.jsonl").read_text().splitlines() if json.loads(r)["job"] == d.name) if (d.parent / "units.jsonl").exists() else 0
             left = LIMITS["motion_units_per_film"] - used
+            if left < 4 and _variant(s):
+                raise Ask(f"The {LIMITS['motion_units_per_film']} Colab units for this film are used, and {len(todo)} clips are still missing.",
+                          "May this film use more units? Then the limit in config/limits.yaml has to be raised first.")
             r = colab.run(d, left) if left >= 4 else {"left": list(todo), "ended": "the units for this film are used"}
             for i in todo:
                 if colab.home(d / "out", i):
                     (clips / f"{i}.part").write_bytes((d / "out" / f"{i}.mp4").read_bytes())
                     (clips / f"{i}.part").replace(clips / f"{i}.mp4")
             if r["left"] and left >= 4 and (f["due"] or "9999") > date.today().isoformat():
-                raise Later(900, f"Waiting for a free graphics card on Colab, {len(r['left'])} shots left")
+                if r.get("machine") and not r.get("made"):        # a machine that made nothing costs units each time, so the same one is not simply asked again
+                    raise Fixable(f"The Colab machine {r['machine']} made no clip: {r['ended']}")
+                raise Later(900, f"Waiting for a free graphics card on Colab, {len(r['left'])} shots left", what="colab")
     out = []
     for n, (x, t) in enumerate(zip(p["shots"], tl)):
         made, moving = {}, True

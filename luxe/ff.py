@@ -6,10 +6,19 @@ import subprocess
 from pathlib import Path
 
 
+class Broken(RuntimeError):
+    """ffmpeg stopped. passing: it was killed from outside, so the same call can work later."""
+    technical = True
+
+    def __init__(self, text: str, code: int = 1):
+        super().__init__(text)
+        self.passing = code < 0 or code in (137, 143)
+
+
 def run(*args) -> str:
     p = subprocess.run(["ffmpeg", "-hide_banner", "-nostdin", "-y", *map(str, args)], capture_output=True, text=True, errors="replace")
     if p.returncode:
-        raise RuntimeError("ffmpeg: " + " ".join(p.stderr.splitlines()[-4:]))
+        raise Broken("ffmpeg: " + " ".join(p.stderr.splitlines()[-4:]), p.returncode)
     return p.stderr
 
 

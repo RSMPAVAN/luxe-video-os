@@ -15,7 +15,7 @@ from pathlib import Path
 from fastapi import Body, FastAPI, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
 
-from luxe import backup, calendar, claude, config, core, crew, journey, mailbox, packs, scout, wings
+from luxe import backup, calendar, claude, config, core, crew, journey, mailbox, packs, scout, trouble, wings
 from luxe.config import BRAND, DATA, LIMITS, ROOT, load
 from luxe.db import DB, event
 from luxe.ops import access, alerts, evals, faults, guard, logs, status
@@ -37,6 +37,7 @@ def item(db: DB, f: dict) -> dict:
     show = db.one("SELECT name FROM shows WHERE id=?", f["show"])
     path = v["path"] if v else None
     return {**{k: f[k] for k in ("id", "kind", "show", "title", "language", "status", "due", "since", "careful", "blocked_why")},
+            "trouble": trouble.of(db, f),
             "show_name": show["name"] if show else f["show"], "sample": bool(f["sample"]),
             "step": next((s["name"] for s in steps if s["status"] != "done"), None) if f["status"] in ("writing", "producing") else None,
             "steps_done": sum(s["status"] == "done" for s in steps), "steps_total": len(steps),

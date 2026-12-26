@@ -3,7 +3,7 @@ status: planned
 length: "30 to 60 seconds"
 order: 2
 seconds: [30, 60]
-words: [40, 120]
+words: [40, 88]             # he says about 2 in a second
 parts: 5
 steps:
   research: [Society watcher]

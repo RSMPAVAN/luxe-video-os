@@ -20,7 +20,7 @@ FACT = {"claim": "x", "title": "Page", "link": "https://example.org/a", "confide
 REVIEW = "The first half is a superb laugh riot. The second half drags a little.\nThaman's music lifts the climax."
 
 
-def line(en, te="ఒక మాట", **k):
+def line(en, te="ఈ మాట చెప్పడానికి నేను ఇవాళ మీ ముందుకు వచ్చాను రా బాబు", **k):
     return {"speaker": "Reviewer", "te": "ee maata cheppadaniki nenu ivala mee mundhuku vachanu ra babu", "te_script": te, "en": en, "factual": False, "sources": [], "picture": "desk", "feeling": "happy", **k}
 
 

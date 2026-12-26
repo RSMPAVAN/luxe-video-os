@@ -201,8 +201,8 @@ def _collect(db, f: dict, k: dict) -> claude.Reply:
     if why := talk.missing(t):                                # nobody's fault, talk needs time. After three days there will be none
         rel = k["release_at"] or time.time()
         if time.time() > rel + 3 * 86400:
-            return claude.Reply(error=why, usd=r.usd, tokens=r.tokens, windows=r.windows)
-        raise production.Later(1800 if time.time() < rel else 3 * 3600, why)
+            return claude.Reply(error=why, owner=True, usd=r.usd, tokens=r.tokens, windows=r.windows)
+        raise production.Later(1800 if time.time() < rel else 3 * 3600, why, grow=False, tell=None, what="talk")
     with db.tx() as c:
         talk.save(c, f["id"], k["movie_id"], t, 1, time.time(), True)
         c.execute("UPDATE movies_films SET level=? WHERE film_id=?", (talk.level(t["sources"]), f["id"]))

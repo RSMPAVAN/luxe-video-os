@@ -9,6 +9,7 @@ import time
 from datetime import datetime
 from pathlib import Path
 
+from luxe import trouble
 from luxe.config import DATA, load
 from luxe.db import DB, event, js
 
@@ -43,9 +44,10 @@ def latest(c: sqlite3.Connection, film_id: int, kind: str) -> dict | None:
     return dict(r) if r else None
 
 
-def set_status(c: sqlite3.Connection, film_id: int, status: str, why: str = "") -> None:
-    c.execute("UPDATE films SET status=?, since=?, blocked_why=? WHERE id=?",
-              (status, time.time(), why if status == "blocked" else "", film_id))
+def set_status(c: sqlite3.Connection, film_id: int, status: str, why: str = "", trouble: dict | None = None) -> None:
+    """trouble: why it stopped, as data, see luxe/trouble.py. Without it a blocked film cannot be tried again by a click."""
+    c.execute("UPDATE films SET status=?, since=?, blocked_why=?, trouble=? WHERE id=?",
+              (status, time.time(), why if status == "blocked" else "", js(trouble) if trouble and status == "blocked" else "", film_id))
     event(c, film_id, f"{status.replace('_', ' ')}{': ' + why if why else ''}")
 
 
@@ -76,14 +78,25 @@ def add_version(c: sqlite3.Connection, film_id: int, kind: str, path: Path, *, c
 
 
 def try_again(db: DB, film_id: int) -> None:
-    """A film that stopped because a step failed three times goes on from that step. What is done stays done, and no approval is skipped."""
+    """A stopped film goes on from the step that failed. What is done stays done, no approval is skipped, and no try repeats an old one:
+    the count of used tries stays, so the next pictures are new. Money and Colab units are counted for the whole film, not for a try."""
     with db.tx() as c:
         f = film(c, film_id)
-        if f["status"] != "blocked" or "failed three times" not in f["blocked_why"]:       # a film that waits for a paper or a check is not restarted here
-            raise Refused("No step of this film has failed three times, so there is nothing to try again.")
-        c.execute("UPDATE steps SET status='queued', tries=0, wait_until=0 WHERE film_id=? AND round=? AND (status='failed' OR (status='queued' AND wait_until>0))", (film_id, f["round"]))
+        t = trouble.read(f["trouble"])
+        if f["status"] != "blocked" or not t.get("can_try_again"):
+            raise Refused("This film cannot be tried again like this. " + (t.get("question") or f["blocked_why"]) if f["status"] == "blocked" else "This film has not stopped.")
+        rows = [dict(r) for r in c.execute("SELECT * FROM steps WHERE film_id=? AND round=? ORDER BY id", (film_id, f["round"]))]
+        start = next((s["id"] for s in rows if s["name"] == t.get("redo")), None)
+        todo = [s for s in rows if s["status"] == "failed" or (s["status"] == "queued" and s["wait_until"]) or (start and s["id"] >= start)]
+        if not todo:
+            raise Refused("No step of this film has failed, so there is nothing to try again.")
+        for s in todo:
+            old = trouble.read(s["trouble"])
+            used = max(old.get("used", 0), s["tries"] if s["status"] == "failed" else 0) + (s["id"] == start)
+            c.execute("UPDATE steps SET status='queued', tries=0, wait_until=0, trouble=? WHERE id=?", (js({"used": used, **({"hint": old["hint"]} if old.get("hint") else {})}) if used else "", s["id"]))
         script = latest(c, f["parent_id"] or film_id, "script")
         yes = script and c.execute("SELECT 1 FROM approvals WHERE version_id=? AND kind='script' AND decision='approve'", (script["id"],)).fetchone()
+        event(c, film_id, "tried again")
         set_status(c, film_id, "producing" if yes else "writing")
 
 
@@ -133,7 +146,8 @@ def final_ready(c: sqlite3.Connection, film_id: int, path: Path, checks: list[di
     v = add_version(c, film_id, "final", path, checks=checks, change_plan=change_plan, meta=meta)
     f = film(c, film_id)
     if not all(x["ok"] for x in checks):
-        set_status(c, film_id, "blocked", "Checks failed: " + ", ".join(x["check"] for x in checks if not x["ok"]))
+        t = trouble.checks([x["check"] for x in checks if not x["ok"]])
+        set_status(c, film_id, "blocked", t["reason"], t)
         return v
     set_status(c, film_id, "final_wait")
     if f["kind"] == "bulletin":                              # news gets old: the newer bulletin replaces older ones never approved
@@ -270,8 +284,12 @@ def edit_lines(db: DB, film_id: int, version_id: int, edits: list[dict]) -> int:
                     spoken.append(x["id"])
         if not changed:
             raise Refused("Nothing was changed.")
-        # an edited factual line must be compared with its source again: the pack does that when it has a fact check
+        script.pop("shorter", None)
         from luxe import packs
+        was = packs.too_long(f, json.loads((DATA / v["path"]).read_text()))
+        if (why := packs.too_long(f, script)) and not was:
+            raise Refused(why)
+        # an edited factual line must be compared with its source again: the pack does that when it has a fact check
         plan = packs.fact_check(f) if spoken else []          # a new camera or action states no fact
         note = f"You changed line {', '.join(map(str, changed))}."
         if not plan:
