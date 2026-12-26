@@ -5,11 +5,17 @@ export type Status =
   | 'approved' | 'in_reserve' | 'released' | 'rejected' | 'expired' | 'blocked'
 export type When = number | string | null
 
+/** Why a film stands still. See docs/api/trouble.md. */
+export interface Trouble {
+  class: 'wait' | 'fix' | 'owner'; stopped: boolean; step: string | null; reason: string; question: string
+  can_try_again: boolean; next_try_at: number | null; waiting_since: number | null; told: boolean
+}
 export interface Item {
   id: number; kind: Kind; show: string; show_name: string; title: string; language: 'te' | 'en'
   status: Status; due: When; since: number; sample: boolean; careful: string; blocked_why: string
   step: string | null; steps_done: number; steps_total: number
   cover: string | null; video: string | null; seconds: number | null
+  trouble?: Trouble | null
   journey?: ShortJourney                                     // only in /home
 }
 export interface Claude {

@@ -29,6 +29,7 @@ export const decide = (id: number, body: DecisionBody) => send('POST', `/films/$
 export const saveLines = (id: number, version_id: number, lines: LineEdit[]) =>
   send('POST', `/films/${id}/lines`, { version_id, lines }) as Promise<Item>
 export const markPosted = (id: number) => send('POST', `/films/${id}/posted`) as Promise<Item>
+export const tryAgain = (id: number) => send('POST', `/films/${id}/try_again`) as Promise<Item>
 export const pullBack = (id: number) => send('POST', `/films/${id}/pull_back`) as Promise<Item>
 export const checkCalendar = (file: File) => {
   const form = new FormData()

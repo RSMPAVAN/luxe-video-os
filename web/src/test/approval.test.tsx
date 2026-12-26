@@ -264,3 +264,18 @@ test('news is not in the approval list; it is ready in the News Desk and can be 
   await user.click(within(li).getByRole('button', { name: 'Yes, pull it back' }))
   await waitFor(() => expect(sent[0]?.url).toBe('/api/films/1/pull_back'))
 })
+
+test('a stopped film says why in plain words, and Try again is there only when it can help', async () => {
+  const user = userEvent.setup()
+  const trouble = { class: 'fix' as const, stopped: true, step: 'looks', reason: '3 different tries did not work.', question: 'Shall the crew try new ways? Press Try again.', can_try_again: true, next_try_at: null, waiting_since: null, told: false }
+  items = [{ ...base, status: 'blocked', trouble }]
+  location.hash = '#/film/1'
+  render(<App />)
+  expect(await screen.findByText('3 different tries did not work.')).toBeTruthy()
+  await user.click(screen.getByRole('button', { name: 'Try again' }))
+  await waitFor(() => expect(sent[0]?.url).toBe('/api/films/1/try_again'))
+  act(() => { items = [{ ...base, status: 'producing', trouble: { ...trouble, class: 'wait', stopped: false, reason: 'No card is free on Colab.', question: '', can_try_again: false, next_try_at: Date.now() / 1000 + 3600 } }]; refreshAll() })
+  expect(await screen.findByText('No card is free on Colab.')).toBeTruthy()
+  expect(screen.getByText(/tries again by itself/)).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull()
+})

@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
-import { markPosted, pullBack } from '../api'
+import { markPosted, pullBack, tryAgain } from '../api'
 import { count, describe, isNews, percent, span, when, words } from '../format'
-import { go, refreshAll, say, usePoll, useRoute, useWide } from '../hooks'
+import { go, refreshAll, say, useNow, usePoll, useRoute, useWide } from '../hooks'
 import { Icon } from '../icons'
 import { Marker, STATE } from '../journey/Line'
 import { Track } from '../journey/Track'
 import { CameBack, Careful, Decisions, MadeView, stamp } from '../journey/Made'
 import { Fold, Loading, Problem, Sample } from '../parts'
 import { markOpened } from '../store'
-import type { Film, Journey, Stage } from '../types'
+import type { Film, Item, Journey, Stage } from '../types'
 import { useDecide } from '../useDecide'
 import { CommentPanel } from '../review/Comments'
 import { Compare } from '../review/Compare'
@@ -131,8 +131,9 @@ function StageBody({ stage: s, film, journey: j, show }: { stage: Stage; film: F
   return (
     <>
       {s.from_other && <p className="muted">This part was made for the Telugu film. The English film uses it too.</p>}
-      {s.id === j.here && ['blocked', 'ended'].includes(s.state) && <Problem>{j.sentence}</Problem>}
-      {s.id === j.here && ['now', 'queued', 'next'].includes(s.state) && <p>{j.sentence}</p>}
+      {s.id === j.here && film.item.trouble ? <Trouble item={film.item} /> : <>
+        {s.id === j.here && ['blocked', 'ended'].includes(s.state) && <Problem>{j.sentence}</Problem>}
+        {s.id === j.here && ['now', 'queued', 'next'].includes(s.state) && <p>{j.sentence}</p>}</>}
       {(notRun || s.state === 'blocked' || s.state === 'waiting') && <div className="will">
         <h3>What happens here</h3><p>{s.what}</p><p className="muted">Who does it: {s.who.join(', ')}</p></div>}
       {s.state === 'skipped' && <p>{j.stages.findIndex(x => x.id === s.id) > j.stages.findIndex(x => x.id === j.here) ? 'The film did not get this far.' : 'No work was done in this stage for this film.'}</p>}
@@ -146,6 +147,27 @@ function StageBody({ stage: s, film, journey: j, show }: { stage: Stage; film: F
       <MadeView stage={last ? { ...s, made: { ...s.made, files: undefined } } : s} film={film} />
       {s.id === 'yes_final' && <Older film={film} kind="final" />}
     </>
+  )
+}
+
+/** What went wrong, what he can do, and the button when a new try can help. */
+function Trouble({ item }: { item: Item }) {
+  const t = item.trouble!
+  const now = useNow()
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  async function run() {
+    setBusy(true); setError('')
+    try { await tryAgain(item.id); say('The crew tries again.'); refreshAll() } catch (e) { setError((e as Error).message) } finally { setBusy(false) }
+  }
+  return (
+    <div className="box trouble" role="group" aria-label={t.stopped ? 'This film has stopped' : 'This film is waiting'}>
+      <p className={t.stopped || t.told ? 'problem-text' : ''}>{t.reason}</p>
+      {t.question && <p>{t.question}</p>}
+      {!t.stopped && <p className="muted">{t.next_try_at && t.next_try_at > now + 30 ? `The studio tries again by itself, ${when(t.next_try_at)}.` : 'The studio tries again by itself soon.'}{t.told && t.waiting_since ? ` It has been waiting since ${when(t.waiting_since)}.` : ''}</p>}
+      {t.can_try_again && <button className="btn btn-gold" disabled={busy} onClick={() => void run()}>{busy ? 'Starting' : 'Try again'}</button>}
+      <Problem>{error}</Problem>
+    </div>
   )
 }
 
