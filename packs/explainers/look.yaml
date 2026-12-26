@@ -6,10 +6,10 @@ rules: |
   When another episode follows, the last line is its hook: give it its own shot, darker and closer than the rest. The third episode ends on the object and closes the story.
 characters: []
 places: []
-voices: [el_story, el_woman, el_woman_2, el_young_woman, el_man, el_man_2, el_man_lively, el_man_deep, el_man_calm]
-cast: {Narrator: el_story}
-# ElevenLabs instead of Google, for plans made before 26 December 2026. Sample A of each until the owner picks. For B or C put _b or _c behind the name, here and above.
-swap: {gem_story: el_story, gem_woman: el_woman, gem_young_woman: el_young_woman}
+voices: [el_story_c, el_woman, el_woman_2, el_young_woman, el_man, el_man_2, el_man_lively, el_man_deep, el_man_calm]
+cast: {Narrator: el_story_c}
+# ElevenLabs instead of Google, for plans made before 26 December 2026. The owner picked on 26 December 2026: storyteller C (Radha), Malli A (Preethi), Sattemma A (Vijaya).
+swap: {gem_story: el_story_c, gem_woman: el_woman, gem_young_woman: el_young_woman}
 tempo: 88
 fastest: 1.25         # ElevenLabs v4 talks slowly and has no speed setting. The other shows stop at 1.15
 realistic: false      # true burns a small AI label into the film

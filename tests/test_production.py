@@ -242,7 +242,7 @@ def test_a_stopped_film_goes_on_with_new_pictures_after_try_again(film, monkeypa
 def test_an_old_plan_speaks_with_the_new_voices():
     k = yaml.safe_load((ROOT / "packs/explainers/look.yaml").read_text())
     v = p._voices({"voices": [{"speaker": "N", "voice": "gem_story", "size": 1}, {"speaker": "M", "voice": "gem_dog", "size": 1}]}, k)
-    assert [x["voice"] for x in v] == ["el_story", "gem_dog"] and set(k["swap"].values()) <= set(k["voices"])
+    assert [x["voice"] for x in v] == ["el_story_c", "gem_dog"] and set(k["swap"].values()) <= set(k["voices"])
 
 
 def test_small_marks_may_be_off_only_when_two_share_a_shot():

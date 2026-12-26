@@ -55,7 +55,7 @@ gem_young_man:
   {lang: te, engine: gemini, voice: Sadachbia, role: young person, style: "A young man of twenty, quick, restless and full of energy.",
    licence: "commercial use allowed: Google's terms are for business use and Google claims no ownership of the result, read 25 December 2026", credit: "Google Gemini"}
 # ElevenLabs, paid. The owner asked for it on 25 December 2026. The first seven are the samples in "LUXE Pictures/11 ElevenLabs voices":
-# storyteller A, B, C, then Malli A, B, then Sattemma A, B. He has not picked yet. Nobody has heard the others in this studio.
+# storyteller A, B, C, then Malli A, B, then Sattemma A, B. He picked storyteller C, Malli A and Sattemma A on 26 December 2026. Nobody has heard the others in this studio.
 el_story:
   {lang: te, engine: elevenlabs, voice: snkiNbO3UovbdYlx8ztd, role: storyteller,
    licence: "ElevenLabs voice library, paid Starter plan with commercial licence, read 25 December 2026", credit: "ElevenLabs, Surya"}
